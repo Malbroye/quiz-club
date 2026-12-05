@@ -1,3 +1,4 @@
+import adult from './adult/index.js'
 import animals from './animals.js'
 import cinema from './cinema/index.js'
 import strangerThings from './cinema/stranger-things.js'
@@ -25,7 +26,7 @@ import extraSports from './supplement/sports.js'
 import extraTwitch from './supplement/twitch.js'
 import extraYouTube from './supplement/youtube.js'
 
-export default { animals, cinema, culture, games, memes, sports, twitch, youtube }
+export default { adult, animals, cinema, culture, games, memes, sports, twitch, youtube }
 export const subjectPacks = [
   { category: 'cinema', subject: 'stranger-things', rows: strangerThings },
   { category: 'cinema', subject: 'casting', rows: casting },

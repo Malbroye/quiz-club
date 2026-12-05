@@ -1,4 +1,4 @@
-import { categories, illustratedCategory, questions, themeOptions } from './questions.js'
+import { illustratedCategory, adultCategory, questions, themeOptions, blindGenreIds, adultCountryIds, adultFamousMinPopularity } from './questions.js'
 import { actPersonality, getPersonalityTest, personalityView, tickPersonality } from './personality.js'
 import { actArcade, arcadeFrame, arcadeLimit } from './arcade.js'
 
@@ -34,11 +34,17 @@ export const jokers = [
 ]
 export const counts = [5, 10, 15, 20, 30]
 export const durations = [10, 15, 20, 30]
+export const blindClipDurations = [0.5, 1, 2, 3]
 export const maxSpeedBonus = 400
 export const revealDuration = 5000
 const correctAnswerPoints = 600
 export const defaultSettings = {
   themes: [],
+  blindGenres: [],
+  adultCountries: [],
+  adultFamousOnly: false,
+  blindClip: false,
+  blindClipSeconds: 2,
   total: 5,
   duration: 15,
   speedBonus: true,
@@ -86,27 +92,53 @@ function shuffle(items) {
   return result
 }
 
-export function questionPool(themes) {
+export function questionPool(themes, blindGenres = [], adultCountries = [], adultFamousOnly = false) {
+  if (blindGenres.length) {
+    return questions.filter((question) => question.blind && blindGenres.includes(question.category))
+  }
   if (themes.includes(illustratedCategory.id)) {
-    return questions.filter(({ media }) => media?.stage === 'question' && (media.type === 'image' || media.type === 'video'))
+    return questions.filter(({ media, category }) => category !== adultCategory.id && media?.stage === 'question' && (media.type === 'image' || media.type === 'video'))
   }
   const includesCasting = themes.includes('casting')
-  return themes.length ? questions.filter((question) =>
+  const normal = questions.filter((question) => !question.blind)
+  // La catégorie adulte n'apparaît que lorsqu'elle est choisie explicitement :
+  // jamais dans « Tous les thèmes » (thèmes vides).
+  let selected = themes.length ? normal.filter((question) =>
     themes.includes(question.category) || themes.includes(question.screen) || (includesCasting && question.casting)
-  ) : questions
+  ) : normal.filter((question) => question.category !== adultCategory.id)
+  if (adultCountries.length) {
+    selected = selected.filter((question) => question.category !== adultCategory.id || adultCountries.includes(question.country))
+  }
+  if (adultFamousOnly) {
+    selected = selected.filter((question) => question.category !== adultCategory.id || (question.popularity ?? 0) >= adultFamousMinPopularity)
+  }
+  return selected
 }
 
 export const questionCounts = Object.fromEntries(themeOptions.map(({ id }) => [id, questionPool([id]).length]))
+export const blindCounts = Object.fromEntries(blindGenreIds.map((id) => [id, questionPool([], [id]).length]))
 
 function settingsFrom(input) {
   const requestedThemes = Array.isArray(input?.themes) ? input.themes : []
-  const themes = requestedThemes.includes(illustratedCategory.id)
-    ? [illustratedCategory.id]
-    : themeOptions.filter(({ id }) => requestedThemes.includes(id)).map(({ id }) => id)
-  const max = questionPool(themes).length
+  const requestedBlind = Array.isArray(input?.blindGenres) ? input.blindGenres : []
+  const requestedAdult = Array.isArray(input?.adultCountries) ? input.adultCountries : []
+  const blindGenres = blindGenreIds.filter((id) => requestedBlind.includes(id))
+  const adultCountries = adultCountryIds.filter((id) => requestedAdult.includes(id))
+  const adultFamousOnly = typeof input?.adultFamousOnly === 'boolean' ? input.adultFamousOnly : defaultSettings.adultFamousOnly
+  const themes = blindGenres.length
+    ? []
+    : requestedThemes.includes(illustratedCategory.id)
+      ? [illustratedCategory.id]
+      : themeOptions.filter(({ id }) => requestedThemes.includes(id)).map(({ id }) => id)
+  const max = questionPool(themes, blindGenres, adultCountries, adultFamousOnly).length
   const requested = counts.includes(input?.total) ? input.total : defaultSettings.total
   return {
     themes,
+    blindGenres,
+    adultCountries,
+    adultFamousOnly,
+    blindClip: typeof input?.blindClip === 'boolean' ? input.blindClip : defaultSettings.blindClip,
+    blindClipSeconds: blindClipDurations.includes(input?.blindClipSeconds) ? input.blindClipSeconds : defaultSettings.blindClipSeconds,
     total: counts.filter((count) => count <= max && count <= requested).at(-1) ?? 5,
     duration: durations.includes(input?.duration) ? input.duration : defaultSettings.duration,
     speedBonus: typeof input?.speedBonus === 'boolean' ? input.speedBonus : defaultSettings.speedBonus,
@@ -192,12 +224,23 @@ function rank(room) {
   )
 }
 
+const formatBlindAnswer = (track) => `${track.blind.artist} — ${track.blind.title}`
+
+function buildBlindChoices(question, pool) {
+  const correct = formatBlindAnswer(question)
+  const distractors = shuffle(pool.filter((track) => track.id !== question.id && track.blind?.genre === question.blind.genre))
+    .slice(0, 3)
+    .map(formatBlindAnswer)
+  return shuffle([correct, ...distractors])
+}
+
 function makeDeck(settings, history) {
-  const pool = questionPool(settings.themes)
+  const pool = questionPool(settings.themes, settings.blindGenres, settings.adultCountries, settings.adultFamousOnly)
   const seen = new Set(history)
   const fresh = pool.filter(({ id }) => !seen.has(id))
   const freshLimit = Math.min(settings.total, fresh.length)
-  const groups = shuffle(categories.map(({ id }) => shuffle(fresh.filter((question) => question.category === id))))
+  const categoryIds = [...new Set(pool.map((question) => question.category))]
+  const groups = shuffle(categoryIds.map((id) => shuffle(fresh.filter((question) => question.category === id))))
   const takeQuestion = (preferredGroups, match, prefer = match) => {
     for (const group of preferredGroups) {
       const preferred = group.findIndex((question) => match(question) && prefer(question))
@@ -236,6 +279,10 @@ function makeDeck(settings, history) {
     ;[deck[mediaCount], deck[position]] = [deck[position], deck[mediaCount]]
   }
   return deck.map((question) => {
+    if (question.blind) {
+      const choices = buildBlindChoices(question, pool)
+      return { ...question, choices, answer: choices.indexOf(formatBlindAnswer(question)) }
+    }
     if (isBinary(question)) return { ...question }
     const indexes = shuffle(question.choices.map((_, index) => index))
     return { ...question, choices: indexes.map((index) => question.choices[index]), answer: indexes.indexOf(question.answer) }
@@ -249,7 +296,7 @@ function openRound(room, now) {
   const duration = room.settings.duration * 1000
   const entries = new Map()
   for (const player of room.players.values()) {
-    const entry = { deadline: now + duration, choices: [], locked: false, used: {}, eliminated: [], points: 0 }
+    const entry = { deadline: now + duration, choices: [], locked: false, used: {}, eliminated: [], points: 0, guessed: false }
     if (player.bot) {
       const skill = botSkill[Number(player.id.at(-1))]
       entry.botAt = now + Math.round(duration * (0.16 + Math.random() * 0.42))
@@ -457,14 +504,47 @@ export function act(room, id, action, now = Date.now()) {
     return
   }
   if (type === 'settings' && room.phase === 'lobby') {
-    const { theme, settings } = action
+    const { theme, blindGenre, adultCountry, settings } = action
     const current = room.settings
-    const themes = theme
-      ? current.themes.includes(theme)
+    let themes
+    let blindGenres
+    let adultCountries
+    if (blindGenre) {
+      blindGenres = current.blindGenres.includes(blindGenre)
+        ? current.blindGenres.filter((id) => id !== blindGenre)
+        : [...current.blindGenres, blindGenre]
+      themes = blindGenres.length ? [] : current.themes
+      adultCountries = current.adultCountries
+    } else if (theme) {
+      themes = current.themes.includes(theme)
         ? current.themes.filter((id) => id !== theme)
         : [...current.themes.filter((id) => id !== illustratedCategory.id), theme]
-      : settings?.themes ?? current.themes
-    room.settings = settingsFrom({ ...current, ...settings, themes, jokers: { ...current.jokers, ...settings?.jokers } })
+      blindGenres = []
+      adultCountries = themes.includes(adultCategory.id) ? current.adultCountries : []
+    } else if (adultCountry) {
+      adultCountries = current.adultCountries.includes(adultCountry)
+        ? current.adultCountries.filter((id) => id !== adultCountry)
+        : [...current.adultCountries, adultCountry]
+      themes = current.themes
+      blindGenres = current.blindGenres
+    } else if (settings?.themes !== undefined) {
+      themes = settings.themes
+      blindGenres = []
+      adultCountries = settings.adultCountries ?? current.adultCountries
+    } else if (settings?.blindGenres !== undefined) {
+      blindGenres = settings.blindGenres
+      themes = []
+      adultCountries = current.adultCountries
+    } else if (settings?.adultCountries !== undefined) {
+      themes = current.themes
+      blindGenres = current.blindGenres
+      adultCountries = settings.adultCountries
+    } else {
+      themes = current.themes
+      blindGenres = current.blindGenres
+      adultCountries = current.adultCountries
+    }
+    room.settings = settingsFrom({ ...current, ...settings, themes, blindGenres, adultCountries, jokers: { ...current.jokers, ...settings?.jokers } })
     resetReady(room)
   } else if (type === 'start' && room.phase === 'lobby') {
     const active = [...room.players.values()].filter((candidate) => candidate.connected)
@@ -502,11 +582,12 @@ export function act(room, id, action, now = Date.now()) {
     const entry = entries.get(id)
     if (entry.locked || now >= entry.deadline) throw new Error('Tes réponses sont closes.')
     if (type === 'answer') {
-      const { choice } = action
+      const { choice, guessed } = action
       if (!Number.isInteger(choice) || choice < 0 || choice >= question.choices.length || entry.choices.includes(choice) || entry.eliminated.includes(choice)) {
         throw new Error('Cette réponse est indisponible.')
       }
       recordAnswer(entry, choice, now, question.answer)
+      if (guessed === true) entry.guessed = true
     } else {
       const { joker } = action
       if (!jokers.some(({ id }) => id === joker) || !player.stock[joker] || entry.used[joker]) {
@@ -551,7 +632,7 @@ export function view(room, id, now = Date.now()) {
   })
   return {
     code: room.code, phase, local: room.local, hostId: room.hostId, selfId: id, groupHome: room.groupHome,
-    now, settings: room.settings, index: room.index, questionCounts,
+    now, settings: room.settings, index: room.index, questionCounts, blindCounts,
     ready: readiness && { key: gate.key, selected: readiness.isReady(id), count: readiness.count, total: readiness.active.length },
     personality: room.personality && personalityView(room, id),
     arcade: room.arcade && { frame: arcadeFrame(room, now) },
@@ -562,7 +643,9 @@ export function view(room, id, now = Date.now()) {
       prompt: round.question.prompt,
       category: round.question.category,
       screen: round.question.screen,
+      country: round.question.country,
       choices: round.question.choices,
+      blind: revealed ? round.question.blind : undefined,
       explanation: revealed ? round.question.explanation : undefined,
       media: round.question.media?.stage === 'question' || revealed ? round.question.media : undefined,
       followUp: revealed ? round.question.followUp : undefined,
@@ -572,6 +655,7 @@ export function view(room, id, now = Date.now()) {
     personal: entry && {
       start: round.openedAt, deadline: entry.deadline, choices: entry.choices, locked: entry.locked,
       used: entry.used, eliminated: entry.eliminated, poll: entry.used.poll ? pollFor(room, id) : null,
+      guessed: entry.guessed,
       points: revealed ? entry.points : null,
       speedPoints: revealed ? entry.speedPoints ?? 0 : null,
     },
@@ -581,6 +665,7 @@ export function view(room, id, now = Date.now()) {
       voters: votes.voters,
       nextAt: round.nextAt ?? 0,
       responses: Object.fromEntries([...round.entries].map(([playerId, { choices }]) => [playerId, choices])),
+      guessed: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, playerEntry.guessed])),
       scores: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, roundScore(playerEntry, round.openedAt)])),
     } : null,
     ranking: room.ranking.map((player, index) => {

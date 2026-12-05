@@ -86,6 +86,25 @@ npm run media:scrape
 
 Scrapling récupère les images du catalogue. Il lit le lien de l’original sur Wikimedia et charge les photos Netflix et les vignettes YouTube depuis leurs URL. Il crée les sous-dossiers dans `public/media/` et conserve les fichiers déjà présents. La commande `npm run media:download` propose le même import par URL directe avec Node. Le serveur de développement voit les fichiers immédiatement. Relance `npm run build` pour les inclure dans le site de production.
 
+### Catégorie « Acteur / Actrice X » (+18 ans)
+
+La catégorie porte uniquement sur des personnalités du cinéma pour adultes, sans aucune image explicite : chaque question consiste à reconnaître une personnalité d’après son portrait biographique public (Wikidata / Wikimedia Commons). Un pop-up de vérification d’âge s’affiche avant de démarrer ou de voir la première question, et sa validation est mémorisée pour la session en cours. La catégorie est exclue de « Tous les thèmes » et du « Quiz illustré » : elle n’apparaît que lorsqu’on la choisit explicitement.
+
+Dans les **Paramètres**, une fois la catégorie choisie, un sélecteur **Pays** permet de filtrer les personnalités par nationalité (France en premier, puis ordre alphabétique) ou de garder « Tous les pays ». L'hôte peut aussi activer **« Uniquement les plus connus »** pour ne piocher que parmi les ~500 personnalités les plus célèbres (triées par notoriété Wikidata), ou laisser désactivé pour jouer avec tout le catalogue.
+
+Plus de 2500 personnalités sont déjà fournies dans `shared/banque/adult/persons.js` (les portraits sont chargés depuis leurs URL Wikimedia). Pour régénérer le catalogue depuis Wikidata :
+
+```sh
+# Sans dépendance (Node 22+) — recommandé
+node scripts/fetch-adult-catalog.mjs
+
+# Ou avec Scrapling (Python 3.10+)
+python -m pip install "scrapling[fetchers]==0.4.2"
+python scripts/scrape_x_category.py --limit 1000 --download-images
+```
+
+Les deux scripts interrogent Wikidata, ne conservent que le nom et le portrait public, puis écrivent `data/quiz_x_category.json` et régénèrent `shared/banque/adult/persons.js`. L’option de téléchargement enregistre les portraits dans `public/quiz-assets/x-category/` pour le hors-ligne.
+
 ## Organisation du code
 
 | Emplacement | Contenu |

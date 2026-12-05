@@ -5,6 +5,14 @@ import { trueFalseQuestions } from './banque/vrai-faux.js'
 import { expansionImages } from './banque/extension/images.js'
 import { mediaQuestions, questionVideos } from './banque/media-questions.js'
 import { castingQuestionIds } from './banque/cinema/casting.js'
+import { adultMediaLibrary, adultCountries, adultCountryIds, adultFamousMinPopularity } from './banque/adult/index.js'
+import { blindGenres, blindGenreIds, blindTracks } from './banque/blindtest.js'
+
+export { adultCountries, adultCountryIds, adultFamousMinPopularity }
+
+export { blindGenres, blindGenreIds }
+
+export const adultCategory = { id: 'adult', name: 'Acteur / Actrice X', icon: 'star' }
 
 export const categories = [
   { id: 'culture', name: 'Culture générale', icon: 'brain' },
@@ -15,6 +23,7 @@ export const categories = [
   { id: 'memes', name: 'Mèmes & Culture Internet', icon: 'smile' },
   { id: 'games', name: 'Jeux vidéo', icon: 'gamepad' },
   { id: 'cinema', name: 'Cinéma & Séries', icon: 'film' },
+  adultCategory,
 ]
 
 export const illustratedCategory = { id: 'illustrated', name: 'Illustré', icon: 'image' }
@@ -122,9 +131,9 @@ const builtInQuestions = Object.entries(bank).flatMap(([category, entries]) => [
 
 function questionsFromPacks(packs) {
   return packs.flatMap(({ category, subject, rows, series = 'pack' }) =>
-    rows.map(([prompt, correct, second, third, fourth, source, media], index) => ({
+    rows.map(([prompt, correct, second, third, fourth, source, media, country, popularity], index) => ({
       id: [category, subject, series, index + 1].filter(Boolean).join('-'),
-      category, prompt, choices: [correct, second, third, fourth], answer: 0, source, media,
+      category, prompt, choices: [correct, second, third, fourth], answer: 0, source, media, country, popularity,
     })),
   )
 }
@@ -138,7 +147,7 @@ const extraQuestions = questionsFromPacks(
   Object.entries(supplementPacks).map(([category, rows]) => ({ category, rows, series: 'supplement' })),
 )
 
-export const imageCatalog = { ...mediaLibrary, ...expansionImages, ...customMediaLibrary }
+export const imageCatalog = { ...mediaLibrary, ...expansionImages, ...customMediaLibrary, ...adultMediaLibrary }
 
 const seriesQuestionIds = new Set([
   'cinema-1', 'cinema-4', 'cinema-6', 'cinema-7',
@@ -160,7 +169,19 @@ function resolveMedia(value) {
   return image && { ...image, type: 'image', stage: entry.stage }
 }
 
-export const questions = [...builtInQuestions, ...packQuestions, ...mediaQuestions, ...customQuestions, ...extraQuestions, ...trueFalseQuestions].map((question) => {
+// Les choix (« Artiste — Titre » + 3 leurres de la même catégorie) sont tirés au sort
+// à chaque partie dans shared/game.js (makeDeck), d'où `choices: []` ici.
+const blindQuestions = blindTracks.map((track, index) => ({
+  id: `blind-${track.genre}-${index + 1}`,
+  category: track.genre,
+  prompt: 'Quel artiste et quel titre entends-tu ?',
+  choices: [],
+  answer: 0,
+  blind: { title: track.title, artist: track.artist, genre: track.genre },
+  media: { type: 'blind-audio', stage: 'question', youtubeId: track.youtubeId, startTime: track.startTime, alternates: track.alternates ?? [] },
+}))
+
+export const questions = [...builtInQuestions, ...packQuestions, ...mediaQuestions, ...customQuestions, ...extraQuestions, ...trueFalseQuestions, ...blindQuestions].map((question) => {
   const media = customMedia[question.id] ?? question.media
   const isCastingPack = question.id.startsWith('cinema-casting-pack-')
   const isSeries = isCastingPack || question.screen === 'series' || seriesQuestionIds.has(question.id) || question.id.startsWith('cinema-stranger-things-pack-')
