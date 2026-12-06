@@ -72,6 +72,7 @@ export const defaultSettings = {
   duration: 15,
   speedBonus: true,
   typedAnswer: false,
+  autoReady: true,
   jokers: Object.fromEntries(jokers.map(({ id }) => [id, 1])),
 }
 
@@ -169,8 +170,13 @@ export function fuzzyAnswer(candidate, answer) {
   if (!a || !b) return false
   if (a === b) return true
   // Les nombres doivent correspondre exactement : « 10 000 » ≠ « 100 000 »,
-  // « 1984 » ≠ « 1985 », « 5 secondes » ≠ « 19 secondes ».
-  if (digitSignature(a) !== digitSignature(b)) return false
+  // « 1984 » ≠ « 1985 », « 5 secondes » ≠ « 19 secondes ». Mais si tous les
+  // nombres correspondent, on valide même si le séparateur diffère (« 1920x1080 »
+  // vaut « 1920 × 1080 »).
+  const aDigits = digitSignature(a)
+  const bDigits = digitSignature(b)
+  if (aDigits !== bDigits) return false
+  if (bDigits) return true
   const aCore = stripFillers(a)
   const bCore = stripFillers(b)
   if (aCore && bCore && aCore === bCore) return true
@@ -179,7 +185,7 @@ export function fuzzyAnswer(candidate, answer) {
 }
 
 function digitSignature(value) {
-  return (value.match(/\d+/g) ?? []).join(' ')
+  return (value.match(/\d+/g) ?? []).join('')
 }
 
 function withinTolerance(a, b) {
@@ -284,6 +290,7 @@ function settingsFrom(input) {
     duration: durations.includes(input?.duration) ? input.duration : defaultSettings.duration,
     speedBonus: typeof input?.speedBonus === 'boolean' ? input.speedBonus : defaultSettings.speedBonus,
     typedAnswer: typeof input?.typedAnswer === 'boolean' ? input.typedAnswer : defaultSettings.typedAnswer,
+    autoReady: typeof input?.autoReady === 'boolean' ? input.autoReady : defaultSettings.autoReady,
     jokers: Object.fromEntries(jokers.map(({ id }) => {
       const value = input?.jokers?.[id]
       return [id, Number.isInteger(value) && value >= 0 && value <= 3 ? value : defaultSettings.jokers[id]]
@@ -620,6 +627,13 @@ function tickReady(room, now) {
 export function tick(room, now = Date.now()) {
   if (tickReady(room, now)) return true
   if (room.phase === 'personality') return tickPersonality(room)
+  // Auto « prêt » : en ligne, avance tout seul après la correction si activé.
+  if (room.phase === 'reveal' && !room.local && room.settings.autoReady && now >= room.round.nextAt) {
+    resetReady(room)
+    if (room.index + 1 === room.deck.length) room.phase = 'final'
+    else openRound(room, now)
+    return true
+  }
   if (room.phase !== 'question') return false
   const { entries, question } = room.round
   let changed = false
@@ -663,8 +677,13 @@ export function act(room, id, action, now = Date.now()) {
     tickReady(room, now)
     return
   }
-  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player', 'override'].includes(type) && id !== room.hostId) {
+  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player', 'override', 'auto-ready'].includes(type) && id !== room.hostId) {
     throw new Error('Cette action est réservée à l’hôte.')
+  }
+  if (type === 'auto-ready' && !room.local) {
+    room.settings.autoReady = action.enabled === true
+    room.touched = now
+    return
   }
   if (type === 'rename-player') {
     if (room.local || room.phase !== 'lobby') throw new Error('Les pseudos se modifient dans le salon d’attente.')

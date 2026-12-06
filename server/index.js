@@ -2,7 +2,7 @@ import express from 'express'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { act, addPlayer, createRoom, makeCode, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
+import { act, addPlayer, createRoom, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
 import { aimArcade, arcadeFrame, arcadeStep, tickArcade } from '../shared/arcade.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
 
@@ -19,6 +19,8 @@ const socketIO = await import('socket.io').catch((error) => {
 const io = socketIO && new socketIO.Server(server, { maxHttpBufferSize: 64 * 1024 })
 const storage = io && process.env.QUIZ_DB ? (await import('./storage.js')).openStorage(process.env.QUIZ_DB) : null
 const rooms = new Map(storage?.load().map((record) => [record.room.code, record]) ?? [])
+// Historique global des questions déjà posées (survit au redémarrage via SQLite).
+const globalHistory = new Set(storage?.loadHistory?.() ?? [])
 app.get('/health', (_request, response) => response.json({ ok: true }))
 if (!io) app.use('/socket.io', (_request, response) => response.sendStatus(503))
 
@@ -182,7 +184,15 @@ io?.on('connection', (socket) => {
       return
     }
     const { record, id } = session
+    // Historique global des questions vues, conservé côté serveur (mémoire),
+    // pour que les questions ne se répètent pas même si le cache du navigateur
+    // est vidé ou si l'hôte change d'appareil.
+    if (input?.type === 'start') {
+      input.history = mergeQuestionHistory(input.history, [...globalHistory])
+    }
     act(record.room, id, input, now)
+    for (const questionId of record.room.questionHistory) globalHistory.add(questionId)
+    if (input?.type === 'start') storage?.saveHistory([...globalHistory])
     publish(record, now)
   })
 

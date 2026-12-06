@@ -612,6 +612,11 @@ function Settings({ state, action, host }) {
       <span><strong>Réponse libre</strong><small>Écrire la réponse avant le QCM. Tolère les fautes de frappe et les accents.</small></span>
       <input type="checkbox" checked={settings.typedAnswer ?? false} disabled={!host} onChange={(event) => update({ typedAnswer: event.target.checked })} />
     </label>
+    <label className="speed-setting">
+      <Zap size={19} aria-hidden="true" />
+      <span><strong>Prêt automatique</strong><small>Avance à la question suivante tout seul après la correction. Décoche pour lire les réponses avant de valider.</small></span>
+      <input type="checkbox" checked={settings.autoReady ?? true} disabled={!host} onChange={(event) => update({ autoReady: event.target.checked })} />
+    </label>
     <div className="joker-settings">
       <div className="field-label">Jokers par joueur</div>
       {jokers.map(({ id, name, description }) => {
@@ -940,7 +945,13 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
           : (question.media && !sideMedia) && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
         {personal.poll && <div className="poll-panel"><h2 className="field-label">{personal.poll.simulated ? 'Sondage simulé' : 'Votes des autres joueurs'}</h2><VoteBars percentages={personal.poll.percentages} choices={isBinary ? question.choices : undefined} /></div>}
         {choicesHidden
-          ? <TypedAnswer play={play} locked={locked} reconnecting={reconnecting} guessed={guessing} inputRef={typedInputRef} />
+          ? (isBinary
+              ? <div className="answer-grid binary-answers">
+                  {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting} onClick={() => play({ type: 'answer-text', text: choice, guessed: guessing })}>
+                    <span aria-hidden>{index === 0 ? <Check size={19} /> : <X size={19} />}</span><strong>{choice}</strong>
+                  </button>)}
+                </div>
+              : <TypedAnswer play={play} locked={locked} reconnecting={reconnecting} guessed={guessing} inputRef={typedInputRef} />)
           : <div className={isBinary ? 'answer-grid binary-answers' : 'answer-grid'}>
               {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting || personal.eliminated.includes(index) || personal.choices.includes(index)} data-selected={personal.choices.includes(index)} data-eliminated={personal.eliminated.includes(index)} onClick={() => play({ type: 'answer', choice: index, guessed: guessing })}>
                 <span aria-hidden={isBinary || undefined}>{isBinary ? (index === 0 ? <Check size={19} /> : <X size={19} />) : letters[index]}</span><strong>{choice}</strong>{personal.choices.includes(index) && <Check size={20} aria-hidden="true" />}
@@ -1049,6 +1060,7 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
           {personal.text ? <ResponseText text={personal.text} correct={correct} /> : <ResponseChoices selected={personal.choices} question={question} answer={result.answer} />}
           <ResponseScore breakdown={result.scores?.[state.selfId]} speedEnabled={state.settings.speedBonus !== false} />
           {(personal.choices.length > 0 || personal.text) && <GuessBadge guessed={personal.guessed} />}
+          {isHost && (personal.choices.length > 0 || personal.text) && <HostVerdict correct={result.correct[state.selfId]} override={result.overrides[state.selfId]} disabled={reconnecting} onToggle={() => override(state.selfId)} />}
           {others.length > 0 && <>
             <h3 className="field-label">{state.local ? 'Réponses des bots' : 'Réponses des autres joueurs'}</h3>
             <ul className="player-list">{others.map((player) => <li className="reveal-player" key={player.id}>
@@ -1063,6 +1075,10 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
           </>}
         </div>
         <ErrorText>{error}</ErrorText>
+        {isHost && <label className="auto-ready-toggle">
+          <input type="checkbox" checked={state.settings.autoReady ?? true} disabled={reconnecting} onChange={(event) => action({ type: 'auto-ready', enabled: event.target.checked })} />
+          <span>Prêt automatique</span>
+        </label>}
         {state.local ? <button className="button primary w-full justify-center mb-5" onClick={() => action({ type: 'next', round: state.index })}>
           {last ? 'Voir le podium' : 'Question suivante'} <ChevronRight size={21} />
         </button> : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={reconnecting} note={seconds > 0 ? `Correction visible encore au moins ${seconds} s` : undefined} />}
