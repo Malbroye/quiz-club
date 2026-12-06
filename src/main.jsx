@@ -6,7 +6,7 @@ import {
   HeartHandshake, Image, Maximize2, Play, Plus, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
-import { act, avatars, blindClipDurations, blindCounts, counts, createRoom, defaultSettings, durations, jokerFitsQuestion, jokers, maxSpeedBonus, mergeQuestionHistory, normalizeRoomCode, questionCounts, questionPool, revealDuration, roomCodeLength, tick, view } from '../shared/game.js'
+import { act, avatars, blindClipDurations, blindCounts, blindDecades, counts, createRoom, defaultSettings, durations, jokerFitsQuestion, jokers, maxSpeedBonus, mergeQuestionHistory, normalizeRoomCode, questionCounts, questionPool, revealDuration, roomCodeLength, tick, view } from '../shared/game.js'
 import { adultCategory, adultCountries, blindGenres, blindGenreIds, categories, homeThemes, illustratedCategory, imageCatalog, themeOptions } from '../shared/questions.js'
 import { getPersonalityQuestion } from '../shared/personality.js'
 import { chatHistoryLimit } from '../shared/lobby-chat.js'
@@ -171,7 +171,7 @@ function useGame() {
     }
   }, [])
 
-  async function enter(mode, profile, { code, theme, personalityTest, arcade, groupHome, speedBonus = defaultSettings.speedBonus, blindGenres, total, duration, blindClip, blindClipSeconds } = {}) {
+  async function enter(mode, profile, { code, theme, personalityTest, arcade, groupHome, speedBonus = defaultSettings.speedBonus, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = {}) {
     setError('')
     setNotice('')
     setChat([])
@@ -185,7 +185,7 @@ function useGame() {
         local.current = createRoom(profile, { local: true, personalityTest })
         const { room, player } = local.current
         if (blindGenres?.length) {
-          act(room, player.id, { type: 'settings', settings: { blindGenres, total, duration, blindClip, blindClipSeconds, speedBonus: true } })
+          act(room, player.id, { type: 'settings', settings: { blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true } })
           act(room, player.id, { type: 'start', history: readHistory() })
         } else if (theme) act(room, player.id, { type: 'settings', settings: { themes: [theme], speedBonus } })
         if (personalityTest) act(room, player.id, { type: 'start' })
@@ -504,7 +504,7 @@ function SpeedBonusSetting({ enabled, onChange, disabled = false }) {
   </label>
 }
 
-function BlindTestSetup({ selected, setSelected, total, setTotal, duration, setDuration, clip, setClip, clipSeconds, setClipSeconds }) {
+function BlindTestSetup({ selected, setSelected, total, setTotal, duration, setDuration, clip, setClip, clipSeconds, setClipSeconds, midStart, setMidStart, decade, setDecade }) {
   const allSelected = selected.length === blindGenreIds.length
   return <>
     <p className="field-note">Choisis un ou plusieurs genres (ou « Tout mélanger »), puis le nombre de manches et la durée d’écoute.</p>
@@ -518,6 +518,7 @@ function BlindTestSetup({ selected, setSelected, total, setTotal, duration, setD
     <div className="settings-fields">
       <label className="field-label">Manches<select value={total} onChange={(event) => setTotal(Number(event.target.value))}>{[5, 10, 15, 20, 30].map((count) => <option key={count} value={count}>{count} musiques</option>)}</select></label>
       <label className="field-label">Temps d’écoute<select value={duration} onChange={(event) => setDuration(Number(event.target.value))}>{[20, 30].map((seconds) => <option key={seconds} value={seconds}>{seconds} secondes</option>)}</select></label>
+      <label className="field-label">Années<select value={decade} onChange={(event) => setDecade(event.target.value)}>{blindDecades.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     </div>
     <label className="speed-setting">
       <Disc3 size={19} aria-hidden="true" />
@@ -525,6 +526,11 @@ function BlindTestSetup({ selected, setSelected, total, setTotal, duration, setD
       <input type="checkbox" checked={clip} onChange={(event) => setClip(event.target.checked)} />
     </label>
     {clip && <label className="field-label">Durée de l’extrait<select value={clipSeconds} onChange={(event) => setClipSeconds(Number(event.target.value))}>{blindClipDurations.map((seconds) => <option key={seconds} value={seconds}>{String(seconds).replace('.', ',')} s</option>)}</select></label>}
+    {!clip && <label className="speed-setting">
+      <Disc3 size={19} aria-hidden="true" />
+      <span><strong>Commencer au milieu</strong><small>Démarre la musique vers 30 % du morceau pour éviter les intros.</small></span>
+      <input type="checkbox" checked={midStart} onChange={(event) => setMidStart(event.target.checked)} />
+    </label>}
   </>
 }
 
@@ -533,7 +539,7 @@ function Settings({ state, action, host }) {
   const themeCounts = state.questionCounts ?? questionCounts
   const blindCountsLocal = state.blindCounts ?? blindCounts
   const total = categories.reduce((sum, { id }) => sum + (id === adultCategory.id ? 0 : themeCounts[id]), 0)
-  const limit = settings.blindGenres.length ? questionPool([], settings.blindGenres).length : settings.themes.length ? questionPool(settings.themes, [], settings.adultCountries, settings.adultFamousOnly).length : total
+  const limit = settings.blindGenres.length ? questionPool([], settings.blindGenres, [], false, settings.blindDecade).length : settings.themes.length ? questionPool(settings.themes, [], settings.adultCountries, settings.adultFamousOnly).length : total
   const update = (change) => action({ type: 'settings', settings: change })
   const toggleTheme = (id) => action({ type: 'settings', theme: id })
   const toggleBlindGenre = (id) => action({ type: 'settings', blindGenre: id })
@@ -542,6 +548,8 @@ function Settings({ state, action, host }) {
   const adultSelected = settings.themes.includes(adultCategory.id)
   const selectableCountries = adultCountries.filter((country) => country.count >= 3)
   const famousCount = questionPool(['adult'], [], [], true).length
+  const pornhubTopCount = questionPool(['adult'], [], [], false, 'all', true).length
+  const recentCount = questionPool(['adult'], [], [], false, 'all', false, true).length
   return <section className="panel settings">
     <div className="section-head"><h2 className="display">Paramètres</h2></div>
     <fieldset disabled={!host}>
@@ -560,7 +568,17 @@ function Settings({ state, action, host }) {
       <label className="speed-setting">
         <Star size={19} aria-hidden="true" />
         <span><strong>Uniquement les plus connus</strong><small>Limite aux {famousCount} personnalités les plus célèbres au lieu de toutes.</small></span>
-        <input type="checkbox" checked={settings.adultFamousOnly ?? false} disabled={!host} onChange={(event) => update({ adultFamousOnly: event.target.checked })} />
+        <input type="checkbox" checked={settings.adultFamousOnly ?? false} disabled={!host} onChange={(event) => update({ adultFamousOnly: event.target.checked, adultPornhubTop: false, adultRecent: false })} />
+      </label>
+      <label className="speed-setting">
+        <Star size={19} aria-hidden="true" />
+        <span><strong>Top Pornhub</strong><small>Ne garde que les {pornhubTopCount} personnalités du classement Pornhub, triées par rang.</small></span>
+        <input type="checkbox" checked={settings.adultPornhubTop ?? false} disabled={!host} onChange={(event) => update({ adultPornhubTop: event.target.checked, adultFamousOnly: false, adultRecent: false })} />
+      </label>
+      <label className="speed-setting">
+        <Star size={19} aria-hidden="true" />
+        <span><strong>Récente</strong><small>Ne garde que les {recentCount} performers récentes, triées par rang.</small></span>
+        <input type="checkbox" checked={settings.adultRecent ?? false} disabled={!host} onChange={(event) => update({ adultRecent: event.target.checked, adultFamousOnly: false, adultPornhubTop: false })} />
       </label>
     </fieldset>}
     <fieldset disabled={!host}>
@@ -576,6 +594,12 @@ function Settings({ state, action, host }) {
         <input type="checkbox" checked={settings.blindClip ?? false} disabled={!host} onChange={(event) => action({ type: 'settings', settings: { blindClip: event.target.checked } })} />
       </label>
       {settings.blindClip && <label className="field-label">Durée de l’extrait<select disabled={!host} value={settings.blindClipSeconds ?? 2} onChange={(event) => action({ type: 'settings', settings: { blindClipSeconds: Number(event.target.value) } })}>{blindClipDurations.map((seconds) => <option key={seconds} value={seconds}>{String(seconds).replace('.', ',')} s</option>)}</select></label>}
+      {!settings.blindClip && <label className="speed-setting">
+        <Disc3 size={19} aria-hidden="true" />
+        <span><strong>Commencer au milieu</strong><small>Démarre la musique vers 30 % du morceau pour éviter les intros.</small></span>
+        <input type="checkbox" checked={settings.blindMidStart ?? false} disabled={!host} onChange={(event) => action({ type: 'settings', settings: { blindMidStart: event.target.checked } })} />
+      </label>}
+      {settings.blindGenres.length > 0 && <label className="field-label">Années<select disabled={!host} value={settings.blindDecade ?? 'all'} onChange={(event) => action({ type: 'settings', settings: { blindDecade: event.target.value } })}>{blindDecades.map((decade) => <option key={decade.id} value={decade.id}>{decade.name}</option>)}</select></label>}
     </fieldset>
     <div className="settings-fields">
       <label className="field-label">Questions<select disabled={!host} value={settings.total} onChange={(event) => update({ total: Number(event.target.value) })}>{counts.map((count) => <option key={count} value={count} disabled={count > limit}>{count} questions</option>)}</select></label>
@@ -583,6 +607,11 @@ function Settings({ state, action, host }) {
     </div>
     <p className="field-note" aria-live="polite">{(settings.themes.length > 0 || settings.blindGenres.length > 0) && `${limit} ${settings.blindGenres.length ? 'musiques' : 'questions'} disponibles avec cette sélection.`}</p>
     <SpeedBonusSetting enabled={settings.speedBonus ?? defaultSettings.speedBonus} disabled={!host} onChange={(speedBonus) => update({ speedBonus })} />
+    <label className="speed-setting">
+      <Pencil size={19} aria-hidden="true" />
+      <span><strong>Réponse libre</strong><small>Écrire la réponse avant le QCM. Tolère les fautes de frappe et les accents.</small></span>
+      <input type="checkbox" checked={settings.typedAnswer ?? false} disabled={!host} onChange={(event) => update({ typedAnswer: event.target.checked })} />
+    </label>
     <div className="joker-settings">
       <div className="field-label">Jokers par joueur</div>
       {jokers.map(({ id, name, description }) => {
@@ -834,6 +863,25 @@ function useClock(personal, clockOffset) {
   return { seconds: Math.ceil(remaining / 1000), ratio: Math.min(1, remaining / (personal.deadline - personal.start)) }
 }
 
+function TypedAnswer({ play, locked, reconnecting, guessed, inputRef }) {
+  const [text, setText] = useState('')
+  function submit(event) {
+    event.preventDefault()
+    const value = text.trim()
+    if (!value || locked || reconnecting) return
+    play({ type: 'answer-text', text: value, guessed })
+    setText('')
+  }
+  return <form className="typed-answer" onSubmit={submit}>
+    <label className="field-label" htmlFor="typed-answer-input">Écris ta réponse</label>
+    <div className="typed-answer-row">
+      <input id="typed-answer-input" ref={inputRef} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false" maxLength={120} placeholder="Écris la réponse ici…" value={text} disabled={locked || reconnecting} onChange={(event) => setText(event.target.value)} />
+      <button className="button primary" type="submit" disabled={locked || reconnecting || !text.trim()}><Check size={18} /> Valider</button>
+    </div>
+    <p className="typed-hint">Les fautes de frappe et les accents sont tolérés.</p>
+  </form>
+}
+
 function Question({ state, action, clockOffset, error, reconnecting, speech }) {
   const { question, personal, settings } = state
   const isBinary = question.choices.length === 2
@@ -843,10 +891,12 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
   const countryName = question.country ? adultCountries.find(({ id }) => id === question.country)?.name : null
   const { seconds, ratio } = useClock(personal, clockOffset)
   const locked = personal.locked || !seconds
+  const choicesHidden = settings.typedAnswer
+  const typedInputRef = useRef(null)
   const activeJokers = jokers.filter(({ id }) => settings.jokers[id])
   const [guessing, setGuessing] = useState(false)
   const play = (input) => action({ ...input, round: state.index })
-  useEffect(() => { heading.current.focus({ preventScroll: true }) }, [state.index])
+  useEffect(() => { (choicesHidden ? typedInputRef.current : heading.current)?.focus({ preventScroll: true }) }, [state.index])
   return <main className="page-width game-page question-page">
     <header className="quiz-round-heading">
       <p className="eyebrow">{state.local ? 'Partie solo' : 'Partie ' + state.code}</p>
@@ -857,12 +907,14 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
         <h2 className="eyebrow">Jokers</h2>
         <div className="quiz-joker-list">{activeJokers.map(({ id, name, description }) => {
           const Icon = jokerIcons[id]
-          const available = jokerFitsQuestion(id, question.choices.length)
-          return <button className="quiz-joker" type="button" key={id} disabled={!available || locked || reconnecting || !state.stock[id] || personal.used[id]} title={available ? description : 'Indisponible sur les Vrai/Faux'} onClick={() => play({ type: 'joker', joker: id })}>
+          const available = choicesHidden ? id === 'time' : jokerFitsQuestion(id, question.choices.length)
+          const tip = choicesHidden && id !== 'time' ? 'Indisponible en mode Réponse libre' : available ? description : 'Indisponible sur les Vrai/Faux'
+          return <button className="quiz-joker" type="button" key={id} disabled={!available || locked || reconnecting || !state.stock[id] || personal.used[id]} title={tip} onClick={() => play({ type: 'joker', joker: id })}>
             <span className="quiz-joker-icon"><Icon size={17} aria-hidden="true" /></span><span>{name}</span><small>{state.stock[id]}</small>
           </button>
         })}</div>
-        {isBinary && (settings.jokers.half > 0 || settings.jokers.double > 0) && <p className="field-note">50/50 et Double chance sont réservés aux QCM.</p>}
+        {isBinary && !choicesHidden && (settings.jokers.half > 0 || settings.jokers.double > 0) && <p className="field-note">50/50 et Double chance sont réservés aux QCM.</p>}
+        {choicesHidden && (settings.jokers.half > 0 || settings.jokers.poll > 0 || settings.jokers.double > 0) && <p className="field-note">En mode Réponse libre, seul le joker +10 secondes est disponible.</p>}
       </aside>}
       <section className="panel quiz-question-card" aria-labelledby="round-question">
         <div className="progress-strip quiz-card-progress" aria-hidden="true">{Array.from({ length: settings.total }, (_, index) => <i className={index <= state.index ? 'done' : ''} key={index} />)}</div>
@@ -884,18 +936,20 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
         </div>
         {speech.error && <p className="field-note" role="status">{speech.error}</p>}
         {question.media?.type === 'blind-audio'
-          ? <div className="quiz-clue"><BlindPlayer key={question.id} media={question.media} clip={settings.blindClip} clipSeconds={settings.blindClipSeconds} /></div>
+          ? <div className="quiz-clue"><BlindPlayer key={question.id} media={question.media} clip={settings.blindClip} clipSeconds={settings.blindClipSeconds} midStart={settings.blindMidStart} /></div>
           : (question.media && !sideMedia) && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
         {personal.poll && <div className="poll-panel"><h2 className="field-label">{personal.poll.simulated ? 'Sondage simulé' : 'Votes des autres joueurs'}</h2><VoteBars percentages={personal.poll.percentages} choices={isBinary ? question.choices : undefined} /></div>}
-        <div className={isBinary ? 'answer-grid binary-answers' : 'answer-grid'}>
-          {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting || personal.eliminated.includes(index) || personal.choices.includes(index)} data-selected={personal.choices.includes(index)} data-eliminated={personal.eliminated.includes(index)} onClick={() => play({ type: 'answer', choice: index, guessed: guessing })}>
-            <span aria-hidden={isBinary || undefined}>{isBinary ? (index === 0 ? <Check size={19} /> : <X size={19} />) : letters[index]}</span><strong>{choice}</strong>{personal.choices.includes(index) && <Check size={20} aria-hidden="true" />}
-          </button>)}
-        </div>
+        {choicesHidden
+          ? <TypedAnswer play={play} locked={locked} reconnecting={reconnecting} guessed={guessing} inputRef={typedInputRef} />
+          : <div className={isBinary ? 'answer-grid binary-answers' : 'answer-grid'}>
+              {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting || personal.eliminated.includes(index) || personal.choices.includes(index)} data-selected={personal.choices.includes(index)} data-eliminated={personal.eliminated.includes(index)} onClick={() => play({ type: 'answer', choice: index, guessed: guessing })}>
+                <span aria-hidden={isBinary || undefined}>{isBinary ? (index === 0 ? <Check size={19} /> : <X size={19} />) : letters[index]}</span><strong>{choice}</strong>{personal.choices.includes(index) && <Check size={20} aria-hidden="true" />}
+              </button>)}
+            </div>}
         <button type="button" className={'chance-toggle' + (guessing ? ' active' : '')} aria-pressed={guessing} disabled={locked || reconnecting} onClick={() => setGuessing(!guessing)} title="Clique si tu réponds au hasard">
           <span aria-hidden="true">🎲</span> Chance
         </button>
-        <div className="question-status" role="status">{locked ? (personal.choices.length ? 'Réponse enregistrée.' : 'Temps écoulé.') : personal.used.double ? (personal.choices.length ? 'Tu peux tenter une deuxième réponse.' : 'Double chance activée.') : 'Choisis une réponse.'} <span>{state.answered} / {state.players.length} ont répondu</span></div>
+        <div className="question-status" role="status">{locked ? (personal.choices.length || personal.typed ? 'Réponse enregistrée.' : 'Temps écoulé.') : personal.used.double ? (personal.choices.length ? 'Tu peux tenter une deuxième réponse.' : 'Double chance activée.') : choicesHidden ? 'Écris ta réponse.' : 'Choisis une réponse.'} <span>{state.answered} / {state.players.length} ont répondu</span></div>
         <ErrorText>{error}</ErrorText>
       </section>
       <aside className="quiz-side">
@@ -926,9 +980,23 @@ function ResponseChoices({ selected, question, answer }) {
   })}</ul>
 }
 
+function ResponseText({ text, correct }) {
+  const Icon = correct ? Check : X
+  return <ul className="response-choices"><li data-correct={correct}><Icon size={16} aria-hidden="true" /><span className="sr-only">{correct ? 'Bonne réponse ' : 'Mauvaise réponse '}</span>{text}</li></ul>
+}
+
+function HostVerdict({ correct, override, onToggle, disabled }) {
+  const forced = override === true || override === false
+  const label = forced ? (override ? 'Forcée juste' : 'Forcée fausse') : correct ? 'Juste (auto)' : 'Fausse (auto)'
+  return <button type="button" className={'host-verdict' + (forced ? ' forced' : '') + (correct ? ' is-correct' : ' is-wrong')} onClick={onToggle} disabled={disabled} title="Corriger la réponse manuellement (l’hôte)">
+    {(forced ? override : correct) ? <Check size={13} /> : <X size={13} />}
+    <span>{label}</span>
+  </button>
+}
+
 function ResponseScore({ breakdown, speedEnabled, showTotal = false }) {
   if (!breakdown) return null
-  const { points, basePoints, speedPoints, streakPoints, responseTime } = breakdown
+  const { points, basePoints, speedPoints, streakPoints, typedPoints, responseTime } = breakdown
   if (responseTime === null && !points) return null
   return <p className="response-score">
     {showTotal && <b>{score.format(points)} pts</b>}
@@ -936,6 +1004,7 @@ function ResponseScore({ breakdown, speedEnabled, showTotal = false }) {
     {basePoints > 0 && <span>{score.format(basePoints)} base</span>}
     {speedEnabled && basePoints > 0 && <span>+{score.format(speedPoints)} vitesse</span>}
     {streakPoints > 0 && <span>+{score.format(streakPoints)} série</span>}
+    {typedPoints > 0 && <span>+{score.format(typedPoints)} sans QCM</span>}
   </p>
 }
 
@@ -947,10 +1016,16 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
   const { result, question, personal } = state
   const last = state.index + 1 === state.settings.total
   const { seconds } = useClock({ start: result.nextAt - revealDuration, deadline: result.nextAt }, clockOffset)
-  const correct = personal.choices.includes(result.answer)
-  const verdict = correct ? 'correct' : personal.choices.length ? 'wrong' : 'timeout'
+  const correct = personal.correct
+  const verdict = correct ? 'correct' : personal.choices.length || personal.text ? 'wrong' : 'timeout'
   const VerdictIcon = correct ? Check : verdict === 'wrong' ? X : Clock3
   const others = state.players.filter(({ id }) => id !== state.selfId)
+  const isHost = !state.local && state.selfId === state.hostId
+  const override = (playerId) => {
+    const current = result.overrides[playerId]
+    const auto = result.correct[playerId]
+    action({ type: 'override', round: state.index, playerId, correct: current === true || current === false ? undefined : !auto })
+  }
   const heading = useRef(null)
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [state.index])
   return <main className="page-width game-page reveal-page" data-verdict={verdict}>
@@ -971,17 +1046,18 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
         {question.explanation && <p className="answer-explanation">{question.explanation}</p>}
         <div className="reveal-responses">
           <h3 className="field-label">{personal.choices.length > 1 ? 'Tes réponses' : 'Ta réponse'}</h3>
-          <ResponseChoices selected={personal.choices} question={question} answer={result.answer} />
+          {personal.text ? <ResponseText text={personal.text} correct={correct} /> : <ResponseChoices selected={personal.choices} question={question} answer={result.answer} />}
           <ResponseScore breakdown={result.scores?.[state.selfId]} speedEnabled={state.settings.speedBonus !== false} />
-          {personal.choices.length > 0 && <GuessBadge guessed={personal.guessed} />}
+          {(personal.choices.length > 0 || personal.text) && <GuessBadge guessed={personal.guessed} />}
           {others.length > 0 && <>
             <h3 className="field-label">{state.local ? 'Réponses des bots' : 'Réponses des autres joueurs'}</h3>
             <ul className="player-list">{others.map((player) => <li className="reveal-player" key={player.id}>
               <PlayerAvatar player={player} />
               <div>
                 <strong><PlayerName player={player} />{!player.bot && <GuessBadge guessed={result.guessed[player.id]} />}</strong>
-                <ResponseChoices selected={result.responses[player.id]} question={question} answer={result.answer} />
+                {result.typed[player.id] ? <ResponseText text={result.typed[player.id].text} correct={result.correct[player.id]} /> : <ResponseChoices selected={result.responses[player.id]} question={question} answer={result.answer} />}
                 <ResponseScore breakdown={result.scores?.[player.id]} speedEnabled={state.settings.speedBonus !== false} showTotal />
+                {isHost && !player.bot && <HostVerdict correct={result.correct[player.id]} override={result.overrides[player.id]} disabled={reconnecting} onToggle={() => override(player.id)} />}
               </div>
             </li>)}</ul>
           </>}
@@ -994,7 +1070,7 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
           ? <BlindReveal media={question.media} blind={question.blind} />
           : <RevealMedia key={question.id} media={question.media} followUp={question.followUp} />}
         {question.source && <a className="question-source" href={question.source} target="_blank" rel="noreferrer">Source de la réponse <ArrowUpRight size={13} /></a>}
-        <h3 className="field-label">Répartition des votes · {result.voters}</h3><VoteBars percentages={result.percentages} choices={question.choices} correct={result.answer} />
+        {result.voters > 0 && <><h3 className="field-label">Répartition des votes · {result.voters}</h3><VoteBars percentages={result.percentages} choices={question.choices} correct={result.answer} /></>}
       </section>
       <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement</h2><Trophy size={23} /></div><Leaderboard ranking={state.ranking} self={state.selfId} /></section>
     </div>
@@ -1040,6 +1116,8 @@ function App() {
   const [blindDuration, setBlindDuration] = useState(30)
   const [blindClip, setBlindClip] = useState(false)
   const [blindClipSeconds, setBlindClipSeconds] = useState(2)
+  const [blindMidStart, setBlindMidStart] = useState(false)
+  const [blindDecade, setBlindDecade] = useState('all')
   const [adultVerified, setAdultVerified] = useState(() => stored('qc-adult-ok', false))
   const activeQuestion = state?.phase === 'question' ? state.question : null
   const activeTest = state?.phase === 'personality' && !state.personality.currentVotes ? state.personality : null
@@ -1087,6 +1165,8 @@ function App() {
     setBlindDuration(30)
     setBlindClip(false)
     setBlindClipSeconds(2)
+    setBlindMidStart(false)
+    setBlindDecade('all')
     game.clearError()
     setModal('blindtest')
   }
@@ -1144,7 +1224,7 @@ function App() {
     const mode = isPersonalitySetup ? personalityMode : (modal === 'solo' || isBlindTestSetup) ? 'local' : 'create'
     const options = isArcadeSetup ? { arcade: true }
       : isPersonalitySetup ? { personalityTest }
-      : isBlindTestSetup ? { blindGenres: blindSelection, total: blindTotal, duration: blindDuration, blindClip, blindClipSeconds }
+      : isBlindTestSetup ? { blindGenres: blindSelection, total: blindTotal, duration: blindDuration, blindClip, blindClipSeconds, blindMidStart, blindDecade }
       : modal === 'create' ? { groupHome: true }
       : { theme: soloTheme, speedBonus: isIllustrated ? illustratedSpeedBonus : defaultSettings.speedBonus }
     if (await game.enter(mode, profile, options)) setModal('')
@@ -1179,7 +1259,7 @@ function App() {
     {['create', 'solo', 'personality', 'arcade', 'blindtest'].includes(modal) && <Modal close={close} className={isPersonalitySetup ? 'personality-modal' : ''} title={isArcadeSetup ? 'Snake des potes' : isPersonalitySetup ? 'Tests de personnalité' : isBlindTestSetup ? 'Blind Test Musical' : modal === 'solo' ? 'Ton profil solo' : 'Créer un groupe'}><form className="modal-form" onSubmit={enterFromModal}>
       {isPersonalitySetup && <PersonalitySetup testId={personalityTest} setTestId={setPersonalityTest} mode={personalityMode} setMode={setPersonalityMode} grouped={state?.groupHome} />}
       {isArcadeSetup && <><p>{state?.groupHome ? 'Prépare Snake pour ton groupe de 2 ou 3 joueurs.' : 'Une arène en ligne pour 2 ou 3 potes. Partage le code du salon pour les inviter.'}</p>{!state?.groupHome && <p className="field-note">Les pseudos Axel, Mathis et Flo chargent vos têtes de l’accueil. Tu peux aussi ajouter ta photo dans le profil.</p>}</>}
-      {isBlindTestSetup && <BlindTestSetup selected={blindSelection} setSelected={setBlindSelection} total={blindTotal} setTotal={setBlindTotal} duration={blindDuration} setDuration={setBlindDuration} clip={blindClip} setClip={setBlindClip} clipSeconds={blindClipSeconds} setClipSeconds={setBlindClipSeconds} />}
+      {isBlindTestSetup && <BlindTestSetup selected={blindSelection} setSelected={setBlindSelection} total={blindTotal} setTotal={setBlindTotal} duration={blindDuration} setDuration={setBlindDuration} clip={blindClip} setClip={setBlindClip} clipSeconds={blindClipSeconds} setClipSeconds={setBlindClipSeconds} midStart={blindMidStart} setMidStart={setBlindMidStart} decade={blindDecade} setDecade={setBlindDecade} />}
       {modal === 'create' && <p>Invite tes potes avec le code à trois lettres. Vous pourrez enchaîner les parties dans le même groupe.</p>}
       {modal === 'solo' && selectedTheme && <p>{isIllustrated ? 'Quiz illustré · Images et vidéos' : selectedTheme.name}</p>}
       {!state?.groupHome && <><label className="field-label">Ton pseudo<input autoFocus={!isPersonalitySetup && !isBlindTestSetup} autoComplete="nickname" placeholder="Ex. Pixel42" required maxLength={20} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label>

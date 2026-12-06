@@ -2,6 +2,11 @@
 // Aucun contenu explicite : chaque question consiste à reconnaître une personnalité
 // du cinéma pour adultes d'après son portrait (Wikidata / Wikimedia Commons).
 import persons from './persons.js'
+import { pornhubTopRankBySlug } from './pornhub-top.js'
+import { recentTop } from './recent.js'
+
+const normalizeName = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+const recentRankByName = new Map(recentTop.map((name, index) => [normalizeName(name), index + 1]))
 
 export const adultMediaLibrary = Object.fromEntries(persons.map((person) => [person.id, {
   type: 'image',
@@ -45,4 +50,6 @@ export default persons.map((person, index) => [
   { ref: person.id },
   person.country,
   person.popularity ?? 0,
+  pornhubTopRankBySlug.get(person.id) ?? null,
+  recentRankByName.get(normalizeName(person.name)) ?? null,
 ])

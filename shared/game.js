@@ -35,19 +35,43 @@ export const jokers = [
 export const counts = [5, 10, 15, 20, 30]
 export const durations = [10, 15, 20, 30]
 export const blindClipDurations = [0.5, 1, 2, 3]
+export const blindDecades = [
+  { id: 'all', name: 'Toutes les années' },
+  { id: 'pre80', name: 'Avant 1980' },
+  { id: '80s', name: 'Années 80' },
+  { id: '90s', name: 'Années 90' },
+  { id: '00s', name: 'Années 2000' },
+  { id: '10s', name: 'Années 2010' },
+  { id: '20s', name: 'Années 2020' },
+]
+export function decadeOf(year) {
+  if (!year) return null
+  if (year < 1980) return 'pre80'
+  if (year < 1990) return '80s'
+  if (year < 2000) return '90s'
+  if (year < 2010) return '00s'
+  if (year < 2020) return '10s'
+  return '20s'
+}
 export const maxSpeedBonus = 400
 export const revealDuration = 5000
 const correctAnswerPoints = 600
+const typedAnswerBonus = 200
 export const defaultSettings = {
   themes: [],
   blindGenres: [],
   adultCountries: [],
   adultFamousOnly: false,
+  adultPornhubTop: false,
+  adultRecent: false,
   blindClip: false,
   blindClipSeconds: 2,
+  blindMidStart: false,
+  blindDecade: 'all',
   total: 5,
   duration: 15,
   speedBonus: true,
+  typedAnswer: false,
   jokers: Object.fromEntries(jokers.map(({ id }) => [id, 1])),
 }
 
@@ -83,6 +107,99 @@ export function normalizeRoomCode(value) {
   return /^[A-Z]{3}$|^[A-Z0-9]{6}$/.test(code) ? code : ''
 }
 
+// Normalise une réponse libre pour la comparaison : minuscules, sans accents,
+// sans ponctuation ni articles de tête. Les fautes de frappe sont ensuite tolérées.
+export function normalizeAnswer(value) {
+  const raw = String(value ?? '').trim()
+  let normalized = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’`]/g, ' ')
+    .replace(/&/g, ' et ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^(le|la|les|l|un|une|du|des|the|a|an)\s+/, '')
+  if (!normalized) normalized = raw.toLowerCase()
+  return normalized.split(' ').map((token) => ANSWER_SYNONYMS[token] ?? token).join(' ')
+}
+
+// Mots de remplissage ignorés pour comparer l'essentiel de la réponse :
+// « Les années 1980 » et « 1980 » désignent la même réponse.
+const ANSWER_FILLERS = new Set(['le', 'la', 'les', 'l', 'un', 'une', 'des', 'du', 'de', 'd', 'the', 'a', 'an', 'of', 'in', 'et', 'and', 'annees', 'annee', 'ans', 'dans', 'en', 'sur'])
+
+// Synonymes admis : pour les Vrai/Faux, « oui » vaut « vrai » et « non » vaut « faux ».
+const ANSWER_SYNONYMS = { oui: 'vrai', non: 'faux', yes: 'vrai', no: 'faux', true: 'vrai', false: 'faux' }
+
+function stripFillers(normalized) {
+  return normalized.split(' ').filter((token) => token && !ANSWER_FILLERS.has(token)).join(' ')
+}
+
+// Distance de Damerau-Levenshtein : compte une insertion, une suppression, une
+// substitution ou l'inversion de deux lettres voisines comme une seule faute.
+function editDistance(a, b) {
+  if (a === b) return 0
+  const m = a.length
+  const n = b.length
+  if (!m) return n
+  if (!n) return m
+  const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0))
+  for (let i = 0; i <= m; i++) d[i][0] = i
+  for (let j = 0; j <= n; j++) d[0][j] = j
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + cost)
+      }
+    }
+  }
+  return d[m][n]
+}
+
+// Compare une réponse tapée à la bonne réponse en tolérant les fautes de frappe :
+// une lettre de trop, une lettre manquante ou deux lettres inversées, dans la
+// limite d'environ un quart de la longueur du mot. Les mots de remplissage sont
+// ignorés, pour que « 1980 » compte comme « Les années 1980 ».
+export function fuzzyAnswer(candidate, answer) {
+  const a = normalizeAnswer(candidate)
+  const b = normalizeAnswer(answer)
+  if (!a || !b) return false
+  if (a === b) return true
+  // Les nombres doivent correspondre exactement : « 10 000 » ≠ « 100 000 »,
+  // « 1984 » ≠ « 1985 », « 5 secondes » ≠ « 19 secondes ».
+  if (digitSignature(a) !== digitSignature(b)) return false
+  const aCore = stripFillers(a)
+  const bCore = stripFillers(b)
+  if (aCore && bCore && aCore === bCore) return true
+  if (withinTolerance(a, b)) return true
+  return aCore && bCore ? withinTolerance(aCore, bCore) : false
+}
+
+function digitSignature(value) {
+  return (value.match(/\d+/g) ?? []).join(' ')
+}
+
+function withinTolerance(a, b) {
+  const length = Math.max(a.length, b.length)
+  const distance = editDistance(a, b)
+  if (length <= 4) return distance === 0
+  if (length <= 6) return distance <= 1
+  if (distance <= 1) return true
+  return length >= 12 && distance <= 2 && distance / length <= 0.15
+}
+
+function correctAnswerText(question) {
+  return question.choices[question.answer]
+}
+
+function wrongAnswerText(question) {
+  const wrong = question.choices.map((_, index) => index).filter((index) => index !== question.answer)
+  return question.choices[wrong[Math.floor(Math.random() * wrong.length)]]
+}
+
 function shuffle(items) {
   const result = [...items]
   for (let i = result.length - 1; i > 0; i--) {
@@ -92,9 +209,12 @@ function shuffle(items) {
   return result
 }
 
-export function questionPool(themes, blindGenres = [], adultCountries = [], adultFamousOnly = false) {
+export function questionPool(themes, blindGenres = [], adultCountries = [], adultFamousOnly = false, blindDecade = 'all', adultPornhubTop = false, adultRecent = false) {
   if (blindGenres.length) {
-    return questions.filter((question) => question.blind && blindGenres.includes(question.category))
+    const decade = blindDecades.some(({ id }) => id === blindDecade) ? blindDecade : 'all'
+    return questions.filter((question) =>
+      question.blind && blindGenres.includes(question.category) && (decade === 'all' || decadeOf(question.year) === decade),
+    )
   }
   if (themes.includes(illustratedCategory.id)) {
     return questions.filter(({ media, category }) => category !== adultCategory.id && media?.stage === 'question' && (media.type === 'image' || media.type === 'video'))
@@ -112,6 +232,20 @@ export function questionPool(themes, blindGenres = [], adultCountries = [], adul
   if (adultFamousOnly) {
     selected = selected.filter((question) => question.category !== adultCategory.id || (question.popularity ?? 0) >= adultFamousMinPopularity)
   }
+  if (adultPornhubTop) {
+    // Ne garder que les personnalités présentes dans le classement Top Pornhub, triées par rang.
+    selected = selected.filter((question) => question.category !== adultCategory.id || question.pornhubRank != null)
+    if (selected.length && selected.every((question) => question.category === adultCategory.id)) {
+      selected = [...selected].sort((a, b) => (a.pornhubRank ?? Infinity) - (b.pornhubRank ?? Infinity))
+    }
+  }
+  if (adultRecent) {
+    // Catégorie « Récente » : uniquement les performers du classement, triées par rang.
+    selected = selected.filter((question) => question.category !== adultCategory.id || question.recentRank != null)
+    if (selected.length && selected.every((question) => question.category === adultCategory.id)) {
+      selected = [...selected].sort((a, b) => (a.recentRank ?? Infinity) - (b.recentRank ?? Infinity))
+    }
+  }
   return selected
 }
 
@@ -125,23 +259,31 @@ function settingsFrom(input) {
   const blindGenres = blindGenreIds.filter((id) => requestedBlind.includes(id))
   const adultCountries = adultCountryIds.filter((id) => requestedAdult.includes(id))
   const adultFamousOnly = typeof input?.adultFamousOnly === 'boolean' ? input.adultFamousOnly : defaultSettings.adultFamousOnly
+  const adultPornhubTop = typeof input?.adultPornhubTop === 'boolean' ? input.adultPornhubTop : defaultSettings.adultPornhubTop
+  const adultRecent = typeof input?.adultRecent === 'boolean' ? input.adultRecent : defaultSettings.adultRecent
+  const blindDecade = blindDecades.some(({ id }) => id === input?.blindDecade) ? input.blindDecade : defaultSettings.blindDecade
   const themes = blindGenres.length
     ? []
     : requestedThemes.includes(illustratedCategory.id)
       ? [illustratedCategory.id]
       : themeOptions.filter(({ id }) => requestedThemes.includes(id)).map(({ id }) => id)
-  const max = questionPool(themes, blindGenres, adultCountries, adultFamousOnly).length
+  const max = questionPool(themes, blindGenres, adultCountries, adultFamousOnly, blindDecade, adultPornhubTop, adultRecent).length
   const requested = counts.includes(input?.total) ? input.total : defaultSettings.total
   return {
     themes,
     blindGenres,
     adultCountries,
     adultFamousOnly,
+    adultPornhubTop,
+    adultRecent,
     blindClip: typeof input?.blindClip === 'boolean' ? input.blindClip : defaultSettings.blindClip,
     blindClipSeconds: blindClipDurations.includes(input?.blindClipSeconds) ? input.blindClipSeconds : defaultSettings.blindClipSeconds,
+    blindMidStart: typeof input?.blindMidStart === 'boolean' ? input.blindMidStart : defaultSettings.blindMidStart,
+    blindDecade,
     total: counts.filter((count) => count <= max && count <= requested).at(-1) ?? 5,
     duration: durations.includes(input?.duration) ? input.duration : defaultSettings.duration,
     speedBonus: typeof input?.speedBonus === 'boolean' ? input.speedBonus : defaultSettings.speedBonus,
+    typedAnswer: typeof input?.typedAnswer === 'boolean' ? input.typedAnswer : defaultSettings.typedAnswer,
     jokers: Object.fromEntries(jokers.map(({ id }) => {
       const value = input?.jokers?.[id]
       return [id, Number.isInteger(value) && value >= 0 && value <= 3 ? value : defaultSettings.jokers[id]]
@@ -235,7 +377,7 @@ function buildBlindChoices(question, pool) {
 }
 
 function makeDeck(settings, history) {
-  const pool = questionPool(settings.themes, settings.blindGenres, settings.adultCountries, settings.adultFamousOnly)
+  const pool = questionPool(settings.themes, settings.blindGenres, settings.adultCountries, settings.adultFamousOnly, settings.blindDecade, settings.adultPornhubTop, settings.adultRecent)
   const seen = new Set(history)
   const fresh = pool.filter(({ id }) => !seen.has(id))
   const freshLimit = Math.min(settings.total, fresh.length)
@@ -278,14 +420,29 @@ function makeDeck(settings, history) {
     const position = mediaCount + Math.floor(Math.random() * (freshLimit - mediaCount))
     ;[deck[mediaCount], deck[position]] = [deck[position], deck[mediaCount]]
   }
+  // Évite de revoir un même leurre plusieurs fois dans la partie : chaque texte de
+  // choix (bonne réponse ou leurre) n'apparaît qu'une seule fois dans le deck.
+  const used = new Set()
+  const answerPool = shuffle(pool.filter((question) => !question.blind && !isBinary(question)).map((question) => question.choices[question.answer]))
   return deck.map((question) => {
     if (question.blind) {
       const choices = buildBlindChoices(question, pool)
       return { ...question, choices, answer: choices.indexOf(formatBlindAnswer(question)) }
     }
     if (isBinary(question)) return { ...question }
-    const indexes = shuffle(question.choices.map((_, index) => index))
-    return { ...question, choices: indexes.map((index) => question.choices[index]), answer: indexes.indexOf(question.answer) }
+    const correct = question.choices[question.answer]
+    const chosen = [correct]
+    for (const distractor of question.choices.filter((_, index) => index !== question.answer)) {
+      if (!used.has(distractor)) {
+        chosen.push(distractor)
+      } else {
+        const replacement = answerPool.find((candidate) => candidate !== correct && !used.has(candidate))
+        chosen.push(replacement ?? distractor)
+      }
+    }
+    for (const text of chosen) used.add(text)
+    const indexes = shuffle(chosen.map((_, index) => index))
+    return { ...question, choices: indexes.map((index) => chosen[index]), answer: indexes.indexOf(0) }
   })
 }
 
@@ -294,15 +451,27 @@ function openRound(room, now) {
   const question = room.deck[room.index]
   room.questionHistory = mergeQuestionHistory(room.questionHistory, [question.id])
   const duration = room.settings.duration * 1000
+  const typedMode = room.settings.typedAnswer
   const entries = new Map()
   for (const player of room.players.values()) {
-    const entry = { deadline: now + duration, choices: [], locked: false, used: {}, eliminated: [], points: 0, guessed: false }
+    const entry = { deadline: now + duration, choices: [], locked: false, used: {}, eliminated: [], points: 0, guessed: false, text: undefined, typed: false, typedCorrect: false, override: undefined }
     if (player.bot) {
       const skill = botSkill[Number(player.id.at(-1))]
       entry.botAt = now + Math.round(duration * (0.16 + Math.random() * 0.42))
-      entry.botChoice = Math.random() < skill ? question.answer : shuffle(question.choices.map((_, index) => index).filter((index) => index !== question.answer))[0]
+      entry.botCorrect = Math.random() < skill
+      if (typedMode) {
+        entry.botTyped = true
+      } else {
+        entry.botChoice = entry.botCorrect ? question.answer : shuffle(question.choices.map((_, index) => index).filter((index) => index !== question.answer))[0]
+      }
     }
     entries.set(player.id, entry)
+  }
+  // État des joueurs avant cette manche, pour pouvoir re-calculer le score
+  // si l'hôte corrige une réponse à la main pendant la correction.
+  const before = new Map()
+  for (const player of room.players.values()) {
+    before.set(player.id, { score: player.score, streak: player.streak, correctCount: player.correctCount, bestStreak: player.bestStreak, bestTime: player.bestTime })
   }
   const simulation = shuffle(question.choices.length === 2 ? [38, 62] : [13, 18, 25, 44])
   if (Math.random() < 0.52) {
@@ -311,7 +480,7 @@ function openRound(room, now) {
   }
   room.round = {
     question, openedAt: now, entries, previous: room.ranking.map(({ id }) => id),
-    simulation,
+    simulation, before,
   }
   room.phase = 'question'
 }
@@ -321,6 +490,18 @@ function recordAnswer(entry, choice, now, answer) {
   if (entry.used.double && choice !== answer && entry.choices.length === 1) return
   entry.locked = true
   entry.answeredAt = now
+}
+
+function lockBot(entry, question) {
+  if (entry.botTyped) {
+    entry.text = entry.botCorrect ? correctAnswerText(question) : wrongAnswerText(question)
+    entry.typed = true
+    entry.typedCorrect = entry.botCorrect
+    entry.locked = true
+    entry.answeredAt = entry.botAt
+  } else {
+    recordAnswer(entry, entry.botChoice, entry.botAt, question.answer)
+  }
 }
 
 function distribution(votes) {
@@ -351,11 +532,30 @@ function pollFor(room, id) {
   return { percentages: voters >= 2 ? distribution(votes) : room.round.simulation, voters, simulated: voters < 2 }
 }
 
-function finishRound(room, now) {
-  const { question, entries, openedAt } = room.round
+function entryCorrect(entry, question) {
+  return entry.typed ? entry.typedCorrect : entry.choices.includes(question.answer)
+}
+
+// Verdict final : la correction manuelle de l'hôte prime sur le verdict automatique.
+function finalCorrect(entry, question) {
+  return entry.override !== undefined ? entry.override : entryCorrect(entry, question)
+}
+
+// (Re)calcule les scores de la manche à partir de l'état d'avant la manche,
+// pour pouvoir appliquer les corrections manuelles de l'hôte sans double comptage.
+function scoreRound(room) {
+  const { question, entries, openedAt, before } = room.round
+  for (const player of room.players.values()) {
+    const state = before.get(player.id)
+    if (state) Object.assign(player, state)
+  }
   for (const [id, entry] of entries) {
     const player = room.players.get(id)
-    if (!entry.choices.includes(question.answer)) {
+    entry.points = 0
+    entry.speedPoints = 0
+    entry.typedPoints = 0
+    const correct = finalCorrect(entry, question)
+    if (!correct) {
       player.streak = 0
       continue
     }
@@ -366,10 +566,15 @@ function finishRound(room, now) {
     player.bestStreak = Math.max(player.bestStreak, player.streak)
     player.bestTime = Math.min(player.bestTime ?? Infinity, elapsed)
     entry.speedPoints = Math.round(speed * maxSpeedBonus)
-    entry.points = correctAnswerPoints + entry.speedPoints + Math.min(5, player.streak - 1) * 75
+    entry.typedPoints = entry.typed ? typedAnswerBonus : 0
+    entry.points = correctAnswerPoints + entry.speedPoints + Math.min(5, player.streak - 1) * 75 + entry.typedPoints
     player.score += entry.points
   }
   room.ranking = rank(room)
+}
+
+function finishRound(room, now) {
+  scoreRound(room)
   room.round.nextAt = room.local ? now : now + revealDuration
   room.phase = 'reveal'
 }
@@ -420,7 +625,7 @@ export function tick(room, now = Date.now()) {
   let changed = false
   for (const entry of entries.values()) {
     if (!entry.locked && entry.botAt != null && now >= entry.botAt) {
-      recordAnswer(entry, entry.botChoice, entry.botAt, question.answer)
+      lockBot(entry, question)
       changed = true
     }
     if (!entry.locked && now >= entry.deadline) {
@@ -432,7 +637,7 @@ export function tick(room, now = Date.now()) {
   if (soloFinished) {
     // Complete the simulation using the bots' preassigned answers and reaction times.
     for (const entry of entries.values()) {
-      if (!entry.locked && entry.botAt != null) recordAnswer(entry, entry.botChoice, entry.botAt, question.answer)
+      if (!entry.locked && entry.botAt != null) lockBot(entry, question)
     }
   }
   if (soloFinished || [...entries.values()].every((entry) => entry.locked)) {
@@ -458,7 +663,7 @@ export function act(room, id, action, now = Date.now()) {
     tickReady(room, now)
     return
   }
-  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player'].includes(type) && id !== room.hostId) {
+  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player', 'override'].includes(type) && id !== room.hostId) {
     throw new Error('Cette action est réservée à l’hôte.')
   }
   if (type === 'rename-player') {
@@ -565,6 +770,14 @@ export function act(room, id, action, now = Date.now()) {
     resetReady(room)
     if (room.index + 1 === room.deck.length) room.phase = 'final'
     else openRound(room, now)
+  } else if (type === 'override' && room.phase === 'reveal') {
+    if (action.round !== room.index) throw new Error('Cette manche est déjà terminée.')
+    const entry = room.round.entries.get(action.playerId)
+    if (!entry) throw new Error('Ce joueur n’a pas de réponse à corriger.')
+    const value = action.correct === true ? true : action.correct === false ? false : undefined
+    entry.override = value
+    scoreRound(room)
+    room.touched = now
   } else if (type === 'rematch' && room.phase === 'final') {
     resetReady(room)
     room.phase = 'lobby'
@@ -576,24 +789,36 @@ export function act(room, id, action, now = Date.now()) {
       if (!candidate.connected) room.players.delete(candidate.id)
       else resetPlayer(candidate, room.settings)
     }
-  } else if ((type === 'answer' || type === 'joker') && room.phase === 'question') {
+  } else if (['answer', 'answer-text', 'joker'].includes(type) && room.phase === 'question') {
     if (action.round !== room.index) throw new Error('Cette question est déjà terminée.')
     const { question, entries } = room.round
     const entry = entries.get(id)
     if (entry.locked || now >= entry.deadline) throw new Error('Tes réponses sont closes.')
     if (type === 'answer') {
+      if (room.settings.typedAnswer) throw new Error('Ce mode utilise la saisie libre.')
       const { choice, guessed } = action
       if (!Number.isInteger(choice) || choice < 0 || choice >= question.choices.length || entry.choices.includes(choice) || entry.eliminated.includes(choice)) {
         throw new Error('Cette réponse est indisponible.')
       }
       recordAnswer(entry, choice, now, question.answer)
       if (guessed === true) entry.guessed = true
+    } else if (type === 'answer-text') {
+      if (!room.settings.typedAnswer) throw new Error('Le QCM est actif, choisis une réponse.')
+      const text = typeof action.text === 'string' ? action.text.trim().slice(0, 120) : ''
+      if (!text) throw new Error('Écris ta réponse.')
+      entry.text = text
+      entry.typed = true
+      entry.typedCorrect = fuzzyAnswer(text, correctAnswerText(question))
+      entry.locked = true
+      entry.answeredAt = now
+      if (action.guessed === true) entry.guessed = true
     } else {
       const { joker } = action
       if (!jokers.some(({ id }) => id === joker) || !player.stock[joker] || entry.used[joker]) {
         throw new Error('Ce joker est indisponible.')
       }
       if (!jokerFitsQuestion(joker, question.choices.length)) throw new Error('Ce joker ne s’utilise pas sur un Vrai/Faux.')
+      if (room.settings.typedAnswer && joker !== 'time') throw new Error('En mode Réponse libre, seul le joker +10 secondes est disponible.')
       player.stock[joker] -= 1
       entry.used[joker] = true
       if (joker === 'half') {
@@ -612,9 +837,10 @@ function roundScore(entry, openedAt) {
   const points = entry.points
   const basePoints = points > 0 ? correctAnswerPoints : 0
   const speedPoints = entry.speedPoints ?? 0
+  const typedPoints = entry.typedPoints ?? 0
   return {
-    points, basePoints, speedPoints,
-    streakPoints: points - basePoints - speedPoints,
+    points, basePoints, speedPoints, typedPoints,
+    streakPoints: points - basePoints - speedPoints - typedPoints,
     responseTime: typeof entry.answeredAt === 'number' ? Math.max(0, entry.answeredAt - openedAt) : null,
   }
 }
@@ -651,13 +877,15 @@ export function view(room, id, now = Date.now()) {
       followUp: revealed ? round.question.followUp : undefined,
       source: revealed ? round.question.source : undefined,
     },
-    answered: round ? [...round.entries.values()].filter((item) => item.choices.length && item.locked).length : 0,
+    answered: round ? [...round.entries.values()].filter((item) => item.locked && (item.choices.length || item.typed || typeof item.text === 'string')).length : 0,
     personal: entry && {
       start: round.openedAt, deadline: entry.deadline, choices: entry.choices, locked: entry.locked,
       used: entry.used, eliminated: entry.eliminated, poll: entry.used.poll ? pollFor(room, id) : null,
-      guessed: entry.guessed,
+      guessed: entry.guessed, text: entry.text, typed: entry.typed,
+      correct: revealed ? finalCorrect(entry, round.question) : undefined,
       points: revealed ? entry.points : null,
       speedPoints: revealed ? entry.speedPoints ?? 0 : null,
+      typedPoints: revealed ? entry.typedPoints ?? 0 : null,
     },
     result: revealed ? {
       answer: round.question.answer,
@@ -665,6 +893,9 @@ export function view(room, id, now = Date.now()) {
       voters: votes.voters,
       nextAt: round.nextAt ?? 0,
       responses: Object.fromEntries([...round.entries].map(([playerId, { choices }]) => [playerId, choices])),
+      typed: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, playerEntry.text ? { text: playerEntry.text, correct: playerEntry.typedCorrect } : null])),
+      correct: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, finalCorrect(playerEntry, round.question)])),
+      overrides: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, playerEntry.override ?? null])),
       guessed: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, playerEntry.guessed])),
       scores: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, roundScore(playerEntry, round.openedAt)])),
     } : null,

@@ -34,7 +34,7 @@ function loadYouTubeApi() {
 // En cas d'indisponibilité (onError), on bascule sur les `alternates` du même morceau,
 // puis la manche se conclut sans point : la partie continue.
 // Mode « clip » : joue clipSeconds secondes à partir d'une position aléatoire du morceau (rejouable).
-export function BlindPlayer({ media, clip = false, clipSeconds = 2 }) {
+export function BlindPlayer({ media, clip = false, clipSeconds = 2, midStart = false }) {
   const { youtubeId, startTime = 0, alternates = [] } = media ?? {}
   const hostRef = useRef(null)
   const playerRef = useRef(null)
@@ -42,6 +42,7 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2 }) {
   const indexRef = useRef(0)
   const volumeRef = useRef(80)
   const clipStartRef = useRef(0)
+  const loopStartRef = useRef(startTime)
   const clipTimerRef = useRef(null)
   const [ready, setReady] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -67,6 +68,7 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2 }) {
     queueRef.current = [youtubeId, ...(alternates ?? [])].filter(Boolean)
     indexRef.current = 0
     clipStartRef.current = 0
+    loopStartRef.current = startTime
     clearInterval(clipTimerRef.current)
 
     const loadNext = (player) => {
@@ -98,6 +100,26 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2 }) {
       }
     }
 
+    // mode « au milieu » : démarre vers 30 % du morceau pour éviter les intros
+    const startMid = (player, tries = 0) => {
+      if (cancelled) return
+      const duration = player.getDuration?.() || 0
+      if (duration > 30) {
+        loopStartRef.current = startTime + Math.floor(duration * 0.3)
+        player.seekTo(loopStartRef.current, true)
+        player.playVideo()
+      } else if (duration > 0) {
+        loopStartRef.current = startTime
+        player.playVideo()
+      } else if (tries < 20) {
+        setTimeout(() => startMid(player, tries + 1), 150)
+      } else {
+        loopStartRef.current = startTime + 30
+        player.seekTo(loopStartRef.current, true)
+        player.playVideo()
+      }
+    }
+
     const host = hostRef.current
     const mount = document.createElement('div')
     host.appendChild(mount)
@@ -119,12 +141,13 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2 }) {
               event.target.setVolume(volumeRef.current)
               loadNext(event.target)
               if (clip) startClip(event.target)
-              else event.target.playVideo()
+              else if (midStart) startMid(event.target)
+              else { loopStartRef.current = startTime; event.target.playVideo() }
             },
             onStateChange: (event) => {
               if (cancelled) return
               setPlaying(event.data === YT.PlayerState.PLAYING)
-              if (event.data === YT.PlayerState.ENDED && !clip) event.target.seekTo(startTime, true)
+              if (event.data === YT.PlayerState.ENDED && !clip) event.target.seekTo(loopStartRef.current, true)
             },
             onError: (event) => {
               if (cancelled) return
@@ -136,7 +159,8 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2 }) {
               }
               loadNext(event.target)
               if (clip) startClip(event.target)
-              else event.target.playVideo()
+              else if (midStart) startMid(event.target)
+              else { loopStartRef.current = startTime; event.target.playVideo() }
             },
           },
         })

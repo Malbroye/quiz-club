@@ -7,6 +7,7 @@ import { mediaQuestions, questionVideos } from './banque/media-questions.js'
 import { castingQuestionIds } from './banque/cinema/casting.js'
 import { adultMediaLibrary, adultCountries, adultCountryIds, adultFamousMinPopularity } from './banque/adult/index.js'
 import { blindGenres, blindGenreIds, blindTracks } from './banque/blindtest.js'
+import { blindYears } from './banque/blind-years.js'
 
 export { adultCountries, adultCountryIds, adultFamousMinPopularity }
 
@@ -131,9 +132,9 @@ const builtInQuestions = Object.entries(bank).flatMap(([category, entries]) => [
 
 function questionsFromPacks(packs) {
   return packs.flatMap(({ category, subject, rows, series = 'pack' }) =>
-    rows.map(([prompt, correct, second, third, fourth, source, media, country, popularity], index) => ({
+    rows.map(([prompt, correct, second, third, fourth, source, media, country, popularity, pornhubRank, recentRank], index) => ({
       id: [category, subject, series, index + 1].filter(Boolean).join('-'),
-      category, prompt, choices: [correct, second, third, fourth], answer: 0, source, media, country, popularity,
+      category, prompt, choices: [correct, second, third, fourth], answer: 0, source, media, country, popularity, pornhubRank, recentRank,
     })),
   )
 }
@@ -177,7 +178,8 @@ const blindQuestions = blindTracks.map((track, index) => ({
   prompt: 'Quel artiste et quel titre entends-tu ?',
   choices: [],
   answer: 0,
-  blind: { title: track.title, artist: track.artist, genre: track.genre },
+  year: blindYears[track.youtubeId] ?? track.year ?? null,
+  blind: { title: track.title, artist: track.artist, genre: track.genre, year: blindYears[track.youtubeId] ?? track.year ?? null },
   media: { type: 'blind-audio', stage: 'question', youtubeId: track.youtubeId, startTime: track.startTime, alternates: track.alternates ?? [] },
 }))
 
