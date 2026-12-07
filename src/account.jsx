@@ -44,6 +44,12 @@ export function useAccount() {
       },
     }).then(async (response) => {
       const data = await response.json().catch(() => ({}))
+      // Session expirée ou invalide (ex. redéploiement) : on se déconnecte proprement
+      // au lieu d'afficher des erreurs 401/403 à répétition.
+      if (response.status === 401 && session?.token) {
+        localStorage.removeItem(sessionKey)
+        setSession(null)
+      }
       if (!response.ok || data.ok === false) throw new Error(data.error || 'Erreur serveur.')
       return data
     })
@@ -327,8 +333,8 @@ function NameStylePanel({ account }) {
   }
 
   return <section className="admin-panel name-style-panel">
-    <div className="section-head"><h2>Style des pseudos</h2><Type size={20} /></div>
-    <p className="field-note">Appliqué à tous les pseudos du site : classement, salon et partie.</p>
+    <div className="section-head"><h2>Bannière des rôles</h2><Type size={20} /></div>
+    <p className="field-note">Appliquée uniquement aux pseudos des comptes avec un rôle (admin, bêta testeur…). Les comptes classiques gardent un pseudo simple.</p>
     <div className="name-style-controls">
       <label className="field-label">Police<select value={style.font ?? 'default'} onChange={(event) => apply({ font: event.target.value })}>
         <option value="default">Par défaut</option>

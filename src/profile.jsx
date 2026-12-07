@@ -71,7 +71,8 @@ export function PlayerName({ player }) {
       color = backgroundLight > .179 ? '#000' : '#fff'
     }
   }
-  return <span className={backgroundColor ? 'player-name player-name-backed' : 'player-name'} style={color ? { color, backgroundColor } : undefined}>{player.name}</span>
+  const bannered = Boolean(player.role || player.title)
+  return <span className={(backgroundColor ? 'player-name player-name-backed' : 'player-name') + (bannered ? ' player-name-bannered' : '')} style={color ? { color, backgroundColor } : undefined}>{player.name}</span>
 }
 
 export function ProfileAppearance({ profile, setProfile, photoBusy, setPhotoBusy }) {

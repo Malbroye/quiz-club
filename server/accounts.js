@@ -154,7 +154,17 @@ export function openAccounts(filename) {
       if (typeof token !== 'string' || !token) return null
       const session = selectSession.get(token)
       if (!session) return null
-      return playerRow(session.player_id)
+      return this.ensureAdminRole(playerRow(session.player_id))
+    },
+    // Le créateur du site (email admin) garde toujours le rôle admin,
+    // même si son compte a été créé avant l'ajout des rôles.
+    ensureAdminRole(player) {
+      if (!player) return null
+      if (player.email && adminEmails().includes(player.email.toLowerCase()) && player.role !== 'admin') {
+        updatePlayerRole.run('admin', player.title ?? 'Admin', player.badge ?? '👑', player.id)
+        return playerRow(player.id)
+      }
+      return player
     },
     me(token) {
       const player = this.playerByToken(token)
