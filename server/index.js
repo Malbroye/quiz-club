@@ -92,6 +92,16 @@ app.post('/api/admin/player', (request, response) => {
   }
 })
 
+app.get('/api/style', (_request, response) => response.json({ ok: true, style: accounts.getStyle() }))
+
+app.post('/api/style', (request, response) => {
+  try {
+    response.json({ ok: true, style: accounts.setStyle(bearerToken(request), request.body ?? {}) })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
 if (isDevelopment) {
   const { createServer: createViteServer } = await import('vite')
   const vite = await createViteServer({

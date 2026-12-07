@@ -20,6 +20,7 @@ const cleanName = (value) => (typeof value === 'string' ? value.trim().replace(/
 const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 
 const adminEmails = () => (process.env.ADMIN_EMAIL || 'diart.florian@gmail.com').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
+const defaultNameStyle = { font: 'default', bold: false, italic: false, decoration: 'none', animation: 'none' }
 
 export function openAccounts(filename) {
   mkdirSync(dirname(filename), { recursive: true })
@@ -56,6 +57,10 @@ export function openAccounts(filename) {
       best_score INTEGER NOT NULL DEFAULT 0,
       total_points INTEGER NOT NULL DEFAULT 0,
       last_seen INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
     );
   `)
   // Migration pour les bases créées avant l'ajout des rôles / photos.
@@ -103,6 +108,8 @@ export function openAccounts(filename) {
     FROM players p LEFT JOIN stats s ON s.player_id = p.id
     ORDER BY p.created_at ASC
   `)
+  const selectSetting = db.prepare('SELECT value FROM settings WHERE key = ?')
+  const upsertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
 
   function playerRow(id) {
     return selectPlayer.get(id) ?? null
@@ -202,6 +209,22 @@ export function openAccounts(filename) {
       const badge = changes.badge === undefined ? target.badge : cleanText(changes.badge, 8) || null
       updatePlayerRole.run(role, title, badge, targetId)
       return playerRow(targetId)
+    },
+    getStyle() {
+      try { return { ...defaultNameStyle, ...JSON.parse(selectSetting.get('name-style')?.value ?? '{}') } } catch { return { ...defaultNameStyle } }
+    },
+    setStyle(adminToken, style = {}) {
+      const admin = this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const next = {
+        font: ['default', 'serif', 'mono'].includes(style.font) ? style.font : 'default',
+        bold: style.bold === true,
+        italic: style.italic === true,
+        decoration: ['none', 'underline', 'boxed'].includes(style.decoration) ? style.decoration : 'none',
+        animation: ['none', 'shimmer', 'pulse'].includes(style.animation) ? style.animation : 'none',
+      }
+      upsertSetting.run('name-style', JSON.stringify(next))
+      return next
     },
   }
 }

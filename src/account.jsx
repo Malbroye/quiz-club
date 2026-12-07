@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, LogOut, ShieldCheck, Trophy, UserRound } from 'lucide-react'
+import { ArrowLeft, LogOut, ShieldCheck, Trophy, Type, UserRound } from 'lucide-react'
 import { PlayerName } from './profile.jsx'
 
 const sessionKey = 'qc-account'
@@ -28,9 +28,11 @@ function loadGis() {
 export function useAccount() {
   const [session, setSession] = useState(readSession)
   const [googleClientId, setGoogleClientId] = useState('')
+  const [style, setStyleState] = useState(null)
 
   useEffect(() => {
     fetch('/api/config').then((response) => response.json()).then((config) => setGoogleClientId(config.googleClientId || '')).catch(() => {})
+    fetch('/api/style').then((response) => response.json()).then((data) => setStyleState(data.style ?? null)).catch(() => {})
   }, [])
 
   const request = useCallback((path, options = {}) => {
@@ -81,12 +83,14 @@ export function useAccount() {
 
   const setPlayerRole = useCallback((id, changes) => request('/api/admin/player', { method: 'POST', body: JSON.stringify({ id, ...changes }) }), [request])
 
+  const setStyle = useCallback((next) => request('/api/style', { method: 'POST', body: JSON.stringify(next) }).then((data) => { setStyleState(data.style); return data.style }), [request])
+
   const submitStats = useCallback((stats) => {
     if (!session?.token) return Promise.resolve(false)
     return request('/api/stats', { method: 'POST', body: JSON.stringify(stats) }).then(() => true).catch(() => false)
   }, [request, session?.token])
 
-  return { session, googleClientId, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, submitStats }
+  return { session, googleClientId, style, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, setStyle, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {
@@ -248,6 +252,7 @@ export function AccountPanel({ account }) {
       <GlobalRankingList leaderboard={leaderboard} selfId={session?.player?.id} />
     </section>
     {session?.player?.role === 'admin' && <AdminPanel account={account} />}
+    {session?.player?.role === 'admin' && <NameStylePanel account={account} />}
   </div>
 }
 
@@ -309,6 +314,49 @@ function AdminPanel({ account }) {
         </li>
       })}
     </ul>}
+  </section>
+}
+
+function NameStylePanel({ account }) {
+  const style = account.style ?? {}
+  const [error, setError] = useState('')
+
+  function apply(changes) {
+    setError('')
+    account.setStyle({ ...style, ...changes }).catch((problem) => setError(problem.message))
+  }
+
+  return <section className="admin-panel name-style-panel">
+    <div className="section-head"><h2>Style des pseudos</h2><Type size={20} /></div>
+    <p className="field-note">Appliqué à tous les pseudos du site : classement, salon et partie.</p>
+    <div className="name-style-controls">
+      <label className="field-label">Police<select value={style.font ?? 'default'} onChange={(event) => apply({ font: event.target.value })}>
+        <option value="default">Par défaut</option>
+        <option value="serif">Serif</option>
+        <option value="mono">Monospace</option>
+      </select></label>
+      <label className="field-label">Effet<select value={style.decoration ?? 'none'} onChange={(event) => apply({ decoration: event.target.value })}>
+        <option value="none">Aucun</option>
+        <option value="underline">Souligné</option>
+        <option value="boxed">Encadré</option>
+      </select></label>
+      <label className="field-label">Animation<select value={style.animation ?? 'none'} onChange={(event) => apply({ animation: event.target.value })}>
+        <option value="none">Aucune</option>
+        <option value="shimmer">Scintillement</option>
+        <option value="pulse">Pulsation</option>
+      </select></label>
+    </div>
+    <div className="name-style-toggles">
+      <label className="name-style-toggle">
+        <span><strong>Gras</strong><small>Met le pseudo en gras.</small></span>
+        <input type="checkbox" checked={style.bold === true} onChange={(event) => apply({ bold: event.target.checked })} />
+      </label>
+      <label className="name-style-toggle">
+        <span><strong>Italique</strong><small>Penche le pseudo.</small></span>
+        <input type="checkbox" checked={style.italic === true} onChange={(event) => apply({ italic: event.target.checked })} />
+      </label>
+    </div>
+    {error && <p className="error-text" role="alert">{error}</p>}
   </section>
 }
 

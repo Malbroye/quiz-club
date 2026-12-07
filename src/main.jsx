@@ -1218,6 +1218,14 @@ function App() {
     return () => clearTimeout(profileSync.current)
   }, [profile, account.session?.token])
   useEffect(() => {
+    const s = account.style
+    document.body.dataset.nameFont = s?.font ?? 'default'
+    document.body.dataset.nameBold = s?.bold ? 'true' : 'false'
+    document.body.dataset.nameItalic = s?.italic ? 'true' : 'false'
+    document.body.dataset.nameDecoration = s?.decoration ?? 'none'
+    document.body.dataset.nameAnimation = s?.animation ?? 'none'
+  }, [account.style])
+  useEffect(() => {
     if (game.notice) {
       setCode('')
       setModal('')

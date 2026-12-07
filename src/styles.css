@@ -731,3 +731,24 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .admin-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .admin-controls select { grid-column: 1 / -1; }
 }
+.name-style-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.name-style-toggles { display: grid; gap: 8px; margin-top: 12px; }
+.name-style-toggle { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-dark); cursor: pointer; }
+.name-style-toggle strong, .name-style-toggle small { display: block; }
+.name-style-toggle strong { font-size: 13px; }
+.name-style-toggle small { color: var(--muted); font-size: 11px; }
+.name-style-toggle input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--gold); }
+/* Style global des pseudos (réglé par l'admin) */
+body[data-name-font="serif"] .player-name { font-family: Georgia, 'Times New Roman', serif; }
+body[data-name-font="mono"] .player-name { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+body[data-name-bold="true"] .player-name { font-weight: 800; }
+body[data-name-italic="true"] .player-name { font-style: italic; }
+body[data-name-decoration="underline"] .player-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: currentColor; }
+body[data-name-decoration="boxed"] .player-name { border: 1px solid currentColor; padding: 1px 6px; border-radius: 5px; }
+body[data-name-animation="shimmer"] .player-name { animation: name-shimmer 2.6s linear infinite; }
+body[data-name-animation="pulse"] .player-name { animation: name-pulse 1.8s ease-in-out infinite; }
+@keyframes name-shimmer { 0%, 100% { text-shadow: 0 0 6px transparent; } 50% { text-shadow: 0 0 10px currentColor, 0 0 22px #ffd20080; } }
+@keyframes name-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (max-width: 480px) {
+  .name-style-controls { grid-template-columns: minmax(0, 1fr); }
+}
