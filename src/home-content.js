@@ -101,6 +101,20 @@ export const heroLines = [
   ['Pour la gloire.', 'Et surtout la capture du podium.'],
 ]
 
+export const themeCovers = {
+  culture: 'culture/tour-eiffel/indice.jpg',
+  animals: 'animals/panda-roux/indice.jpg',
+  sports: 'sports/usain-bolt/indice.jpg',
+  twitch: 'twitch/gotaga/indice.jpg',
+  youtube: 'youtube/inoxtag/indice.png',
+  memes: 'memes/doge/doge.jpg',
+  games: 'games/game-boy/indice.jpg',
+  cinema: 'cinema/stranger-things/stranger-things-02.jpg',
+  films: 'cinema/dark-vador/indice.jpg',
+  series: 'cinema/stranger-things/stranger-things-02.jpg',
+  casting: 'cinema/voyage-dans-la-lune/voyage-lune.jpg',
+}
+
 export const illustratedCovers = [
   'animals/panda-roux/indice.jpg',
   'animals/guepard/indice.jpg',

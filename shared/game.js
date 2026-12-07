@@ -301,6 +301,7 @@ function settingsFrom(input) {
 function resetPlayer(player, settings) {
   Object.assign(player, {
     score: 0, streak: 0, bestStreak: 0, correctCount: 0, bestTime: null, stock: { ...settings.jokers },
+    wrongCount: 0, timedOut: 0, responseTimeTotal: 0, timedCorrect: 0,
   })
 }
 
@@ -478,7 +479,7 @@ function openRound(room, now) {
   // si l'hôte corrige une réponse à la main pendant la correction.
   const before = new Map()
   for (const player of room.players.values()) {
-    before.set(player.id, { score: player.score, streak: player.streak, correctCount: player.correctCount, bestStreak: player.bestStreak, bestTime: player.bestTime })
+    before.set(player.id, { score: player.score, streak: player.streak, correctCount: player.correctCount, bestStreak: player.bestStreak, bestTime: player.bestTime, wrongCount: player.wrongCount, timedOut: player.timedOut, responseTimeTotal: player.responseTimeTotal, timedCorrect: player.timedCorrect })
   }
   const simulation = shuffle(question.choices.length === 2 ? [38, 62] : [13, 18, 25, 44])
   if (Math.random() < 0.52) {
@@ -564,6 +565,8 @@ function scoreRound(room) {
     const correct = finalCorrect(entry, question)
     if (!correct) {
       player.streak = 0
+      if (entry.choices.length || entry.typed || typeof entry.text === 'string') player.wrongCount += 1
+      else player.timedOut += 1
       continue
     }
     const elapsed = Math.max(0, entry.answeredAt - openedAt)
@@ -572,6 +575,8 @@ function scoreRound(room) {
     player.correctCount += 1
     player.bestStreak = Math.max(player.bestStreak, player.streak)
     player.bestTime = Math.min(player.bestTime ?? Infinity, elapsed)
+    player.responseTimeTotal += elapsed
+    player.timedCorrect += 1
     entry.speedPoints = Math.round(speed * maxSpeedBonus)
     entry.typedPoints = entry.typed ? typedAnswerBonus : 0
     entry.points = correctAnswerPoints + entry.speedPoints + Math.min(5, player.streak - 1) * 75 + entry.typedPoints
@@ -923,6 +928,7 @@ export function view(room, id, now = Date.now()) {
       return {
         ...publicPlayer(player), place: index + 1, movement: previous < 0 ? null : previous - index,
         score: player.score, streak: player.streak, bestStreak: player.bestStreak, bestTime: player.bestTime, correctCount: player.correctCount,
+        wrongCount: player.wrongCount, timedOut: player.timedOut, responseTimeTotal: player.responseTimeTotal, timedCorrect: player.timedCorrect,
       }
     }),
   }

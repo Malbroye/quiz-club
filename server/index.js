@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { act, addPlayer, createRoom, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
 import { aimArcade, arcadeFrame, arcadeStep, tickArcade } from '../shared/arcade.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
+import { openAccounts, verifyGoogleIdToken } from './accounts.js'
+
+try { process.loadEnvFile?.() } catch { /* Pas de fichier .env */ }
 
 const isDevelopment = process.argv.includes('--dev')
 const app = express()
@@ -18,11 +21,73 @@ const socketIO = await import('socket.io').catch((error) => {
 // A start action can include the host's ordered history for the whole question bank.
 const io = socketIO && new socketIO.Server(server, { maxHttpBufferSize: 64 * 1024 })
 const storage = io && process.env.QUIZ_DB ? (await import('./storage.js')).openStorage(process.env.QUIZ_DB) : null
-const rooms = new Map(storage?.load().map((record) => [record.room.code, record]) ?? [])
+const rooms = new Map((storage?.load() ?? []).map((record) => {
+  record.lastPhase = record.room.phase
+  return [record.room.code, record]
+}))
 // Historique global des questions déjà posées (survit au redémarrage via SQLite).
 const globalHistory = new Set(storage?.loadHistory?.() ?? [])
+const accounts = openAccounts(process.env.QUIZ_ACCOUNTS_DB || 'data/quiz-accounts.sqlite')
+app.use(express.json({ limit: '64kb' }))
 app.get('/health', (_request, response) => response.json({ ok: true }))
 if (!io) app.use('/socket.io', (_request, response) => response.sendStatus(503))
+
+const bearerToken = (request) => /^Bearer\s+(\S+)$/i.exec(request.headers.authorization || '')?.[1] ?? ''
+
+app.get('/api/config', (_request, response) => response.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || '' }))
+
+app.post('/api/auth/google', async (request, response) => {
+  try {
+    const clientId = process.env.GOOGLE_CLIENT_ID || ''
+    const profile = await verifyGoogleIdToken(request.body?.idToken, clientId)
+    const player = accounts.upsertPlayer(profile)
+    const token = accounts.createSession(player.id)
+    response.json({ ok: true, token, player })
+  } catch (error) {
+    response.status(401).json({ ok: false, error: error.message })
+  }
+})
+
+app.get('/api/me', (request, response) => {
+  const me = accounts.me(bearerToken(request))
+  if (!me) return response.status(401).json({ ok: false, error: 'Non connecté.' })
+  response.json({ ok: true, ...me })
+})
+
+app.post('/api/me', (request, response) => {
+  const token = bearerToken(request)
+  const player = accounts.updateProfile(token, request.body ?? {})
+  if (!player) return response.status(401).json({ ok: false, error: 'Non connecté.' })
+  response.json({ ok: true, player })
+})
+
+app.get('/api/leaderboard', (_request, response) => {
+  response.json({ ok: true, players: accounts.leaderboard(100) })
+})
+
+app.post('/api/stats', (request, response) => {
+  const me = accounts.me(bearerToken(request))
+  if (!me) return response.status(401).json({ ok: false, error: 'Connecte-toi pour enregistrer tes scores.' })
+  accounts.recordStats(me.player.id, request.body ?? {})
+  response.json({ ok: true })
+})
+
+app.get('/api/admin/players', (request, response) => {
+  try {
+    response.json({ ok: true, players: accounts.listPlayers(bearerToken(request)) })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+app.post('/api/admin/player', (request, response) => {
+  try {
+    const player = accounts.setPlayerRole(bearerToken(request), request.body?.id, request.body ?? {})
+    response.json({ ok: true, player })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
 
 if (isDevelopment) {
   const { createServer: createViteServer } = await import('vite')
@@ -39,7 +104,28 @@ if (isDevelopment) {
   app.get('/', (_request, response) => response.sendFile('index.html', { root: dist }))
 }
 
+function recordFinalStats(record) {
+  const blind = record.room.settings.blindGenres.length > 0 ? 1 : 0
+  for (const player of record.room.players.values()) {
+    if (player.bot || !player.accountId) continue
+    accounts.recordStats(player.accountId, {
+      blind,
+      correct: player.correctCount ?? 0,
+      wrong: player.wrongCount ?? 0,
+      timeouts: player.timedOut ?? 0,
+      responseMs: player.responseTimeTotal ?? 0,
+      timedCorrect: player.timedCorrect ?? 0,
+      bestStreak: player.bestStreak ?? 0,
+      bestScore: player.score ?? 0,
+      totalPoints: player.score ?? 0,
+    })
+  }
+}
+
 function publish(record, now = Date.now()) {
+  const previousPhase = record.lastPhase
+  record.lastPhase = record.room.phase
+  if (record.room.phase === 'final' && previousPhase !== 'final') recordFinalStats(record)
   for (const [token, playerId] of record.tokens) {
     if (!record.room.players.has(playerId)) {
       record.tokens.delete(token)
@@ -154,6 +240,8 @@ io?.on('connection', (socket) => {
     } else {
       throw new Error('Action inconnue.')
     }
+    const accountId = accounts.playerByToken(payload?.auth)?.id ?? null
+    if (accountId) player.accountId = accountId
     record.tokens.set(token, player.id)
     attach(socket, record, player.id, token)
     publish(record, now)

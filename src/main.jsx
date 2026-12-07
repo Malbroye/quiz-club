@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Brain, Check,
-  ChevronRight, CircleHelp, Clock3, Copy, Crown, Disc3, Film, Flame, Gamepad2, Globe2, Music, PawPrint, Pencil,
+  ChevronDown, ChevronRight, CircleHelp, Clock3, Copy, Crown, Disc3, Film, Flame, Gamepad2, Globe2, Music, PawPrint, Pencil,
   HeartHandshake, Image, Maximize2, Play, Plus, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
@@ -18,7 +18,8 @@ import { LobbyChat, RoomChatDock } from './lobby-chat.jsx'
 import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
-import { heroLines, illustratedCovers, pickHomeItem } from './home-content.js'
+import { AccountButton, AccountPanel, LeaderboardPage, useAccount } from './account.jsx'
+import { heroLines, illustratedCovers, pickHomeItem, themeCovers } from './home-content.js'
 import './styles.css'
 
 const categoryIcons = { brain: Brain, paw: PawPrint, trophy: Trophy, twitch: Twitch, youtube: Youtube, smile: Smile, gamepad: Gamepad2, film: Film, tv: Tv, image: Image, music: Music, star: Star }
@@ -74,7 +75,7 @@ function loadSocket() {
   return clientLibrary
 }
 
-function useGame() {
+function useGame(authToken) {
   const [state, setState] = useState(null)
   const [chat, setChat] = useState([])
   const [error, setError] = useState('')
@@ -197,7 +198,7 @@ function useGame() {
         entering.current = true
         ignoreState.current = false
         const client = (await connect()).connect()
-        const response = await request(client, 'enter', { mode, code, profile, personalityTest, arcade, groupHome })
+        const response = await request(client, 'enter', { mode, code, profile, personalityTest, arcade, groupHome, auth: authToken })
         if (socket.current !== client) return false
         session.current = { code: response.state.code, token: response.token }
         store('qc-session', session.current)
@@ -490,7 +491,16 @@ function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, 
     {canChoose && <section className="themes" aria-labelledby="themes-title">
       <div className="themes-heading"><h2 className="display" id="themes-title">Jouer par thème</h2><button className="sticker-toggle" type="button" onClick={() => setStickersPaused(!stickersPaused)}>{stickersPaused ? 'Afficher les stickers' : 'Masquer les stickers'}</button></div>
       <div className="theme-grid">
-        {homeThemes.map((category) => <button type="button" className="theme-card" key={category.id} onClick={() => openSolo(category.id)} disabled={game.busy || game.reconnecting}><span className="theme-icon"><CategoryIcon category={category} size={19} /></span><span>{category.name}</span><ArrowRight className="theme-arrow" size={16} /></button>)}
+        {homeThemes.map((category) => {
+          const cover = themeCovers[category.id]
+          return <button type="button" className="theme-card" key={category.id} onClick={() => openSolo(category.id)} disabled={game.busy || game.reconnecting}>
+            {cover && <img className="theme-cover" src={localMediaPaths(cover)[0]} alt="" loading="lazy" onError={(event) => { event.currentTarget.remove() }} />}
+            <span className="theme-card-overlay" aria-hidden="true" />
+            <span className="theme-icon"><CategoryIcon category={category} size={18} /></span>
+            <span className="theme-name">{category.name}</span>
+            <ArrowRight className="theme-arrow" size={16} />
+          </button>
+        })}
       </div>
     </section>}
   </main>
@@ -550,79 +560,94 @@ function Settings({ state, action, host }) {
   const famousCount = questionPool(['adult'], [], [], true).length
   const pornhubTopCount = questionPool(['adult'], [], [], false, 'all', true).length
   const recentCount = questionPool(['adult'], [], [], false, 'all', false, true).length
-  return <section className="panel settings">
+  return <section className="settings-dashboard">
     <div className="section-head"><h2 className="display">Paramètres</h2></div>
-    <fieldset disabled={!host}>
-      <legend className="field-label">Thèmes</legend>
-      <div className="setting-themes">
-        <button aria-pressed={!settings.themes.length && !settings.blindGenres.length} className="setting-option random" onClick={() => update({ themes: [] })}><Shuffle size={18} /> Tous les thèmes <span className="theme-question-count">{total} questions</span></button>
-        {themeOptions.map((category) => <button className="setting-option" key={category.id} aria-pressed={settings.themes.includes(category.id)} onClick={() => toggleTheme(category.id)}><CategoryIcon category={category} size={17} /><span className="theme-option-label">{category.name}<small>{themeCounts[category.id]} questions</small></span></button>)}
-      </div>
-    </fieldset>
-    {adultSelected && <fieldset disabled={!host}>
-      <legend className="field-label">Pays</legend>
-      <div className="setting-themes adult-countries">
-        <button aria-pressed={!settings.adultCountries.length} className="setting-option random" onClick={() => update({ adultCountries: [] })}><Globe2 size={18} /> Tous les pays <span className="theme-question-count">{questionPool(['adult']).length} questions</span></button>
-        {selectableCountries.map((country) => <button className="setting-option" key={country.id} aria-pressed={settings.adultCountries.includes(country.id)} onClick={() => toggleAdultCountry(country.id)}><span className="theme-option-label">{country.name}<small>{country.count} questions</small></span></button>)}
-      </div>
-      <label className="speed-setting">
-        <Star size={19} aria-hidden="true" />
-        <span><strong>Uniquement les plus connus</strong><small>Limite aux {famousCount} personnalités les plus célèbres au lieu de toutes.</small></span>
-        <input type="checkbox" checked={settings.adultFamousOnly ?? false} disabled={!host} onChange={(event) => update({ adultFamousOnly: event.target.checked, adultPornhubTop: false, adultRecent: false })} />
-      </label>
-      <label className="speed-setting">
-        <Star size={19} aria-hidden="true" />
-        <span><strong>Top Pornhub</strong><small>Ne garde que les {pornhubTopCount} personnalités du classement Pornhub, triées par rang.</small></span>
-        <input type="checkbox" checked={settings.adultPornhubTop ?? false} disabled={!host} onChange={(event) => update({ adultPornhubTop: event.target.checked, adultFamousOnly: false, adultRecent: false })} />
-      </label>
-      <label className="speed-setting">
-        <Star size={19} aria-hidden="true" />
-        <span><strong>Récente</strong><small>Ne garde que les {recentCount} performers récentes, triées par rang.</small></span>
-        <input type="checkbox" checked={settings.adultRecent ?? false} disabled={!host} onChange={(event) => update({ adultRecent: event.target.checked, adultFamousOnly: false, adultPornhubTop: false })} />
-      </label>
-    </fieldset>}
-    <fieldset disabled={!host}>
-      <legend className="field-label">Blind Test Musical</legend>
-      <div className="setting-themes">
-        <button aria-pressed={allBlind} className="setting-option random" onClick={() => action({ type: 'settings', settings: { blindGenres: allBlind ? [] : blindGenreIds.slice() } })}><Shuffle size={18} /> Tout mélanger</button>
-        {blindGenres.map((genre) => <button className="setting-option" key={genre.id} aria-pressed={settings.blindGenres.includes(genre.id)} onClick={() => toggleBlindGenre(genre.id)}><CategoryIcon category={genre} size={17} /><span className="theme-option-label">{genre.name}<small>{blindCountsLocal[genre.id]} musiques</small></span></button>)}
-      </div>
-      {settings.blindGenres.length > 0 && <p className="field-note">{limit} musiques disponibles. Choisir un thème classique désactive le Blind Test.</p>}
-      <label className="speed-setting">
-        <Disc3 size={19} aria-hidden="true" />
-        <span><strong>Extrait aléatoire court</strong><small>Joue un extrait à un moment au hasard du morceau, en boucle.</small></span>
-        <input type="checkbox" checked={settings.blindClip ?? false} disabled={!host} onChange={(event) => action({ type: 'settings', settings: { blindClip: event.target.checked } })} />
-      </label>
-      {settings.blindClip && <label className="field-label">Durée de l’extrait<select disabled={!host} value={settings.blindClipSeconds ?? 2} onChange={(event) => action({ type: 'settings', settings: { blindClipSeconds: Number(event.target.value) } })}>{blindClipDurations.map((seconds) => <option key={seconds} value={seconds}>{String(seconds).replace('.', ',')} s</option>)}</select></label>}
-      {!settings.blindClip && <label className="speed-setting">
-        <Disc3 size={19} aria-hidden="true" />
-        <span><strong>Commencer au milieu</strong><small>Démarre la musique vers 30 % du morceau pour éviter les intros.</small></span>
-        <input type="checkbox" checked={settings.blindMidStart ?? false} disabled={!host} onChange={(event) => action({ type: 'settings', settings: { blindMidStart: event.target.checked } })} />
-      </label>}
-      {settings.blindGenres.length > 0 && <label className="field-label">Années<select disabled={!host} value={settings.blindDecade ?? 'all'} onChange={(event) => action({ type: 'settings', settings: { blindDecade: event.target.value } })}>{blindDecades.map((decade) => <option key={decade.id} value={decade.id}>{decade.name}</option>)}</select></label>}
-    </fieldset>
-    <div className="settings-fields">
-      <label className="field-label">Questions<select disabled={!host} value={settings.total} onChange={(event) => update({ total: Number(event.target.value) })}>{counts.map((count) => <option key={count} value={count} disabled={count > limit}>{count} questions</option>)}</select></label>
-      <label className="field-label">Temps par question<select disabled={!host} value={settings.duration} onChange={(event) => update({ duration: Number(event.target.value) })}>{durations.map((seconds) => <option key={seconds} value={seconds}>{seconds} secondes</option>)}</select></label>
-    </div>
-    <p className="field-note" aria-live="polite">{(settings.themes.length > 0 || settings.blindGenres.length > 0) && `${limit} ${settings.blindGenres.length ? 'musiques' : 'questions'} disponibles avec cette sélection.`}</p>
-    <SpeedBonusSetting enabled={settings.speedBonus ?? defaultSettings.speedBonus} disabled={!host} onChange={(speedBonus) => update({ speedBonus })} />
-    <label className="speed-setting">
-      <Pencil size={19} aria-hidden="true" />
-      <span><strong>Réponse libre</strong><small>Écrire la réponse avant le QCM. Tolère les fautes de frappe et les accents.</small></span>
-      <input type="checkbox" checked={settings.typedAnswer ?? false} disabled={!host} onChange={(event) => update({ typedAnswer: event.target.checked })} />
-    </label>
-    <label className="speed-setting">
-      <Zap size={19} aria-hidden="true" />
-      <span><strong>Prêt automatique</strong><small>Avance à la question suivante tout seul après la correction. Décoche pour lire les réponses avant de valider.</small></span>
-      <input type="checkbox" checked={settings.autoReady ?? true} disabled={!host} onChange={(event) => update({ autoReady: event.target.checked })} />
-    </label>
-    <div className="joker-settings">
-      <div className="field-label">Jokers par joueur</div>
-      {jokers.map(({ id, name, description }) => {
-        const Icon = jokerIcons[id]
-        return <label className="joker-setting" key={id}><span className="joker-icon"><Icon size={19} /></span><span><strong>{name}</strong><small>{description}</small></span><select aria-label={'Quantité de jokers ' + name} disabled={!host} value={settings.jokers[id]} onChange={(event) => update({ jokers: { [id]: Number(event.target.value) } })}><option value={0}>Désactivé</option>{[1, 2, 3].map((count) => <option key={count} value={count}>× {count}</option>)}</select></label>
-      })}
+    <div className="settings-grid">
+      <details className="panel settings-card settings-card-themes">
+        <summary className="settings-card-head"><h2>Thèmes</h2><ChevronDown className="settings-card-chevron" size={19} aria-hidden="true" /></summary>
+        <div className="settings-card-body setting-themes">
+          <button disabled={!host} aria-pressed={!settings.themes.length && !settings.blindGenres.length} className="setting-option random" onClick={() => update({ themes: [] })}><Shuffle size={18} /> Tous les thèmes <span className="theme-question-count">{total} questions</span></button>
+          {themeOptions.map((category) => <button disabled={!host} className="setting-option" key={category.id} aria-pressed={settings.themes.includes(category.id)} onClick={() => toggleTheme(category.id)}><CategoryIcon category={category} size={17} /><span className="theme-option-label">{category.name}<small>{themeCounts[category.id]} questions</small></span></button>)}
+        </div>
+      </details>
+      <details className="panel settings-card">
+        <summary className="settings-card-head"><h2>Blind Test Musical</h2><ChevronDown className="settings-card-chevron" size={19} aria-hidden="true" /></summary>
+        <div className="settings-card-body">
+          <div className="setting-themes">
+            <button disabled={!host} aria-pressed={allBlind} className="setting-option random" onClick={() => action({ type: 'settings', settings: { blindGenres: allBlind ? [] : blindGenreIds.slice() } })}><Shuffle size={18} /> Tout mélanger</button>
+            {blindGenres.map((genre) => <button disabled={!host} className="setting-option" key={genre.id} aria-pressed={settings.blindGenres.includes(genre.id)} onClick={() => toggleBlindGenre(genre.id)}><CategoryIcon category={genre} size={17} /><span className="theme-option-label">{genre.name}<small>{blindCountsLocal[genre.id]} musiques</small></span></button>)}
+          </div>
+          {settings.blindGenres.length > 0 && <p className="field-note">{limit} musiques disponibles. Choisir un thème classique désactive le Blind Test.</p>}
+          <label className="speed-setting">
+            <Disc3 size={19} aria-hidden="true" />
+            <span><strong>Extrait aléatoire court</strong><small>Joue un extrait à un moment au hasard du morceau, en boucle.</small></span>
+            <input type="checkbox" checked={settings.blindClip ?? false} disabled={!host} onChange={(event) => action({ type: 'settings', settings: { blindClip: event.target.checked } })} />
+          </label>
+          {settings.blindClip && <label className="field-label">Durée de l’extrait<select disabled={!host} value={settings.blindClipSeconds ?? 2} onChange={(event) => action({ type: 'settings', settings: { blindClipSeconds: Number(event.target.value) } })}>{blindClipDurations.map((seconds) => <option key={seconds} value={seconds}>{String(seconds).replace('.', ',')} s</option>)}</select></label>}
+          {!settings.blindClip && <label className="speed-setting">
+            <Disc3 size={19} aria-hidden="true" />
+            <span><strong>Commencer au milieu</strong><small>Démarre la musique vers 30 % du morceau pour éviter les intros.</small></span>
+            <input type="checkbox" checked={settings.blindMidStart ?? false} disabled={!host} onChange={(event) => action({ type: 'settings', settings: { blindMidStart: event.target.checked } })} />
+          </label>}
+          {settings.blindGenres.length > 0 && <label className="field-label">Années<select disabled={!host} value={settings.blindDecade ?? 'all'} onChange={(event) => action({ type: 'settings', settings: { blindDecade: event.target.value } })}>{blindDecades.map((decade) => <option key={decade.id} value={decade.id}>{decade.name}</option>)}</select></label>}
+        </div>
+      </details>
+      <details className="panel settings-card settings-card-game">
+        <summary className="settings-card-head"><h2>Partie</h2><ChevronDown className="settings-card-chevron" size={19} aria-hidden="true" /></summary>
+        <div className="settings-card-body">
+          <div className="settings-fields">
+            <label className="field-label">Questions<select disabled={!host} value={settings.total} onChange={(event) => update({ total: Number(event.target.value) })}>{counts.map((count) => <option key={count} value={count} disabled={count > limit}>{count} questions</option>)}</select></label>
+            <label className="field-label">Temps par question<select disabled={!host} value={settings.duration} onChange={(event) => update({ duration: Number(event.target.value) })}>{durations.map((seconds) => <option key={seconds} value={seconds}>{seconds} secondes</option>)}</select></label>
+          </div>
+          <p className="field-note" aria-live="polite">{(settings.themes.length > 0 || settings.blindGenres.length > 0) && `${limit} ${settings.blindGenres.length ? 'musiques' : 'questions'} disponibles avec cette sélection.`}</p>
+          <SpeedBonusSetting enabled={settings.speedBonus ?? defaultSettings.speedBonus} disabled={!host} onChange={(speedBonus) => update({ speedBonus })} />
+          <label className="speed-setting">
+            <Pencil size={19} aria-hidden="true" />
+            <span><strong>Réponse libre</strong><small>Écrire la réponse avant le QCM. Tolère les fautes de frappe et les accents.</small></span>
+            <input type="checkbox" checked={settings.typedAnswer ?? false} disabled={!host} onChange={(event) => update({ typedAnswer: event.target.checked })} />
+          </label>
+          <label className="speed-setting">
+            <Zap size={19} aria-hidden="true" />
+            <span><strong>Prêt automatique</strong><small>Avance à la question suivante tout seul après la correction. Décoche pour lire les réponses avant de valider.</small></span>
+            <input type="checkbox" checked={settings.autoReady ?? true} disabled={!host} onChange={(event) => update({ autoReady: event.target.checked })} />
+          </label>
+        </div>
+      </details>
+      {adultSelected && <details className="panel settings-card settings-card-countries">
+        <summary className="settings-card-head"><h2>Pays</h2><ChevronDown className="settings-card-chevron" size={19} aria-hidden="true" /></summary>
+        <div className="settings-card-body">
+          <div className="setting-themes adult-countries">
+            <button disabled={!host} aria-pressed={!settings.adultCountries.length} className="setting-option random" onClick={() => update({ adultCountries: [] })}><Globe2 size={18} /> Tous les pays <span className="theme-question-count">{questionPool(['adult']).length} questions</span></button>
+            {selectableCountries.map((country) => <button disabled={!host} className="setting-option" key={country.id} aria-pressed={settings.adultCountries.includes(country.id)} onClick={() => toggleAdultCountry(country.id)}><span className="theme-option-label">{country.name}<small>{country.count} questions</small></span></button>)}
+          </div>
+          <label className="speed-setting">
+            <Star size={19} aria-hidden="true" />
+            <span><strong>Uniquement les plus connus</strong><small>Limite aux {famousCount} personnalités les plus célèbres au lieu de toutes.</small></span>
+            <input type="checkbox" checked={settings.adultFamousOnly ?? false} disabled={!host} onChange={(event) => update({ adultFamousOnly: event.target.checked, adultPornhubTop: false, adultRecent: false })} />
+          </label>
+          <label className="speed-setting">
+            <Star size={19} aria-hidden="true" />
+            <span><strong>Top Pornhub</strong><small>Ne garde que les {pornhubTopCount} personnalités du classement Pornhub, triées par rang.</small></span>
+            <input type="checkbox" checked={settings.adultPornhubTop ?? false} disabled={!host} onChange={(event) => update({ adultPornhubTop: event.target.checked, adultFamousOnly: false, adultRecent: false })} />
+          </label>
+          <label className="speed-setting">
+            <Star size={19} aria-hidden="true" />
+            <span><strong>Récente</strong><small>Ne garde que les {recentCount} performers récentes, triées par rang.</small></span>
+            <input type="checkbox" checked={settings.adultRecent ?? false} disabled={!host} onChange={(event) => update({ adultRecent: event.target.checked, adultFamousOnly: false, adultPornhubTop: false })} />
+          </label>
+        </div>
+      </details>}
+      <details className="panel settings-card settings-card-jokers">
+        <summary className="settings-card-head"><h2>Jokers par joueur</h2><ChevronDown className="settings-card-chevron" size={19} aria-hidden="true" /></summary>
+        <div className="settings-card-body">
+          <div className="joker-settings">
+            {jokers.map(({ id, name, description }) => {
+              const Icon = jokerIcons[id]
+              return <label className="joker-setting" key={id}><span className="joker-icon"><Icon size={19} /></span><span><strong>{name}</strong><small>{description}</small></span><select aria-label={'Quantité de jokers ' + name} disabled={!host} value={settings.jokers[id]} onChange={(event) => update({ jokers: { [id]: Number(event.target.value) } })}><option value={0}>Désactivé</option>{[1, 2, 3].map((count) => <option key={count} value={count}>× {count}</option>)}</select></label>
+            })}
+          </div>
+        </div>
+      </details>
     </div>
   </section>
 }
@@ -729,9 +754,9 @@ function RoomPlayers({ state, action, reconnecting, loadAvatarPreview }) {
 function Lobby({ state, game }) {
   const { action, error } = game
   const host = state.selfId === state.hostId
-  return <main className="page-width game-page">
+  return <main className="page-width-wide game-page">
     <div className="game-heading"><h1 className="display">{state.local ? 'Partie solo' : 'Salon d’attente'}</h1></div>
-    <div className="lobby-grid">
+    <div className="lobby-dashboard">
       <div className="lobby-social">
       <section className="panel lobby-players">
         {state.local ? <div className="lobby-code local-code"><Gamepad2 size={32}/><div><strong className="display">{state.personality ? 'Questionnaire en solo' : 'Solo contre les bots'}</strong>{!state.personality && <p>Pixel, Mochi et Glitch jouent avec toi.</p>}</div></div> :
@@ -1116,12 +1141,14 @@ function Final({ state, action, leave, error }) {
 }
 
 function App() {
-  const game = useGame()
+  const account = useAccount()
+  const game = useGame(account.session?.token)
   const { state } = game
   const [profile, setProfile] = useState(() => stored('qc-profile', stored('qc-profile', { name: '', avatar: avatars[0] }), 'localStorage'))
   const [photoBusy, setPhotoBusy] = useState(false)
   const [code, setCode] = useState(codeFromUrl)
   const [modal, setModal] = useState('')
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false)
   const [groupPreview, setGroupPreview] = useState(false)
   const [soloTheme, setSoloTheme] = useState(null)
   const [illustratedSpeedBonus, setIllustratedSpeedBonus] = useState(defaultSettings.speedBonus)
@@ -1157,6 +1184,39 @@ function App() {
   const adultSelected = Boolean(state && !state.groupHome && (state.settings?.themes?.includes(adultCategory.id) || state.question?.category === adultCategory.id))
   const needsAdultGate = adultSelected && !adultVerified
   useEffect(() => { window.scrollTo(0, 0) }, [state?.phase, state?.index, state?.groupHome])
+  const submittedSolo = useRef(false)
+  useEffect(() => {
+    if (state?.phase !== 'final') { submittedSolo.current = false; return }
+    if (submittedSolo.current || !state.local || !account.session) return
+    const self = state.ranking.find((player) => player.id === state.selfId)
+    if (!self) return
+    submittedSolo.current = true
+    account.submitStats({
+      blind: state.settings.blindGenres?.length ? 1 : 0,
+      correct: self.correctCount ?? 0,
+      wrong: self.wrongCount ?? 0,
+      timeouts: self.timedOut ?? 0,
+      responseMs: self.responseTimeTotal ?? 0,
+      timedCorrect: self.timedCorrect ?? 0,
+      bestStreak: self.bestStreak ?? 0,
+      bestScore: self.score ?? 0,
+      totalPoints: self.score ?? 0,
+    })
+  }, [state?.phase, state?.local, account.session])
+  useEffect(() => {
+    if (account.session && !profile.name.trim()) {
+      setProfile((current) => ({ ...current, name: account.session.player.name }))
+    }
+  }, [account.session?.token])
+  const profileSync = useRef(null)
+  useEffect(() => {
+    if (!account.session?.token) return
+    clearTimeout(profileSync.current)
+    profileSync.current = setTimeout(() => {
+      account.updateProfile({ name: profile.name, avatar: profile.avatar, photo: profile.photo ?? null }).catch(() => {})
+    }, 900)
+    return () => clearTimeout(profileSync.current)
+  }, [profile, account.session?.token])
   useEffect(() => {
     if (game.notice) {
       setCode('')
@@ -1204,6 +1264,7 @@ function App() {
     }
   }
   const goHome = async () => {
+    if (leaderboardOpen) { setLeaderboardOpen(false); window.scrollTo(0, 0); return }
     if (!state || showingHome) return
     if (state.local) {
       await leave()
@@ -1249,6 +1310,8 @@ function App() {
     <header className="site-header"><div className="page-width header-inner">
       <button className="home-link" aria-label="La Bande de Quiz, accueil" onClick={goHome}><Logo /></button>
       <div className="header-actions">
+        <AccountButton session={account.session} onOpen={() => setModal('account')} />
+        <button className="header-help leaderboard-button" onClick={() => { setLeaderboardOpen(true); window.scrollTo(0, 0) }} aria-label="Classement" title="Classement"><Trophy size={17} /><span>Classement</span></button>
         {self && <div className="header-player"><PlayerAvatar player={self} /><span><PlayerName player={self} /><small>{state.local ? 'Solo' : 'En ligne'}</small></span></div>}
         <button type="button" className="header-help speech-button" data-enabled={speech.preferences.enabled && speech.supported} aria-haspopup="dialog" aria-label="Réglages de lecture vocale" title="Réglages de lecture vocale" onClick={() => setModal('speech')}><Volume2 size={17} /><span>Lecture vocale</span></button>
         {online && !showingHome && <button className="header-help group-navigation" aria-label="Accueil du groupe" onClick={goHome}><ArrowLeft size={17} /> <span>Accueil</span></button>}
@@ -1257,7 +1320,7 @@ function App() {
     </div></header>
     {game.reconnecting && <div className="connection-banner" role="status">Connexion interrompue. Reconnexion au salon…</div>}
     {game.notice && <div className="connection-banner" role="status">{game.notice}</div>}
-    {showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openSolo, openCreate, openBlindTest }} openPersonality={() => { game.clearError(); setModal('personality') }} /> : <>
+    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openSolo, openCreate, openBlindTest }} openPersonality={() => { game.clearError(); setModal('personality') }} /> : <>
     {state?.phase === 'lobby' && <Lobby state={state} game={game} />}
     {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} />}
     {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
@@ -1290,6 +1353,7 @@ function App() {
       <ErrorText>{game.error}</ErrorText>
       <div className="flex flex-wrap gap-3"><button className="button secondary" onClick={close} disabled={game.leaving}>Rester</button><button className="button primary" onClick={leave} disabled={game.leaving}>{onlineHost ? 'Fermer le salon' : 'Quitter'}</button></div>
     </Modal>}
+    {modal === 'account' && <Modal close={close} title="Compte & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
     {needsAdultGate && <AgeGate onContinue={acceptAdult} onLeave={refuseAdult} leaving={game.leaving} />}
   </>
 }
