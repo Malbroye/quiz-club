@@ -28,18 +28,21 @@ const rooms = new Map((storage?.load() ?? []).map((record) => {
 // Historique global des questions déjà posées (survit au redémarrage via SQLite).
 const globalHistory = new Set(storage?.loadHistory?.() ?? [])
 const accounts = openAccounts(process.env.QUIZ_ACCOUNTS_DB || 'data/quiz-accounts.sqlite')
+// L'ID client Google n'est pas un secret : il est embarqué dans le code côté client.
+// Valeur par défaut pour que la connexion fonctionne sans variable d'environnement,
+// y compris sur Render.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '713606297228-uh797ncooqu9jmu8kg0j4n8p92oqj5i5.apps.googleusercontent.com'
 app.use(express.json({ limit: '64kb' }))
 app.get('/health', (_request, response) => response.json({ ok: true }))
 if (!io) app.use('/socket.io', (_request, response) => response.sendStatus(503))
 
 const bearerToken = (request) => /^Bearer\s+(\S+)$/i.exec(request.headers.authorization || '')?.[1] ?? ''
 
-app.get('/api/config', (_request, response) => response.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || '' }))
+app.get('/api/config', (_request, response) => response.json({ googleClientId: GOOGLE_CLIENT_ID }))
 
 app.post('/api/auth/google', async (request, response) => {
   try {
-    const clientId = process.env.GOOGLE_CLIENT_ID || ''
-    const profile = await verifyGoogleIdToken(request.body?.idToken, clientId)
+    const profile = await verifyGoogleIdToken(request.body?.idToken, GOOGLE_CLIENT_ID)
     const player = accounts.upsertPlayer(profile)
     const token = accounts.createSession(player.id)
     response.json({ ok: true, token, player })
