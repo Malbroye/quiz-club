@@ -21,6 +21,11 @@ const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().sl
 
 const adminEmails = () => (process.env.ADMIN_EMAIL || 'diart.florian@gmail.com').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
 const defaultNameStyle = { font: 'default', bold: false, italic: false, decoration: 'none', animation: 'none' }
+const defaultRoles = [
+  { id: 'admin', label: 'Admin', badge: '👑', title: 'Admin', color: '#ffd200' },
+  { id: 'beta', label: 'Bêta testeur', badge: '🧪', title: 'Bêta testeur', color: '#9d7bff' },
+  { id: 'pote', label: 'Pote', badge: '🤝', title: 'Pote', color: '#6fd0ff' },
+]
 
 export function openAccounts(filename) {
   mkdirSync(dirname(filename), { recursive: true })
@@ -110,6 +115,7 @@ export function openAccounts(filename) {
   `)
   const selectSetting = db.prepare('SELECT value FROM settings WHERE key = ?')
   const upsertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
+  const selectPlayersWithRole = db.prepare('SELECT id, role FROM players WHERE role IS NOT NULL')
 
   function playerRow(id) {
     return selectPlayer.get(id) ?? null
@@ -119,13 +125,32 @@ export function openAccounts(filename) {
     return selectStats.get(id) ?? { player_id: id, games: 0, blind_tests: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, last_seen: 0 }
   }
 
+  function rolesList() {
+    try {
+      const stored = JSON.parse(selectSetting.get('roles')?.value ?? '[]')
+      if (Array.isArray(stored) && stored.length) return stored
+    } catch { /* ignore */ }
+    return defaultRoles
+  }
+
+  function roleDesign(role) {
+    if (!role) return null
+    return rolesList().find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff' }
+  }
+
+  function decorate(player) {
+    if (!player) return player
+    const design = roleDesign(player.role)
+    return { ...player, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null }
+  }
+
   function meView(player) {
     const stats = statsRow(player.id)
     const rank = countPlayers.get().n
       ? db.prepare('SELECT COUNT(*) AS n FROM stats WHERE total_points > ?').get(stats.total_points).n + 1
       : 1
     const avgMs = stats.timed_correct ? Math.round(stats.response_ms / stats.timed_correct) : null
-    return { player, stats: { ...stats, avgResponseMs: avgMs }, rank, totalPlayers: countPlayers.get().n }
+    return { player: decorate(player), stats: { ...stats, avgResponseMs: avgMs }, rank, totalPlayers: countPlayers.get().n }
   }
 
   return {
@@ -135,15 +160,15 @@ export function openAccounts(filename) {
         updatePlayerIdentity.run(email, picture, id)
         // Promeut automatiquement les emails admin (y compris les comptes déjà créés).
         if (email && adminEmails().includes(email.toLowerCase()) && existing.role !== 'admin') {
-          updatePlayerRole.run('admin', existing.title ?? 'Admin', existing.badge ?? '👑', id)
+          updatePlayerRole.run('admin', null, null, id)
         }
-        return playerRow(id)
+        return decorate(playerRow(id))
       }
       const now = Date.now()
       const isAdmin = email && adminEmails().includes(email.toLowerCase())
       const role = isAdmin ? 'admin' : null
-      insertPlayer.run(id, cleanName(name) || 'Joueur', '👾', email, picture, null, role, isAdmin ? 'Admin' : null, isAdmin ? '👑' : null, now)
-      return playerRow(id)
+      insertPlayer.run(id, cleanName(name) || 'Joueur', '👾', email, picture, null, role, null, null, now)
+      return decorate(playerRow(id))
     },
     createSession(playerId) {
       const token = randomUUID()
@@ -154,14 +179,14 @@ export function openAccounts(filename) {
       if (typeof token !== 'string' || !token) return null
       const session = selectSession.get(token)
       if (!session) return null
-      return this.ensureAdminRole(playerRow(session.player_id))
+      return decorate(this.ensureAdminRole(playerRow(session.player_id)))
     },
     // Le créateur du site (email admin) garde toujours le rôle admin,
     // même si son compte a été créé avant l'ajout des rôles.
     ensureAdminRole(player) {
       if (!player) return null
       if (player.email && adminEmails().includes(player.email.toLowerCase()) && player.role !== 'admin') {
-        updatePlayerRole.run('admin', player.title ?? 'Admin', player.badge ?? '👑', player.id)
+        updatePlayerRole.run('admin', null, null, player.id)
         return playerRow(player.id)
       }
       return player
@@ -201,24 +226,45 @@ export function openAccounts(filename) {
     leaderboard(limit = 100) {
       return selectLeaderboard.all(limit).map((row, index) => {
         const avgMs = row.timed_correct ? Math.round(row.response_ms / row.timed_correct) : null
-        return { ...row, rank: index + 1, avgResponseMs: avgMs }
+        return { ...decorate(row), rank: index + 1, avgResponseMs: avgMs }
       })
     },
     listPlayers(adminToken) {
       const admin = this.playerByToken(adminToken)
       if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
-      return selectAllPlayers.all()
+      return selectAllPlayers.all().map(decorate)
     },
     setPlayerRole(adminToken, targetId, changes = {}) {
       const admin = this.playerByToken(adminToken)
       if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
       const target = playerRow(targetId)
       if (!target) throw new Error('Joueur introuvable.')
-      const role = changes.role === 'admin' || changes.role === 'beta' ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
-      const title = changes.title === undefined ? target.title : cleanText(changes.title, 32) || null
-      const badge = changes.badge === undefined ? target.badge : cleanText(changes.badge, 8) || null
-      updatePlayerRole.run(role, title, badge, targetId)
-      return playerRow(targetId)
+      const validIds = rolesList().map((item) => item.id)
+      const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
+      updatePlayerRole.run(role, null, null, targetId)
+      return decorate(playerRow(targetId))
+    },
+    getRoles() {
+      return rolesList()
+    },
+    setRoles(adminToken, roles) {
+      const admin = this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const clean = Array.isArray(roles) ? roles.map((item) => ({
+        id: cleanText(item.id, 24),
+        label: cleanText(item.label, 24) || item.id,
+        badge: cleanText(item.badge, 8) || '⭐',
+        title: cleanText(item.title, 32) || item.label,
+        color: /^#[0-9a-fA-F]{6}$/.test(item.color) ? item.color : '#ffffff',
+      })).filter((item) => item.id && item.label) : defaultRoles
+      const finalRoles = clean.length ? clean : defaultRoles
+      upsertSetting.run('roles', JSON.stringify(finalRoles))
+      // Retire le rôle des joueurs qui avaient un rôle désormais supprimé.
+      const validIds = new Set(finalRoles.map((item) => item.id))
+      for (const { id, role } of selectPlayersWithRole.all()) {
+        if (role && !validIds.has(role)) updatePlayerRole.run(null, null, null, id)
+      }
+      return finalRoles
     },
     getStyle() {
       try { return { ...defaultNameStyle, ...JSON.parse(selectSetting.get('name-style')?.value ?? '{}') } } catch { return { ...defaultNameStyle } }

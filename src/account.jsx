@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, LogOut, ShieldCheck, Trophy, Type, UserRound } from 'lucide-react'
+import { ArrowLeft, LogOut, Plus, ShieldCheck, Trophy, Type, UserRound, X } from 'lucide-react'
 import { PlayerName } from './profile.jsx'
 
 const sessionKey = 'qc-account'
@@ -91,12 +91,16 @@ export function useAccount() {
 
   const setStyle = useCallback((next) => request('/api/style', { method: 'POST', body: JSON.stringify(next) }).then((data) => { setStyleState(data.style); return data.style }), [request])
 
+  const loadRoles = useCallback(() => request('/api/roles'), [request])
+
+  const setRoles = useCallback((roles) => request('/api/roles', { method: 'POST', body: JSON.stringify({ roles }) }).then((data) => data.roles), [request])
+
   const submitStats = useCallback((stats) => {
     if (!session?.token) return Promise.resolve(false)
     return request('/api/stats', { method: 'POST', body: JSON.stringify(stats) }).then(() => true).catch(() => false)
   }, [request, session?.token])
 
-  return { session, googleClientId, style, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, setStyle, submitStats }
+  return { session, googleClientId, style, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, setStyle, loadRoles, setRoles, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {
@@ -129,16 +133,17 @@ function AccountAvatar({ player, size = 'normal' }) {
   return <span className={'account-avatar ' + size}>{player.avatar ?? '👾'}</span>
 }
 
-function RankedAvatar({ player, size = 'tiny' }) {
+export function RankedAvatar({ player, size = 'tiny' }) {
   return <span className="ranked-avatar">
     {player.badge && <span className="role-badge" aria-hidden="true">{player.badge}</span>}
     <AccountAvatar player={player} size={size} />
   </span>
 }
 
-function RoleTitle({ player }) {
+export function RoleTitle({ player }) {
   if (!player.title) return null
-  return <span className={'role-title role-' + (player.role || 'custom')}>{player.title}</span>
+  const color = player.color || undefined
+  return <span className="role-title" style={color ? { color, borderColor: color } : undefined}>{player.title}</span>
 }
 
 export function AccountButton({ session, onOpen }) {
@@ -263,30 +268,24 @@ export function AccountPanel({ account }) {
 }
 
 function AdminPanel({ account }) {
-  const { loadAdminPlayers, setPlayerRole } = account
+  const { loadAdminPlayers, setPlayerRole, loadRoles } = account
   const [players, setPlayers] = useState([])
+  const [roles, setRolesList] = useState([])
   const [error, setError] = useState('')
   const [drafts, setDrafts] = useState({})
 
   useEffect(() => {
     let cancelled = false
     loadAdminPlayers().then((data) => { if (!cancelled) setPlayers(data.players ?? []) }).catch((problem) => { if (!cancelled) setError(problem.message) })
+    loadRoles().then((data) => { if (!cancelled) setRolesList(data.roles ?? []) }).catch(() => {})
     return () => { cancelled = true }
-  }, [loadAdminPlayers])
-
-  function edit(id, changes) {
-    setDrafts((current) => ({ ...current, [id]: { ...current[id], ...changes } }))
-  }
+  }, [loadAdminPlayers, loadRoles])
 
   async function save(id, player) {
-    const draft = drafts[id] ?? {}
+    const role = drafts[id]?.role !== undefined ? drafts[id].role : player.role
     setError('')
     try {
-      const updated = await setPlayerRole(id, {
-        role: draft.role !== undefined ? draft.role : player.role,
-        title: draft.title !== undefined ? draft.title : player.title,
-        badge: draft.badge !== undefined ? draft.badge : player.badge,
-      })
+      const updated = await setPlayerRole(id, { role: role ?? null })
       setPlayers((list) => list.map((item) => (item.id === id ? updated : item)))
       setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
     } catch (problem) {
@@ -295,25 +294,22 @@ function AdminPanel({ account }) {
   }
 
   return <section className="admin-panel">
-    <div className="section-head"><h2>Administration · Rôles &amp; titres</h2><ShieldCheck size={20} /></div>
-    <p className="field-note">Attribue un rôle, un titre et un emoji à n’importe quel compte Google.</p>
+    <div className="section-head"><h2>Administration · Rôles</h2><ShieldCheck size={20} /></div>
+    <p className="field-note">Attribue un rôle à n’importe quel compte Google.</p>
     {error && <p className="error-text" role="alert">{error}</p>}
     {players.length === 0 ? <p className="field-note">Aucun compte enregistré.</p> : <ul className="admin-list">
       {players.map((player) => {
-        const draft = drafts[player.id] ?? {}
+        const value = drafts[player.id]?.role !== undefined ? drafts[player.id].role : (player.role ?? '')
         return <li key={player.id}>
-          <RankedAvatar player={{ ...player, badge: draft.badge !== undefined ? draft.badge : player.badge }} />
+          <RankedAvatar player={player} />
           <div className="admin-player">
             <strong>{player.name}<RoleTitle player={player} /></strong>
             <small>{player.email}</small>
             <div className="admin-controls">
-              <select value={draft.role !== undefined ? draft.role : (player.role ?? '')} onChange={(event) => edit(player.id, { role: event.target.value || null })}>
+              <select value={value} onChange={(event) => setDrafts((current) => ({ ...current, [player.id]: { ...current[player.id], role: event.target.value || null } }))}>
                 <option value="">Aucun rôle</option>
-                <option value="admin">Admin</option>
-                <option value="beta">Bêta testeur</option>
+                {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
               </select>
-              <input className="admin-badge" value={draft.badge !== undefined ? draft.badge : (player.badge ?? '')} onChange={(event) => edit(player.id, { badge: event.target.value })} placeholder="Emoji" maxLength={8} aria-label={'Emoji de ' + player.name} />
-              <input className="admin-title" value={draft.title !== undefined ? draft.title : (player.title ?? '')} onChange={(event) => edit(player.id, { title: event.target.value })} placeholder="Titre" maxLength={32} aria-label={'Titre de ' + player.name} />
               <button className="button primary small" onClick={() => save(player.id, player)}>OK</button>
             </div>
           </div>
@@ -364,6 +360,71 @@ function NameStylePanel({ account }) {
     </div>
     {error && <p className="error-text" role="alert">{error}</p>}
   </section>
+}
+
+export function RolesDesigner({ account }) {
+  const { loadRoles, setRoles } = account
+  const [roles, setRolesState] = useState([])
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    loadRoles().then((data) => setRolesState(data.roles ?? [])).catch((problem) => setError(problem.message))
+  }, [loadRoles])
+
+  function edit(id, changes) {
+    setRolesState((list) => list.map((role) => (role.id === id ? { ...role, ...changes } : role)))
+  }
+
+  function createRole() {
+    setRolesState((list) => [...list, { id: 'role-' + Math.random().toString(36).slice(2, 8), label: 'Nouveau rôle', badge: '⭐', title: 'Nouveau rôle', color: '#ffffff' }])
+  }
+
+  function removeRole(id) {
+    setRolesState((list) => list.filter((role) => role.id !== id))
+  }
+
+  async function save() {
+    setSaving(true)
+    setError('')
+    try {
+      setRolesState(await setRoles(roles))
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <div className="roles-designer">
+    <p className="field-note">Personnalise chaque rôle : emoji, titre et couleur. L’aperçu se met à jour en direct.</p>
+    <div className="roles-designer-grid">
+      {roles.map((role) => <RoleEditor key={role.id} role={role} canRemove={role.id !== 'admin'} onChange={(changes) => edit(role.id, changes)} onRemove={() => removeRole(role.id)} />)}
+    </div>
+    <button className="button secondary w-full justify-center" onClick={createRole}><Plus size={17} /> Créer un rôle</button>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    <button className="button primary w-full justify-center" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer les rôles'}</button>
+  </div>
+}
+
+function RoleEditor({ role, canRemove, onChange, onRemove }) {
+  return <div className="role-editor">
+    <div className="role-editor-head">
+      <div className="role-editor-preview">
+        <RankedAvatar player={{ ...role, avatar: '👤' }} size="normal" />
+        <div className="role-editor-preview-name">
+          <PlayerName player={{ name: role.label, role: role.id, title: role.title }} />
+          <RoleTitle player={role} />
+        </div>
+      </div>
+      {canRemove && <button className="icon-button role-remove" type="button" aria-label={`Supprimer le rôle ${role.label}`} title="Supprimer" onClick={onRemove}><X size={16} /></button>}
+    </div>
+    <div className="role-editor-fields">
+      <label className="field-label">Emoji<input value={role.badge ?? ''} onChange={(event) => onChange({ badge: event.target.value })} maxLength={8} placeholder="👑" /></label>
+      <label className="field-label">Titre<input value={role.title ?? ''} onChange={(event) => onChange({ title: event.target.value, label: event.target.value })} maxLength={32} placeholder="Admin" /></label>
+      <label className="field-label">Couleur<input type="color" value={/^#[0-9a-fA-F]{6}$/.test(role.color) ? role.color : '#ffffff'} onChange={(event) => onChange({ color: event.target.value })} /></label>
+    </div>
+  </div>
 }
 
 export function LeaderboardPage({ account, onClose }) {

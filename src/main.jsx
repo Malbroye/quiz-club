@@ -18,7 +18,7 @@ import { LobbyChat, RoomChatDock } from './lobby-chat.jsx'
 import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
-import { AccountButton, AccountPanel, LeaderboardPage, useAccount } from './account.jsx'
+import { AccountButton, AccountPanel, LeaderboardPage, RoleTitle, RolesDesigner, useAccount } from './account.jsx'
 import { heroLines, illustratedCovers, pickHomeItem, themeCovers } from './home-content.js'
 import './styles.css'
 
@@ -123,6 +123,9 @@ function useGame(authToken) {
     })
     client.on('room-closed', () => {
       if (socket.current === client) returnHome('L’hôte a quitté la partie. Le salon est fermé.')
+    })
+    client.on('kicked', () => {
+      if (socket.current === client) returnHome('Tu as été exclu du salon.')
     })
     client.on('arcade-frame', (frame) => { if (socket.current === client && !ignoreState.current) arcadeFrame.current = frame })
     client.on('disconnect', () => { if (socket.current === client && session.current) setReconnecting(true) })
@@ -436,7 +439,47 @@ function useHomeRotation(items, key) {
   return selection.item
 }
 
-function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, openSolo, openPersonality, openBlindTest, resumeGame, group, code, setCode }) {
+function OpenRooms({ game, profile, onClose }) {
+  const [rooms, setRooms] = useState([])
+  const [error, setError] = useState('')
+  const [joining, setJoining] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await fetch('/api/open-rooms').then((response) => response.json())
+        if (!cancelled) setRooms(data.rooms ?? [])
+      } catch {
+        if (!cancelled) setError('Impossible de charger les salons ouverts.')
+      }
+    }
+    load()
+    const interval = setInterval(load, 5000)
+    return () => { cancelled = true; clearInterval(interval) }
+  }, [])
+  async function join(code) {
+    setJoining(code)
+    setError('')
+    const ok = await game.enter('join', profile, { code })
+    setJoining('')
+    if (ok) onClose()
+  }
+  return <div className="open-rooms">
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {rooms.length === 0 ? <p className="field-note">Aucun salon ouvert pour l’instant. Crée un groupe pour apparaître ici.</p> : <ul className="open-rooms-list">
+      {rooms.map((room) => <li key={room.code}>
+        <div className="open-room-info">
+          <strong className="display">{room.code}</strong>
+          <span>{room.personality ? 'Questionnaire' : room.blind ? 'Blind test' : 'Quiz'} · {room.players} joueur{room.players > 1 ? 's' : ''} · hôte {room.hostName}</span>
+        </div>
+        <button className="button primary small" onClick={() => join(room.code)} disabled={joining === room.code || !profile.name.trim() || game.busy}>{joining === room.code ? '…' : 'Rejoindre'}</button>
+      </li>)}
+    </ul>}
+    {!profile.name.trim() && <p className="field-note">Choisis d’abord ton pseudo pour rejoindre un salon.</p>}
+  </div>
+}
+
+function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, openSolo, openPersonality, openBlindTest, openRooms, resumeGame, group, code, setCode }) {
   const headline = useHomeRotation(heroLines, 'qc-hero')
   const cover = useHomeRotation(illustratedCovers, 'qc-illustrated-cover')
   const [stickersPaused, setStickersPaused] = useState(() => stored('qc-stickers-paused', false, 'localStorage'))
@@ -453,6 +496,7 @@ function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, 
           {!group ? <>
             <button className="button primary" disabled={game.busy} onClick={openCreate}><Plus size={20} /> Créer un groupe</button>
             <button className="button secondary" disabled={game.busy} onClick={() => openSolo()}><Play size={17} /> Jouer en solo</button>
+            <button className="button secondary" disabled={game.busy} onClick={openRooms}><Users size={17} /> Salons ouverts</button>
           </> : !group.groupHome ? <button className="button primary" onClick={resumeGame}><Play size={17} /> Reprendre la partie</button>
             : canChoose && <button className="button primary" disabled={game.reconnecting} onClick={() => openSolo()}><Play size={17} /> Préparer le quiz</button>}
         </div>
@@ -742,10 +786,11 @@ function RoomPlayers({ state, action, reconnecting, loadAvatarPreview }) {
         <button type="submit" className="room-rename-button" aria-label="Enregistrer le pseudo" title="Enregistrer" disabled={saving || reconnecting || !draft.trim()}><Check size={16} aria-hidden="true" /></button>
         <button type="button" className="room-rename-button" aria-label="Annuler" title="Annuler" disabled={saving} onClick={() => setEditing(null)}><X size={16} aria-hidden="true" /></button>
       </form> : <>
-        <strong><PlayerName player={player} />{player.id === state.selfId && <small> (toi)</small>}</strong>
+        <strong>{player.badge && <span className="name-badge" aria-hidden="true">{player.badge}</span>}<PlayerName player={player} /><RoleTitle player={player} />{player.id === state.selfId && <small> (toi)</small>}</strong>
         {player.id === state.hostId && <span className="host-tag"><Crown size={14} /> Hôte</span>}
         {player.bot && <span className="host-tag bot-tag">Bot</span>}
         {canRename && !player.bot && <button type="button" className="room-rename-button" aria-label={`Renommer ${player.name}`} title="Renommer" disabled={saving || reconnecting} onClick={() => { setEditing(player.id); setDraft(player.name) }}><Pencil size={15} aria-hidden="true" /></button>}
+        {canRename && !player.bot && player.id !== state.selfId && <button type="button" className="room-rename-button kick-button" aria-label={`Exclure ${player.name}`} title="Exclure" disabled={saving || reconnecting} onClick={() => action({ type: 'kick', playerId: player.id })}><X size={15} aria-hidden="true" /></button>}
       </>}
     </li>)}</ul>
   </>
@@ -762,6 +807,10 @@ function Lobby({ state, game }) {
         {state.local ? <div className="lobby-code local-code"><Gamepad2 size={32}/><div><strong className="display">{state.personality ? 'Questionnaire en solo' : 'Solo contre les bots'}</strong>{!state.personality && <p>Pixel, Mochi et Glitch jouent avec toi.</p>}</div></div> :
           <RoomInvite code={state.code} />}
         <RoomPlayers state={state} action={action} reconnecting={game.reconnecting} loadAvatarPreview={game.loadAvatarPreview} />
+        {!state.local && host && <label className="open-room-toggle">
+          <input type="checkbox" checked={state.open !== false} disabled={game.reconnecting} onChange={(event) => action({ type: 'set-open', open: event.target.checked })} />
+          <span><strong>Salon ouvert</strong><small>{state.open !== false ? 'Visible dans « Salons ouverts », tout le monde peut rejoindre.' : 'Privé : on ne peut rejoindre qu’avec le code.'}</small></span>
+        </label>}
         <ErrorText>{error}</ErrorText>
         {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : 'Lancer la partie'}</button>
           : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />}
@@ -1001,7 +1050,7 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
 
 function Leaderboard({ ranking, self }) {
   return <ol className="leaderboard">{ranking.map((player) => <li key={player.id} className={player.id === self ? 'self' : ''}>
-    <span className="rank-number">{player.place}</span><PlayerAvatar player={player} /><strong><PlayerName player={player} />{player.id === self && <small> (toi)</small>}</strong>
+    <span className="rank-number">{player.place}</span><PlayerAvatar player={player} /><strong>{player.badge && <span className="name-badge" aria-hidden="true">{player.badge}</span>}<PlayerName player={player} /><RoleTitle player={player} />{player.id === self && <small> (toi)</small>}</strong>
     <span className={'movement ' + (player.movement > 0 ? 'up' : player.movement < 0 ? 'down' : '')} aria-label={player.movement ? (player.movement > 0 ? 'Monte de ' : 'Descend de ') + Math.abs(player.movement) + ' place(s)' : 'Pas de changement de place'}>{player.movement > 0 ? <ArrowUpRight size={15} /> : player.movement < 0 ? <ArrowDownRight size={15} /> : '–'}{player.movement ? Math.abs(player.movement) : ''}</span>
     <span className="rank-score">{score.format(player.score)} <small>pts</small></span>
   </li>)}</ol>
@@ -1320,6 +1369,7 @@ function App() {
       <div className="header-actions">
         <AccountButton session={account.session} onOpen={() => setModal('account')} />
         <button className="header-help leaderboard-button" onClick={() => { setLeaderboardOpen(true); window.scrollTo(0, 0) }} aria-label="Classement" title="Classement"><Trophy size={17} /><span>Classement</span></button>
+        {account.session?.player?.role === 'admin' && <button className="header-help roles-button" onClick={() => setModal('roles')} aria-label="Design des rôles" title="Design des rôles"><Sparkles size={17} /><span>Rôles</span></button>}
         {self && <div className="header-player"><PlayerAvatar player={self} /><span><PlayerName player={self} /><small>{state.local ? 'Solo' : 'En ligne'}</small></span></div>}
         <button type="button" className="header-help speech-button" data-enabled={speech.preferences.enabled && speech.supported} aria-haspopup="dialog" aria-label="Réglages de lecture vocale" title="Réglages de lecture vocale" onClick={() => setModal('speech')}><Volume2 size={17} /><span>Lecture vocale</span></button>
         {online && !showingHome && <button className="header-help group-navigation" aria-label="Accueil du groupe" onClick={goHome}><ArrowLeft size={17} /> <span>Accueil</span></button>}
@@ -1328,7 +1378,7 @@ function App() {
     </div></header>
     {game.reconnecting && <div className="connection-banner" role="status">Connexion interrompue. Reconnexion au salon…</div>}
     {game.notice && <div className="connection-banner" role="status">{game.notice}</div>}
-    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openSolo, openCreate, openBlindTest }} openPersonality={() => { game.clearError(); setModal('personality') }} /> : <>
+    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openSolo, openCreate, openBlindTest }} openRooms={() => setModal('rooms')} openPersonality={() => { game.clearError(); setModal('personality') }} /> : <>
     {state?.phase === 'lobby' && <Lobby state={state} game={game} />}
     {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} />}
     {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
@@ -1362,6 +1412,8 @@ function App() {
       <div className="flex flex-wrap gap-3"><button className="button secondary" onClick={close} disabled={game.leaving}>Rester</button><button className="button primary" onClick={leave} disabled={game.leaving}>{onlineHost ? 'Fermer le salon' : 'Quitter'}</button></div>
     </Modal>}
     {modal === 'account' && <Modal close={close} title="Compte & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
+    {modal === 'roles' && <Modal close={close} title="Design des rôles" className="roles-modal"><RolesDesigner account={account} /></Modal>}
+    {modal === 'rooms' && <Modal close={close} title="Salons ouverts"><OpenRooms game={game} profile={profile} onClose={() => setModal('')} /></Modal>}
     {needsAdultGate && <AgeGate onContinue={acceptAdult} onLeave={refuseAdult} leaving={game.leaving} />}
   </>
 }

@@ -339,6 +339,7 @@ export function createRoom(profile, { local = false, code = makeCode(), now = Da
   const room = {
     code, local, players: new Map(), hostId: null, phase: 'lobby', settings: settingsFrom(defaultSettings),
     deck: [], questionHistory: [], round: null, index: -1, ranking: [], touched: now, groupHome: !local && groupHome,
+    open: true,
   }
   if (personalityTest) room.personality = { testId: personalityTest, answers: {}, run: 0 }
   if (arcade) room.arcade = {}
@@ -682,7 +683,7 @@ export function act(room, id, action, now = Date.now()) {
     tickReady(room, now)
     return
   }
-  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player', 'override', 'auto-ready'].includes(type) && id !== room.hostId) {
+  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player', 'override', 'auto-ready', 'kick', 'set-open'].includes(type) && id !== room.hostId) {
     throw new Error('Cette action est réservée à l’hôte.')
   }
   if (type === 'auto-ready' && !room.local) {
@@ -695,6 +696,19 @@ export function act(room, id, action, now = Date.now()) {
     const target = room.players.get(action.playerId)
     if (!target?.connected || target.bot) throw new Error('Ce joueur n’est plus disponible.')
     target.name = validatePlayerName(room, action.name, target.id)
+    room.touched = now
+    return
+  }
+  if (type === 'set-open' && room.phase === 'lobby') {
+    room.open = action.open === true
+    room.touched = now
+    return
+  }
+  if (type === 'kick' && room.phase === 'lobby') {
+    const target = room.players.get(action.playerId)
+    if (!target || target.id === room.hostId || target.bot) throw new Error('Ce joueur ne peut pas être exclu.')
+    removePlayer(room, target.id)
+    resetReady(room)
     room.touched = now
     return
   }
@@ -877,11 +891,12 @@ export function view(room, id, now = Date.now()) {
   const votes = revealed ? tally(room) : null
   const gate = readyGate(room)
   const readiness = gate && readyPlayers(room, gate)
-  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, connected, bot }) => ({
+  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, connected, bot, role, badge, title, color }) => ({
     id, name, avatar, photo, hasPhotoPreview: Boolean(photoPreview), nameColor, nameBackground, connected, bot,
+    role: role ?? null, badge: badge ?? null, title: title ?? null, color: color ?? null,
   })
   return {
-    code: room.code, phase, local: room.local, hostId: room.hostId, selfId: id, groupHome: room.groupHome,
+    code: room.code, phase, local: room.local, hostId: room.hostId, selfId: id, groupHome: room.groupHome, open: room.open !== false,
     now, settings: room.settings, index: room.index, questionCounts, blindCounts,
     ready: readiness && { key: gate.key, selected: readiness.isReady(id), count: readiness.count, total: readiness.active.length },
     personality: room.personality && personalityView(room, id),

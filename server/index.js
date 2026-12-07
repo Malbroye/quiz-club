@@ -102,6 +102,30 @@ app.post('/api/style', (request, response) => {
   }
 })
 
+app.get('/api/roles', (_request, response) => response.json({ ok: true, roles: accounts.getRoles() }))
+
+app.post('/api/roles', (request, response) => {
+  try {
+    response.json({ ok: true, roles: accounts.setRoles(bearerToken(request), request.body?.roles) })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+app.get('/api/open-rooms', (_request, response) => {
+  const list = [...rooms.values()].filter((record) =>
+    record.room.phase === 'lobby' && record.room.open === true && !record.room.arcade,
+  ).map((record) => ({
+    code: record.room.code,
+    hostName: record.room.players.get(record.room.hostId)?.name ?? '',
+    players: record.room.players.size,
+    personality: Boolean(record.room.personality),
+    blind: record.room.settings.blindGenres.length > 0,
+    groupHome: record.room.groupHome,
+  }))
+  response.json({ ok: true, rooms: list })
+})
+
 if (isDevelopment) {
   const { createServer: createViteServer } = await import('vite')
   const vite = await createViteServer({
@@ -253,8 +277,15 @@ io?.on('connection', (socket) => {
     } else {
       throw new Error('Action inconnue.')
     }
-    const accountId = accounts.playerByToken(payload?.auth)?.id ?? null
-    if (accountId) player.accountId = accountId
+    const account = payload?.auth ? accounts.playerByToken(payload.auth) : null
+    const accountId = account?.id ?? null
+    if (accountId) {
+      player.accountId = accountId
+      player.role = account.role ?? null
+      player.badge = account.badge ?? null
+      player.title = account.title ?? null
+      player.color = account.color ?? null
+    }
     record.tokens.set(token, player.id)
     attach(socket, record, player.id, token)
     publish(record, now)
@@ -292,6 +323,18 @@ io?.on('connection', (socket) => {
       input.history = mergeQuestionHistory(input.history, [...globalHistory])
     }
     act(record.room, id, input, now)
+    if (input?.type === 'kick') {
+      for (const [token, playerId] of record.tokens) {
+        if (playerId === input.playerId) {
+          record.tokens.delete(token)
+          const kickedSocket = record.sockets.get(input.playerId)
+          if (kickedSocket && kickedSocket !== socket) kickedSocket.emit('kicked')
+          record.sockets.delete(input.playerId)
+          record.away.delete(input.playerId)
+          break
+        }
+      }
+    }
     for (const questionId of record.room.questionHistory) globalHistory.add(questionId)
     if (input?.type === 'start') storage?.saveHistory([...globalHistory])
     publish(record, now)
