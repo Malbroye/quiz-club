@@ -459,6 +459,7 @@ export function openSupabaseAccounts({ url, key }) {
         return {
           id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, role: player.role,
           nameColor: player.nameColor, nameBackground: player.nameBackground, nameFont: player.nameFont, nameBold: player.nameBold, nameItalic: player.nameItalic, nameDecoration: player.nameDecoration, nameAnimation: player.nameAnimation,
+          cardDesign: player.cardDesign, cardColor: player.cardColor,
           badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
           games: s.games, blind_tests: s.blind_tests, correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
           response_ms: s.response_ms, timed_correct: s.timed_correct, best_streak: s.best_streak, best_score: s.best_score, total_points: s.total_points,

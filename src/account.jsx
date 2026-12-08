@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, LogOut, Plus, ShieldCheck, Trophy, Type, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, LogOut, Plus, ShieldCheck, Sparkles, Trophy, Type, UserRound, X } from 'lucide-react'
 import { PlayerName } from './profile.jsx'
 import { isCustomNameColor, nameColors } from '../shared/game.js'
 
@@ -12,6 +12,29 @@ const totalQuestions = (stats) => (stats?.correct ?? 0) + (stats?.wrong ?? 0) + 
 const accuracyPercent = (stats) => {
   const total = totalQuestions(stats)
   return total ? Math.round(((stats?.correct ?? 0) / total) * 100) : null
+}
+
+const cardDesignOptions = [
+  { id: 'none', label: 'Aucun cadre' },
+  { id: 'gradient', label: 'Dégradé' },
+  { id: 'glow', label: 'Halo lumineux' },
+  { id: 'neon', label: 'Néon' },
+  { id: 'gold', label: 'Or' },
+  { id: 'glass', label: 'Verre' },
+]
+
+// Style du « cadre » du joueur dans le classement (pas juste le pseudo).
+function cardFrame(player) {
+  const design = player?.cardDesign
+  if (!design || design === 'none') return undefined
+  const color = /^#[0-9a-fA-F]{6}$/.test(player?.cardColor || '') ? player.cardColor : '#ffd200'
+  const style = { borderColor: color }
+  if (design === 'gradient') style.background = `linear-gradient(135deg, ${color}33, transparent 72%)`
+  else if (design === 'glow') { style.background = 'var(--panel)'; style.boxShadow = `0 0 16px ${color}66, inset 0 0 14px ${color}1f` }
+  else if (design === 'neon') { style.background = 'var(--panel)'; style.boxShadow = `0 0 6px ${color}, 0 0 20px ${color}99` }
+  else if (design === 'gold') { style.borderColor = '#ffd200'; style.background = 'linear-gradient(135deg, #ffd20026, transparent 72%)'; style.boxShadow = '0 0 14px #ffd20055' }
+  else if (design === 'glass') { style.background = `linear-gradient(135deg, ${color}22, #ffffff10)`; style.backdropFilter = 'blur(6px)' }
+  return style
 }
 
 function readSession() {
@@ -227,6 +250,7 @@ function GlobalRankingList({ leaderboard, selfId }) {
       {leaderboard.map((row) => <li
         key={row.id}
         className={'clickable' + (selfId && row.id === selfId ? ' self' : '')}
+        style={cardFrame(row)}
         role="button"
         tabIndex={0}
         onClick={() => setSelected(row)}
@@ -245,7 +269,7 @@ function GlobalRankingList({ leaderboard, selfId }) {
 }
 
 function BannerEditor({ account, player, onSaved }) {
-  const empty = { nameColor: undefined, nameBackground: undefined, nameFont: 'default', nameBold: false, nameItalic: false, nameDecoration: 'none', nameAnimation: 'none' }
+  const empty = { nameColor: undefined, nameBackground: undefined, nameFont: 'default', nameBold: false, nameItalic: false, nameDecoration: 'none', nameAnimation: 'none', cardDesign: 'none', cardColor: undefined }
   const read = (source) => ({
     nameColor: source?.nameColor,
     nameBackground: source?.nameBackground,
@@ -254,13 +278,15 @@ function BannerEditor({ account, player, onSaved }) {
     nameItalic: source?.nameItalic === true,
     nameDecoration: source?.nameDecoration ?? 'none',
     nameAnimation: source?.nameAnimation ?? 'none',
+    cardDesign: source?.cardDesign ?? 'none',
+    cardColor: source?.cardColor,
   })
   const [draft, setDraft] = useState(() => read(player))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => { setDraft(read(player)); setSaved(false) }, [player?.id, player?.nameColor, player?.nameBackground, player?.nameFont, player?.nameBold, player?.nameItalic, player?.nameDecoration, player?.nameAnimation])
+  useEffect(() => { setDraft(read(player)); setSaved(false) }, [player?.id, player?.nameColor, player?.nameBackground, player?.nameFont, player?.nameBold, player?.nameItalic, player?.nameDecoration, player?.nameAnimation, player?.cardDesign, player?.cardColor])
 
   const set = (changes) => { setDraft((current) => ({ ...current, ...changes })); setSaved(false) }
   const preview = { ...empty, ...(player ?? {}), ...draft, name: player?.name || 'Ton pseudo' }
@@ -328,6 +354,18 @@ function BannerEditor({ account, player, onSaved }) {
           <option value="pulse">Pulsation</option>
         </select></label>
       </div>
+      <fieldset>
+        <legend className="field-label">Cadre dans le classement</legend>
+        <div className="banner-grid">
+          <label className="field-label">Design<select value={draft.cardDesign ?? 'none'} onChange={(event) => set({ cardDesign: event.target.value })}>
+            {cardDesignOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select></label>
+          <label className="field-label">Couleur du cadre<input type="color" value={/^#[0-9a-fA-F]{6}$/.test(draft.cardColor || '') ? draft.cardColor : '#ffd200'} onChange={(event) => set({ cardColor: event.target.value })} /></label>
+        </div>
+        <div className="banner-card-preview" style={cardFrame({ ...preview, ...draft })}>
+          <PlayerName player={preview} />
+        </div>
+      </fieldset>
       <div className="name-style-toggles">
         <label className="name-style-toggle"><span><strong>Gras</strong></span><input type="checkbox" checked={draft.nameBold} onChange={(event) => set({ nameBold: event.target.checked })} /></label>
         <label className="name-style-toggle"><span><strong>Italique</strong></span><input type="checkbox" checked={draft.nameItalic} onChange={(event) => set({ nameItalic: event.target.checked })} /></label>
@@ -336,6 +374,27 @@ function BannerEditor({ account, player, onSaved }) {
       <button className="button primary w-full justify-center" type="button" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : saved ? 'Enregistré ✓' : 'Enregistrer ma bannière'}</button>
     </div>
   </details>
+}
+
+function LoginMenu({ account, onError }) {
+  const { googleClientId, loginWithGoogle } = account
+  return <div className="login-menu">
+    <div className="login-hero">
+      <span className="login-mark" aria-hidden="true"><Trophy size={24} /></span>
+      <div>
+        <h3>Rejoins la bande</h3>
+        <p>Connecte-toi avec Google pour garder tes stats, ta bannière et ton rang — même après avoir fermé le site.</p>
+      </div>
+    </div>
+    {googleClientId
+      ? <div className="login-google"><GoogleSignInButton clientId={googleClientId} onLogin={(idToken) => loginWithGoogle(idToken).catch((problem) => onError?.(problem.message))} /></div>
+      : <p className="field-note">La connexion Google n’est pas configurée sur ce serveur.</p>}
+    <ul className="login-perks">
+      <li><ShieldCheck size={15} /> Stats sauvegardées dans le classement</li>
+      <li><Sparkles size={15} /> Bannière et cadre personnalisables</li>
+      <li><Trophy size={15} /> Rôles, badges et titres</li>
+    </ul>
+  </div>
 }
 
 export function AccountPanel({ account }) {
@@ -395,12 +454,7 @@ export function AccountPanel({ account }) {
     </section>
 
     {isGuest ? (
-      <section className="account-login">
-        {googleClientId
-          ? <GoogleSignInButton clientId={googleClientId} onLogin={(idToken) => loginWithGoogle(idToken).catch((problem) => setError(problem.message))} />
-          : <p className="field-note">La connexion Google n’est pas configurée sur ce serveur.</p>}
-        <p className="field-note">Tes parties en solo et en ligne seront alors comptabilisées dans le classement.</p>
-      </section>
+      <LoginMenu account={account} onError={setError} />
     ) : (
       <section className="account-profile">
         <form className="account-rename" onSubmit={saveProfile}>
@@ -612,7 +666,7 @@ export function LeaderboardPage({ account, onClose }) {
       <button className="button secondary" onClick={onClose}><ArrowLeft size={17} /> Retour</button>
     </div>
     <div className="leaderboard-grid">
-      <section className="panel leaderboard-me">
+      <section className="panel leaderboard-me" style={cardFrame(profile?.player)}>
         <div className="section-head"><h2>Mon classement</h2><UserRound size={20} /></div>
         {session ? <>
           <div className="account-head">
@@ -627,10 +681,7 @@ export function LeaderboardPage({ account, onClose }) {
             loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
             loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
           }} />
-        </> : <section className="account-login">
-          {googleClientId ? <GoogleSignInButton clientId={googleClientId} onLogin={(idToken) => loginWithGoogle(idToken).catch((problem) => setError(problem.message))} /> : <p className="field-note">La connexion Google n’est pas configurée sur ce serveur.</p>}
-          <p className="field-note">Connecte-toi pour enregistrer tes stats et apparaître dans le classement.</p>
-        </section>}
+        </> : <LoginMenu account={account} onError={setError} />}
         {error && <p className="error-text" role="alert">{error}</p>}
       </section>
       <section className="panel leaderboard-global">

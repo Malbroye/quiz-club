@@ -20,6 +20,7 @@ export function isCustomNameColor(value) {
 export const nameFonts = ['default', 'serif', 'mono']
 export const nameDecorations = ['none', 'underline', 'boxed']
 export const nameAnimations = ['none', 'shimmer', 'pulse']
+export const cardDesigns = ['none', 'gradient', 'glow', 'neon', 'gold', 'glass']
 
 // Normalise le style de bannière/pseudo d'un joueur (utilisé côté client ET côté serveur).
 export function sanitizeNameStyle(input = {}) {
@@ -34,9 +35,11 @@ export function sanitizeNameStyle(input = {}) {
     nameItalic: source.nameItalic === true,
     nameDecoration: nameDecorations.includes(source.nameDecoration) ? source.nameDecoration : 'none',
     nameAnimation: nameAnimations.includes(source.nameAnimation) ? source.nameAnimation : 'none',
+    cardDesign: cardDesigns.includes(source.cardDesign) ? source.cardDesign : 'none',
   }
   if (color !== undefined) style.nameColor = color
   if (background !== undefined) style.nameBackground = background
+  if (isCustomNameColor(source.cardColor)) style.cardColor = source.cardColor.toLowerCase()
   return style
 }
 

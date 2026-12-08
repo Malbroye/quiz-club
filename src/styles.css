@@ -703,6 +703,17 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .banner-editor[open] .profile-chevron { transform: rotate(180deg); }
 .banner-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .role-editor-solid { margin-top: 2px; }
+.banner-card-preview { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.login-menu { display: grid; gap: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(120% 120% at 0% 0%, #ffd2001f, transparent 55%), var(--panel-dark); }
+.login-hero { display: flex; gap: 13px; align-items: flex-start; }
+.login-mark { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 13px; background: linear-gradient(135deg, #ffd84a, #ff8a00); color: #1a1400; box-shadow: 0 10px 26px #ffd2003d; }
+.login-hero h3 { font-size: 19px; margin: 0 0 4px; }
+.login-hero p { color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 46ch; margin: 0; }
+.login-google { display: flex; justify-content: center; }
+.login-google .google-button { display: flex; justify-content: center; }
+.login-perks { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.login-perks li { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.login-perks li svg { color: var(--gold); flex-shrink: 0; }
 @media (max-width: 480px) {
   .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rank-detail { display: none; }
