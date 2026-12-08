@@ -112,10 +112,12 @@ export function openAccounts(filename) {
   `)
   const selectLeaderboard = db.prepare(`
     SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
-           s.games, s.blind_tests, s.correct, s.wrong, s.timeouts,
-           s.response_ms, s.timed_correct, s.best_streak, s.best_score, s.total_points
-    FROM stats s JOIN players p ON p.id = s.player_id
-    ORDER BY s.total_points DESC, s.correct DESC
+           COALESCE(s.games, 0) AS games, COALESCE(s.blind_tests, 0) AS blind_tests, COALESCE(s.correct, 0) AS correct,
+           COALESCE(s.wrong, 0) AS wrong, COALESCE(s.timeouts, 0) AS timeouts, COALESCE(s.response_ms, 0) AS response_ms,
+           COALESCE(s.timed_correct, 0) AS timed_correct, COALESCE(s.best_streak, 0) AS best_streak, COALESCE(s.best_score, 0) AS best_score,
+           COALESCE(s.total_points, 0) AS total_points
+    FROM players p LEFT JOIN stats s ON s.player_id = p.id
+    ORDER BY total_points DESC, correct DESC
     LIMIT ?
   `)
   const countPlayers = db.prepare('SELECT COUNT(*) AS n FROM stats')
@@ -159,11 +161,10 @@ export function openAccounts(filename) {
 
   function meView(player) {
     const stats = statsRow(player.id)
-    const rank = countPlayers.get().n
-      ? db.prepare('SELECT COUNT(*) AS n FROM stats WHERE total_points > ?').get(stats.total_points).n + 1
-      : 1
+    const totalPlayers = db.prepare('SELECT COUNT(*) AS n FROM players').get().n
+    const rank = db.prepare('SELECT COUNT(*) AS n FROM players p LEFT JOIN stats s ON s.player_id = p.id WHERE COALESCE(s.total_points, 0) > ?').get(stats.total_points).n + 1
     const avgMs = stats.timed_correct ? Math.round(stats.response_ms / stats.timed_correct) : null
-    return { player: decorate(player), stats: { ...stats, avgResponseMs: avgMs }, rank, totalPlayers: countPlayers.get().n }
+    return { player: decorate(player), stats: { ...stats, avgResponseMs: avgMs }, rank, totalPlayers }
   }
 
   return {
@@ -364,10 +365,15 @@ export function openSupabaseAccounts({ url, key }) {
   }
   async function meView(player) {
     const stats = await statsRow(player.id)
-    const all = await req('stats?select=player_id,total_points&order=total_points.desc')
-    const rank = all.findIndex((row) => row.player_id === player.id) + 1
+    const [players, statsRows] = await Promise.all([
+      req('players?select=id'),
+      req('stats?select=player_id,total_points'),
+    ])
+    const points = new Map(statsRows.map((row) => [row.player_id, row.total_points]))
+    const myPoints = points.get(player.id) ?? 0
+    const rank = players.filter((entry) => (points.get(entry.id) ?? 0) > myPoints).length + 1
     const avgMs = stats.timed_correct ? Math.round(stats.response_ms / stats.timed_correct) : null
-    return { player: await decorate(player), stats: { ...stats, avgResponseMs: avgMs }, rank: rank || 1, totalPlayers: all.length }
+    return { player: await decorate(player), stats: { ...stats, avgResponseMs: avgMs }, rank, totalPlayers: players.length }
   }
 
   return {
@@ -438,20 +444,29 @@ export function openSupabaseAccounts({ url, key }) {
       }) })
     },
     async leaderboard(limit = 100) {
-      const rows = await req(`stats?select=*,players(id,name,avatar,picture,photo,role,banner_data)&order=total_points.desc&limit=${limit}`)
-      const list = await rolesList()
-      return rows.map((row, index) => {
-        const player = parseBanner(row.players ?? {})
+      // On liste TOUS les comptes (même sans partie jouée), pour que le classement ne soit jamais vide.
+      const [players, statsRows, list] = await Promise.all([
+        req('players?select=id,name,avatar,picture,photo,role,banner_data'),
+        req('stats?select=*'),
+        rolesList(),
+      ])
+      const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
+      const empty = { games: 0, blind_tests: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0 }
+      const rows = players.map((raw) => {
+        const player = parseBanner(raw)
+        const s = statsMap.get(player.id) ?? empty
         const design = list.find((item) => item.id === player.role) ?? null
         return {
-          id: row.player_id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, role: player.role,
+          id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, role: player.role,
           nameColor: player.nameColor, nameBackground: player.nameBackground, nameFont: player.nameFont, nameBold: player.nameBold, nameItalic: player.nameItalic, nameDecoration: player.nameDecoration, nameAnimation: player.nameAnimation,
           badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
-          games: row.games, blind_tests: row.blind_tests, correct: row.correct, wrong: row.wrong, timeouts: row.timeouts,
-          response_ms: row.response_ms, timed_correct: row.timed_correct, best_streak: row.best_streak, best_score: row.best_score, total_points: row.total_points,
-          rank: index + 1, avgResponseMs: row.timed_correct ? Math.round(row.response_ms / row.timed_correct) : null,
+          games: s.games, blind_tests: s.blind_tests, correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
+          response_ms: s.response_ms, timed_correct: s.timed_correct, best_streak: s.best_streak, best_score: s.best_score, total_points: s.total_points,
+          avgResponseMs: s.timed_correct ? Math.round(s.response_ms / s.timed_correct) : null,
         }
       })
+      rows.sort((a, b) => b.total_points - a.total_points || b.correct - a.correct)
+      return rows.slice(0, limit).map((row, index) => ({ ...row, rank: index + 1 }))
     },
     async listPlayers(adminToken) {
       const admin = await this.playerByToken(adminToken)

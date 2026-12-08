@@ -166,7 +166,7 @@ async function recordFinalStats(record) {
 function publish(record, now = Date.now()) {
   const previousPhase = record.lastPhase
   record.lastPhase = record.room.phase
-  if (record.room.phase === 'final' && previousPhase !== 'final') recordFinalStats(record).catch(() => {})
+  if (record.room.phase === 'final' && previousPhase !== 'final') recordFinalStats(record).catch((error) => console.error('Stats non enregistrées :', error?.message || error))
   for (const [token, playerId] of record.tokens) {
     if (!record.room.players.has(playerId)) {
       record.tokens.delete(token)
