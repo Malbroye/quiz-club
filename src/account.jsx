@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Banknote, CircleHelp, Disc3, Flame, Gamepad2, HeartHandshake, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Target, Trash2, Trophy, Type, Upload, UserRound, X, Zap } from 'lucide-react'
+import { ArrowLeft, Banknote, ChevronLeft, ChevronRight, CircleHelp, Disc3, Flame, Gamepad2, HeartHandshake, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Target, Trash2, Trophy, Type, Upload, UserRound, X, Zap } from 'lucide-react'
 import { PlayerBadges, PlayerName, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, isCustomNameColor, nameColors, profileBadgePalette } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
@@ -305,6 +305,7 @@ function totalWins(stats) {
 
 const themeLabels = new Map(themeOptions.map(({ id, name }) => [id, name]))
 const genreLabels = new Map(blindGenres.map(({ id, name }) => [id, name]))
+const radarTransitionMs = 420
 
 function readBreakdown(value) {
   if (typeof value === 'string') {
@@ -548,7 +549,28 @@ function bestBreakdown(players, kind) {
   return best
 }
 
+function nameColorFor(player) {
+  if (isCustomNameColor(player?.nameColor)) return player.nameColor
+  return nameColors.find(({ id }) => id === player?.nameColor)?.hex ?? 'var(--gold)'
+}
+
 function LeaderboardHighlights({ players }) {
+  const [position, setPosition] = useState(1)
+  const [offset, setOffset] = useState(0)
+  const [animate, setAnimate] = useState(true)
+  const [dragging, setDragging] = useState(false)
+  const drag = useRef(null)
+  const busy = useRef(false)
+  const resetTimer = useRef(null)
+
+  useEffect(() => {
+    if (animate || dragging) return
+    const frame = requestAnimationFrame(() => setAnimate(true))
+    return () => cancelAnimationFrame(frame)
+  }, [animate, dragging, position])
+
+  useEffect(() => () => clearTimeout(resetTimer.current), [])
+
   if (!players.length) return null
   const bestWinsPlayer = [...players].sort((a, b) => totalWins(b) - totalWins(a))[0]
   const bestAccuracyPlayer = players.filter((player) => totalQuestions(player) >= 10)
@@ -556,31 +578,167 @@ function LeaderboardHighlights({ players }) {
   const mostGamesPlayer = [...players].sort((a, b) => (b.games ?? 0) - (a.games ?? 0))[0]
   const bestTheme = bestBreakdown(players, 'theme')
   const bestGenre = bestBreakdown(players, 'blind')
+  const name = (player) => <strong className="lb-radar-name" style={{ color: nameColorFor(player) }}>{player.name}</strong>
   const items = []
   if (bestWinsPlayer && totalWins(bestWinsPlayer) > 0) items.push({
     key: 'wins',
-    content: <><strong>{bestWinsPlayer.name}</strong> mène le classement des victoires avec <b>{number.format(totalWins(bestWinsPlayer))} victoire{totalWins(bestWinsPlayer) > 1 ? 's' : ''}</b>.</>,
+    content: <>{name(bestWinsPlayer)} mène avec <b>{number.format(totalWins(bestWinsPlayer))} victoire{totalWins(bestWinsPlayer) > 1 ? 's' : ''}</b>.</>,
   })
   if (bestTheme) items.push({
     key: 'theme',
-    content: <><strong>{bestTheme.player.name}</strong> est le meilleur en quiz sur le thème <b>{bestTheme.row.label}</b> avec {number.format(bestTheme.row.wins)} victoire{bestTheme.row.wins > 1 ? 's' : ''}.</>,
+    content: <>{name(bestTheme.player)} est le meilleur en quiz sur <b>{bestTheme.row.label}</b> ({number.format(bestTheme.row.wins)} victoire{bestTheme.row.wins > 1 ? 's' : ''}).</>,
   })
   if (bestGenre) items.push({
     key: 'genre',
-    content: <><strong>{bestGenre.player.name}</strong> est le meilleur en blind test sur le style <b>{bestGenre.row.label}</b> avec {number.format(bestGenre.row.wins)} victoire{bestGenre.row.wins > 1 ? 's' : ''}.</>,
+    content: <>{name(bestGenre.player)} est le meilleur en blind test sur <b>{bestGenre.row.label}</b> ({number.format(bestGenre.row.wins)} victoire{bestGenre.row.wins > 1 ? 's' : ''}).</>,
   })
   if (bestAccuracyPlayer && (accuracyPercent(bestAccuracyPlayer) ?? 0) > 0) items.push({
     key: 'accuracy',
-    content: <><strong>{bestAccuracyPlayer.name}</strong> a le meilleur taux de réussite avec <b>{accuracyPercent(bestAccuracyPlayer)} %</b>.</>,
+    content: <>{name(bestAccuracyPlayer)} a le meilleur taux de réussite (<b>{accuracyPercent(bestAccuracyPlayer)} %</b>).</>,
   })
   if (mostGamesPlayer && (mostGamesPlayer.games ?? 0) > 0) items.push({
     key: 'games',
-    content: <><strong>{mostGamesPlayer.name}</strong> a joué le plus de parties : <b>{number.format(mostGamesPlayer.games)}</b>.</>,
+    content: <>{name(mostGamesPlayer)} a joué le plus de parties (<b>{number.format(mostGamesPlayer.games)}</b>).</>,
   })
   if (!items.length) return null
+
+  const n = items.length
+  const active = ((position - 1) % n + n) % n
+  const slides = n > 1
+    ? [
+        { ...items[n - 1], renderKey: `clone-before-${items[n - 1].key}` },
+        ...items.map((item) => ({ ...item, renderKey: item.key })),
+        { ...items[0], renderKey: `clone-after-${items[0].key}` },
+      ]
+    : items.map((item) => ({ ...item, renderKey: item.key }))
+
+  function startMove(nextPosition) {
+    if (busy.current) return
+    busy.current = true
+    clearTimeout(resetTimer.current)
+    setAnimate(true)
+    setOffset(0)
+    setPosition(nextPosition)
+    const wrapTarget = nextPosition === n + 1 ? 1 : nextPosition === 0 ? n : null
+    resetTimer.current = setTimeout(() => {
+      if (wrapTarget !== null) {
+        setAnimate(false)
+        setPosition(wrapTarget)
+        resetTimer.current = setTimeout(() => {
+          setAnimate(true)
+          busy.current = false
+        }, 50)
+      } else {
+        busy.current = false
+      }
+    }, radarTransitionMs + 30)
+  }
+  function move(delta) {
+    if (n < 2 || busy.current) return
+    let base = position
+    if (base <= 0) base = n
+    else if (base >= n + 1) base = 1
+    startMove(base + delta)
+  }
+  function goTo(index) {
+    if (n < 1 || busy.current) return
+    startMove(index + 1)
+  }
+  function onPointerDown(event) {
+    if (n < 2 || busy.current) return
+    if (event.pointerType === 'mouse') event.preventDefault()
+    drag.current = { x: event.clientX, y: event.clientY, started: event.pointerType === 'mouse', pointerId: event.pointerId }
+    if (drag.current.started) {
+      setDragging(true)
+      setAnimate(false)
+      try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* ignore */ }
+    }
+  }
+  function onPointerMove(event) {
+    const current = drag.current
+    if (!current) return
+    const dx = event.clientX - current.x
+    const dy = event.clientY - current.y
+    if (!current.started) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      if (Math.abs(dy) > Math.abs(dx)) { drag.current = null; return }
+      current.started = true
+      setDragging(true)
+      setAnimate(false)
+      try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* ignore */ }
+    }
+    if (event.cancelable) event.preventDefault()
+    const width = event.currentTarget.clientWidth || 1
+    setOffset(Math.max(-width, Math.min(width, dx)))
+  }
+  function finishDrag(event) {
+    const current = drag.current
+    drag.current = null
+    if (!current?.started) {
+      setDragging(false)
+      if (!animate) setAnimate(true)
+      return
+    }
+    const dx = event.clientX - current.x
+    try {
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+    } catch { /* ignore */ }
+    setDragging(false)
+    setAnimate(true)
+    setOffset(0)
+    if (dx <= -36) move(1)
+    else if (dx >= 36) move(-1)
+  }
+  function cancelDrag() {
+    drag.current = null
+    setDragging(false)
+    setAnimate(true)
+    setOffset(0)
+  }
+
+  const trackStyle = {
+    transform: `translate3d(calc(${-position * 100}% + ${offset}px), 0, 0)`,
+    transition: animate ? `transform ${radarTransitionMs}ms cubic-bezier(.2, .85, .25, 1)` : 'none',
+  }
+
   return <section className="panel lb-highlights" aria-labelledby="lb-highlights-title">
-    <div className="lb-highlights-head"><h2 id="lb-highlights-title">Le radar de la bande</h2><Sparkles size={18} aria-hidden="true" /></div>
-    <ul>{items.map((item) => <li key={item.key}>{item.content}</li>)}</ul>
+    <div className="lb-highlights-head">
+      <h2 id="lb-highlights-title">Le radar de la bande</h2>
+      <div className="lb-highlights-meta"><span className="lb-radar-count">{active + 1} / {n}</span><Sparkles size={18} aria-hidden="true" /></div>
+    </div>
+    <div className="lb-radar-wrap">
+      {n > 1 && <button type="button" className="lb-radar-arrow prev" onClick={() => move(-1)} aria-label="Statistique précédente" title="Statistique précédente"><ChevronLeft size={22} aria-hidden="true" /></button>}
+      <div
+        className={'lb-radar-viewport' + (dragging ? ' dragging' : '')}
+        tabIndex={0}
+        role="region"
+        aria-label="Statistiques de la bande, glisse pour en voir d’autres"
+        onDragStart={(event) => event.preventDefault()}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={cancelDrag}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowRight') { event.preventDefault(); move(1) }
+          else if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1) }
+        }}
+      >
+        <div className="lb-radar-track" style={trackStyle}>
+          {slides.map((item) => <div className="lb-radar-slide" key={item.renderKey}>{item.content}</div>)}
+        </div>
+      </div>
+      {n > 1 && <button type="button" className="lb-radar-arrow next" onClick={() => move(1)} aria-label="Statistique suivante" title="Statistique suivante"><ChevronRight size={22} aria-hidden="true" /></button>}
+    </div>
+    <div className="lb-radar-dots">
+      {items.map((item, index) => <button
+        type="button"
+        key={item.key}
+        className={index === active ? 'active' : ''}
+        aria-label={`Statistique ${index + 1}`}
+        aria-pressed={index === active}
+        onClick={() => goTo(index)}
+      />)}
+    </div>
   </section>
 }
 
@@ -1326,7 +1484,7 @@ export function LeaderboardPage({ account, onClose }) {
       <div className="lb-page-intro">
         <p className="lb-eyebrow">Classement général · La Bande de Quiz
           {backend && <span className={'lb-db-pill ' + (backend.comptes === 'supabase' ? 'ok' : backend.comptes === 'sqlite' ? 'warn' : '')}>
-            <i aria-hidden="true" />{backend.comptes === 'supabase' ? 'Supabase (persistant)' : backend.comptes === 'sqlite' ? 'SQLite local' : 'Statut inconnu'}
+            <i aria-hidden="true" />{backend.comptes === 'supabase' ? 'classement fonctionel' : backend.comptes === 'sqlite' ? 'SQLite local' : 'Statut inconnu'}
           </span>}
         </p>
         <h1 className="display lb-title"><Trophy size={30} aria-hidden="true" /> La Bande de Quiz</h1>
