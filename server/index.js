@@ -2,7 +2,7 @@ import express from 'express'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { act, addPlayer, createRoom, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
+import { act, addPlayer, createRoom, creatorsCode, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
 import { aimArcade, arcadeFrame, arcadeStep, tickArcade } from '../shared/arcade.js'
 import { rentWinBonus } from '../shared/rents.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
@@ -140,7 +140,7 @@ app.post('/api/roles', async (request, response) => {
 
 app.get('/api/open-rooms', (_request, response) => {
   const list = [...rooms.values()].filter((record) =>
-    record.room.phase === 'lobby' && record.room.open === true && !record.room.arcade,
+    record.room.phase === 'lobby' && record.room.open === true && !record.room.arcade && record.room.code !== creatorsCode,
   ).map((record) => ({
     code: record.room.code,
     hostName: record.room.players.get(record.room.hostId)?.name ?? '',
@@ -376,8 +376,17 @@ io?.on('connection', (socket) => {
     } else if (payload?.mode === 'join') {
       const code = normalizeRoomCode(payload.code)
       record = rooms.get(code)
-      if (!record) throw new Error('Salon introuvable. Vérifie le code.')
-      player = addPlayer(record.room, payload.profile)
+      if (!record && code === creatorsCode) {
+        // Easter egg : le code secret 768 rejoint (ou crée) le groupe des créateurs.
+        const created = createRoom(payload.profile, { code, now, groupHome: true })
+        player = created.player
+        record = { room: created.room, tokens: new Map(), sockets: new Map(), away: new Map() }
+        rooms.set(code, record)
+      } else if (!record) {
+        throw new Error('Salon introuvable. Vérifie le code.')
+      } else {
+        player = addPlayer(record.room, payload.profile)
+      }
     } else {
       throw new Error('Action inconnue.')
     }

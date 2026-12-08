@@ -156,6 +156,8 @@ export function jokerFitsQuestion(joker, choiceCount) {
 
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 export const roomCodeLength = 3
+// Code secret (easter egg) : rejoint le groupe des créateurs.
+export const creatorsCode = '768'
 const botNames = ['Pixel', 'Mochi', 'Glitch']
 const botSkill = [0.74, 0.55, 0.4]
 const questionIds = new Set(questions.map(({ id }) => id))
@@ -179,6 +181,7 @@ export function makeCode() {
 
 export function normalizeRoomCode(value) {
   const code = typeof value === 'string' ? value.trim().toUpperCase() : ''
+  if (code === creatorsCode) return code
   return /^[A-Z]{3}$|^[A-Z0-9]{6}$/.test(code) ? code : ''
 }
 

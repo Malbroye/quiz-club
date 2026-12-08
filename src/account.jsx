@@ -937,7 +937,7 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
 
   return <section className={'banner-editor profile-editor' + (className ? ' ' + className : '')}>
     <div className="profile-editor-head">
-      <div className="profile-editor-title"><Sparkles size={18} aria-hidden="true" /><div><h3>Modifier mon profil</h3><p>Crée ta carte, ta pillule de pseudo et tes badges.</p></div></div>
+      <div className="profile-editor-title"><Sparkles size={18} aria-hidden="true" /><div><h3>Modifier mon profil</h3><p>Ton pseudo, ton avatar et ta couleur. Passe en « Avancé » pour plus d’options.</p></div></div>
       <div className="profile-editor-actions">
         <div className="editor-mode-switch" role="group" aria-label="Niveau de personnalisation">
           <button type="button" className={!advanced ? 'active' : ''} aria-pressed={!advanced} onClick={() => setAdvanced(false)}>Simple</button>
@@ -988,7 +988,7 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
         </fieldset>
       </section>
 
-      <section className="banner-section profile-editor-card">
+      {advanced && <section className="banner-section profile-editor-card">
         <div className="banner-section-head"><h4><Sparkles size={14} aria-hidden="true" /> Bannière & cadre</h4><p>Le cadre autour de ta carte dans le classement.</p></div>
         <div className="frame-gallery">
           {cardDesignOptions.map((option) => <button
@@ -1011,10 +1011,10 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
           <RangeControl label="Épaisseur du bord" value={draft.cardBorderWidth} min={0} max={4} suffix=" px" onChange={(value) => change({ cardBorderWidth: value })} />
           <RangeControl label="Arrondi du cadre" value={draft.cardRadius} min={0} max={28} suffix=" px" onChange={(value) => change({ cardRadius: value })} />
         </div>}
-      </section>
+      </section>}
 
       <section className="banner-section profile-editor-card">
-        <div className="banner-section-head"><h4><Type size={14} aria-hidden="true" /> Pillule du pseudo</h4><p>Couleur, fond, marges, padding, bordure et effets.</p></div>
+        <div className="banner-section-head"><h4><Type size={14} aria-hidden="true" /> Couleur du pseudo</h4><p>Choisis la couleur de ton pseudo.</p></div>
         <div className="name-colors">
           {nameColors.map(({ id, label, hex }) => <label className="name-color" key={id} title={label}>
             <input className="sr-only" type="radio" name={colorGroup} value={id} checked={(draft.nameColor ?? 'default') === id} onChange={() => change({ nameColor: id })} />
@@ -1026,6 +1026,8 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
             <span className="name-swatch" style={{ '--swatch': pickerColor }} aria-hidden="true" />
           </label>
         </div>
+        {advanced && <>
+        <div className="banner-section-head"><h4>Pillule du pseudo</h4><p>Fond, marges, padding, bordure et effets.</p></div>
         <div className="banner-segment" role="group" aria-label="Fond du pseudo">
           {[['none', 'Aucun'], ['solid', 'Plein'], ['gradient', 'Dégradé'], ['glass', 'Verre']].map(([id, label]) => <button type="button" key={id} className={draft.nameBackdrop === id ? 'active' : ''} aria-pressed={draft.nameBackdrop === id} onClick={() => change({ nameBackdrop: id, nameBackground: draft.nameBackground ?? background, nameBackground2: draft.nameBackground2 ?? background2 })}>{label}</button>)}
         </div>
@@ -1074,9 +1076,10 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
           <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 6 })}>Arrondi doux</button>
           <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 0 })}>Carré</button>
         </div>
+        </>}
       </section>
 
-      <section className="banner-section profile-editor-card profile-editor-wide">
+      {advanced && <section className="banner-section profile-editor-card profile-editor-wide">
         <div className="banner-section-head"><h4><Trophy size={14} aria-hidden="true" /> Badges</h4><p>Choisis les badges visibles sur ta carte et dans le classement.</p></div>
         <div className="name-style-toggles badge-toggles">
           <ToggleRow label="Emoji du rôle" hint="L'icône au-dessus de ton avatar." checked={draft.showRoleBadge} onChange={(value) => change({ showRoleBadge: value })} />
@@ -1103,7 +1106,7 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
           {selectedBadges.length > 0 && <button type="button" className="button secondary small" onClick={() => change({ badges: [] })}>Tout retirer</button>}
         </div>
         {selectedBadges.length > 0 && <div className="badge-selected"><span>Affichés :</span>{selectedBadges.map((badge) => <button type="button" key={badge} className="badge-selected-chip" onClick={() => toggleBadge(badge)} title="Retirer ce badge">{badge} <X size={11} /></button>)}</div>}
-      </section>
+      </section>}
     </div>
 
     {error && <p className="error-text" role="alert">{error}</p>}

@@ -325,6 +325,7 @@ function Logo() {
 
 function Modal({ title, children, close, className = '', closeOnBackdrop = true }) {
   const ref = useRef(null)
+  const downOnBackdrop = useRef(false)
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
@@ -334,7 +335,7 @@ function Modal({ title, children, close, className = '', closeOnBackdrop = true 
     ref.current.close()
     close()
   }
-  return <dialog ref={ref} className={'modal ' + className} aria-label={title} onCancel={(event) => { event.preventDefault(); dismiss() }} onClick={(event) => { if (closeOnBackdrop && event.target === event.currentTarget) dismiss() }}>
+  return <dialog ref={ref} className={'modal ' + className} aria-label={title} onCancel={(event) => { event.preventDefault(); dismiss() }} onMouseDown={(event) => { downOnBackdrop.current = event.target === event.currentTarget }} onClick={(event) => { if (closeOnBackdrop && event.target === event.currentTarget && downOnBackdrop.current) dismiss() }}>
     <div className="modal-body">
       <div className="modal-heading"><h2 className="display">{title}</h2><button type="button" className="icon-button" onClick={dismiss} aria-label="Fermer"><X size={20} /></button></div>
       {children}
@@ -542,7 +543,7 @@ function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openPrepare,
         </section> : <form className="join-panel" onSubmit={(event) => { event.preventDefault(); game.enter('join', profile, { code }) }}>
           <div className="join-heading"><h2 className="display">Rejoindre par code</h2><Users size={22} /></div>
           <label className="field-label" htmlFor="room-code">Code du salon</label>
-          <div className="code-input-wrap"><input id="room-code" className="code-input" placeholder="ABC" autoComplete="off" spellCheck="false" maxLength={legacyCode ? 6 : roomCodeLength} minLength={roomCodeLength} pattern={legacyCode ? '[A-Za-z0-9]{6}|[A-Za-z]{3}' : '[A-Za-z]{3}'} required value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(legacyCode ? /[^A-Z0-9]/g : /[^A-Z]/g, '').slice(0, legacyCode ? 6 : roomCodeLength))} /><span>#</span></div>
+          <div className="code-input-wrap"><input id="room-code" className="code-input" placeholder="ABC" autoComplete="off" spellCheck="false" maxLength={legacyCode ? 6 : roomCodeLength} minLength={roomCodeLength} pattern={legacyCode ? '[A-Za-z0-9]{6}|[A-Za-z]{3}' : '[A-Za-z0-9]{3}'} required value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, legacyCode ? 6 : roomCodeLength))} /><span>#</span></div>
           <label className="field-label" htmlFor="join-name">Ton pseudo</label>
           <input id="join-name" placeholder="Ex. Pixel42" autoComplete="nickname" required maxLength={20} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} />
           <button type="button" className="button secondary small" onClick={openProfile}><Pencil size={15} /> Personnaliser mon profil</button>
