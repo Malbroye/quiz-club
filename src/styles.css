@@ -719,6 +719,10 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .rank-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .rank-main strong { font-size: 14px; overflow-wrap: anywhere; }
 .rank-meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11.5px; }
+.rank-modes { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 10.5px; line-height: 1.25; }
+.rank-modes b { color: var(--text); font-weight: 750; font-variant-numeric: tabular-nums; }
+.lb-modes { color: var(--muted); font-size: 11.5px; margin: 4px 0 0; }
+.lb-modes b { color: var(--text); font-weight: 750; font-variant-numeric: tabular-nums; }
 .rank-bar { display: inline-block; width: 60px; height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; flex-shrink: 0; }
 .rank-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
 .lb-eyebrow { color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 4px; }
@@ -1158,3 +1162,43 @@ input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px col
 .density-compact .account-stats { gap: 6px; }
 .density-compact .game-page { padding-block: 16px 24px; }
 .density-compact .leaderboard-global .global-ranking { max-height: 74vh; }
+
+/* ==========================================================================
+   Accueil simplifié, préparation de partie et nouveautés
+   ========================================================================== */
+.home-note { max-width: 54ch; margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.home .sticker-toggle { margin-top: 10px; }
+
+.prepare-mode-field { margin: 0 0 14px; padding: 0; border: 0; }
+.prepare-mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.prepare-mode { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-dark); color: var(--text); text-align: left; transition: border-color .15s, background .15s; }
+.prepare-mode:hover { border-color: var(--line-strong); }
+.prepare-mode[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
+.prepare-mode > svg { color: var(--gold); flex-shrink: 0; }
+.prepare-mode > span { display: grid; gap: 1px; min-width: 0; }
+.prepare-mode strong { font-size: 13px; }
+.prepare-mode small { color: var(--muted); font-size: 11px; line-height: 1.25; }
+
+.settings-card-game-mode .settings-card-head { align-items: flex-start; cursor: default; }
+.settings-card-game-mode .settings-card-head > div { display: grid; gap: 3px; }
+.settings-card-game-mode .settings-card-head .field-note { margin: 0; }
+
+.whatsnew-trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }
+.whatsnew-trigger:hover { color: var(--gold); background: var(--gold-soft); }
+.whatsnew-trigger svg { color: var(--gold); }
+
+.whats-new { display: grid; gap: 14px; }
+.whats-new-hero { display: flex; align-items: flex-start; gap: 12px; }
+.whats-new-icon { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 1px solid var(--gold-line); border-radius: 10px; background: var(--gold-soft); color: var(--gold); }
+.whats-new-hero strong { display: block; font-size: 16px; }
+.whats-new-hero p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.whats-new ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.whats-new li { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-dark); }
+.whats-new li > svg { margin-top: 1px; color: var(--gold); flex-shrink: 0; }
+.whats-new li strong { display: block; font-size: 13px; }
+.whats-new li span { display: block; margin-top: 1px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+@media (max-width: 560px) {
+  .prepare-mode-grid { grid-template-columns: minmax(0, 1fr); }
+  .whats-new-hero { flex-direction: column; }
+}

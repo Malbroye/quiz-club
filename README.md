@@ -139,6 +139,15 @@ npm run rents:scrape -- --enrich
 
 Le script interroge aussi les marchés suisse, belge et britannique avec `--market=ch`, `--market=be` ou `--market=uk` ; l’interface les affichera automatiquement s’ils sont importés. Sans Python, les fichiers déjà générés restent utilisables. La carte est un iframe Google Maps (`output=embed`) qui ne demande pas de clé API ; pour un usage public à fort trafic, prévois une clé et l’API Embed autorisée par Google. Les photos appartiennent à leurs agences et à SeLoger : elles sont conservées ici pour un usage privé et sont créditées « Annonce SeLoger » dans le jeu. Pour publier le projet, vérifie les conditions d’utilisation de ces sources ou remplace les annonces par tes propres photos.
 
+## Accueil et préparation
+
+L’accueil est volontairement court : **Préparer une partie**, **Inviter des gens**, **Salons ouverts** et le panneau **Rejoindre par code**. Le bouton de préparation ouvre un sélecteur de jeu (Quiz, Blind Test, Devine le Loyer, Tests de personnalité) avec les options propres à chaque mode. Pour un groupe en ligne, l’hôte peut rouvrir ce sélecteur depuis **Paramètres → Jeu de la partie → Changer de jeu**, ce qui évite de recréer un salon pour passer au mode loyers. Une fenêtre **Nouveautés** s’affiche au premier lancement et reste accessible depuis le pied de page.
+
+## Classement et statistiques
+
+Le classement et la fiche d’un joueur comptent les parties terminées par mode : **Quiz**, **Blind test**, **Devine le Loyer**, **Questionnaires de personnalité** et **Arcade**. Le total « Parties jouées » additionne tous les modes ; les points et la précision restent calculés sur les modes quiz et blind test pour ne pas mélanger les échelles. En solo, le navigateur envoie le résultat à la fin de la partie ; en ligne, le serveur l’enregistre automatiquement. Les colonnes `quiz_games`, `rent_games`, `personality_games` et `arcade_games` sont ajoutées par [supabase/schema.sql](supabase/schema.sql) et par la migration SQLite automatique.
+
+
 ## Organisation du code
 
 | Emplacement | Contenu |

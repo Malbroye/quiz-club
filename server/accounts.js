@@ -21,6 +21,17 @@ const cleanName = (value) => (typeof value === 'string' ? value.trim().replace(/
 const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 
 const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
+const gameModes = ['quiz', 'blind', 'rent', 'personality', 'arcade']
+
+// Un enregistrement de stats correspond à une partie terminée. Le mode détermine
+// la colonne à incrémenter ; sans mode explicite, on retombe sur l'ancien champ blind.
+function modeIncrements(input = {}) {
+  const requested = typeof input.mode === 'string' ? input.mode : ''
+  const mode = gameModes.includes(requested) ? requested : (Number(input.blind) > 0 ? 'blind' : 'quiz')
+  const increments = Object.fromEntries(gameModes.map((id) => [id, 0]))
+  increments[mode] = 1
+  return increments
+}
 const defaultNameStyle = { font: 'default', bold: false, italic: false, decoration: 'none', animation: 'none' }
 const defaultRoles = [
   { id: 'admin', label: 'Admin', badge: '👑', title: 'Admin', color: '#ffd200', font: 'default', solid: false },
@@ -64,6 +75,10 @@ export function openAccounts(filename) {
       player_id TEXT PRIMARY KEY,
       games INTEGER NOT NULL DEFAULT 0,
       blind_tests INTEGER NOT NULL DEFAULT 0,
+      quiz_games INTEGER NOT NULL DEFAULT 0,
+      rent_games INTEGER NOT NULL DEFAULT 0,
+      personality_games INTEGER NOT NULL DEFAULT 0,
+      arcade_games INTEGER NOT NULL DEFAULT 0,
       correct INTEGER NOT NULL DEFAULT 0,
       wrong INTEGER NOT NULL DEFAULT 0,
       timeouts INTEGER NOT NULL DEFAULT 0,
@@ -84,6 +99,18 @@ export function openAccounts(filename) {
     const existing = db.prepare('PRAGMA table_info(players)').all().some((col) => col.name === column)
     if (!existing) db.exec(`ALTER TABLE players ADD COLUMN ${column} ${definition}`)
   }
+  // Migration des compteurs par mode de jeu.
+  let addedQuizGames = false
+  for (const column of ['quiz_games', 'rent_games', 'personality_games', 'arcade_games']) {
+    const existing = db.prepare('PRAGMA table_info(stats)').all().some((col) => col.name === column)
+    if (existing) continue
+    db.exec(`ALTER TABLE stats ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`)
+    if (column === 'quiz_games') addedQuizGames = true
+  }
+  if (addedQuizGames) {
+    // Les anciennes stats ne distinguaient que quiz et blind test : le reste est du quiz.
+    db.exec(`UPDATE stats SET quiz_games = MAX(games - blind_tests - rent_games - personality_games - arcade_games, 0)`)
+  }
 
   const selectPlayer = db.prepare('SELECT id, name, avatar, email, picture, photo, role, title, badge, banner_data, created_at FROM players WHERE id = ?')
   const insertPlayer = db.prepare('INSERT INTO players (id, name, avatar, email, picture, photo, role, title, badge, banner_data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -95,11 +122,15 @@ export function openAccounts(filename) {
   const selectSession = db.prepare('SELECT player_id FROM sessions WHERE token = ?')
   const selectStats = db.prepare('SELECT * FROM stats WHERE player_id = ?')
   const upsertStats = db.prepare(`
-    INSERT INTO stats (player_id, games, blind_tests, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, last_seen)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO stats (player_id, games, blind_tests, quiz_games, rent_games, personality_games, arcade_games, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, last_seen)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (player_id) DO UPDATE SET
       games = stats.games + excluded.games,
       blind_tests = stats.blind_tests + excluded.blind_tests,
+      quiz_games = stats.quiz_games + excluded.quiz_games,
+      rent_games = stats.rent_games + excluded.rent_games,
+      personality_games = stats.personality_games + excluded.personality_games,
+      arcade_games = stats.arcade_games + excluded.arcade_games,
       correct = stats.correct + excluded.correct,
       wrong = stats.wrong + excluded.wrong,
       timeouts = stats.timeouts + excluded.timeouts,
@@ -112,7 +143,9 @@ export function openAccounts(filename) {
   `)
   const selectLeaderboard = db.prepare(`
     SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
-           COALESCE(s.games, 0) AS games, COALESCE(s.blind_tests, 0) AS blind_tests, COALESCE(s.correct, 0) AS correct,
+           COALESCE(s.games, 0) AS games, COALESCE(s.blind_tests, 0) AS blind_tests, COALESCE(s.quiz_games, 0) AS quiz_games,
+           COALESCE(s.rent_games, 0) AS rent_games, COALESCE(s.personality_games, 0) AS personality_games,
+           COALESCE(s.arcade_games, 0) AS arcade_games, COALESCE(s.correct, 0) AS correct,
            COALESCE(s.wrong, 0) AS wrong, COALESCE(s.timeouts, 0) AS timeouts, COALESCE(s.response_ms, 0) AS response_ms,
            COALESCE(s.timed_correct, 0) AS timed_correct, COALESCE(s.best_streak, 0) AS best_streak, COALESCE(s.best_score, 0) AS best_score,
            COALESCE(s.total_points, 0) AS total_points
@@ -136,7 +169,7 @@ export function openAccounts(filename) {
   }
 
   function statsRow(id) {
-    return selectStats.get(id) ?? { player_id: id, games: 0, blind_tests: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, last_seen: 0 }
+    return selectStats.get(id) ?? { player_id: id, games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, last_seen: 0 }
   }
 
   function rolesList() {
@@ -223,10 +256,15 @@ export function openAccounts(filename) {
     },
     recordStats(playerId, input = {}) {
       const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
+      const modes = modeIncrements(input)
       upsertStats.run(
         playerId,
         int(input.games, 1),
-        int(input.blind, 0),
+        modes.blind,
+        modes.quiz,
+        modes.rent,
+        modes.personality,
+        modes.arcade,
         int(input.correct),
         int(input.wrong),
         int(input.timeouts),
@@ -361,7 +399,7 @@ export function openSupabaseAccounts({ url, key }) {
   }
   async function statsRow(id) {
     const rows = await req(`stats?player_id=eq.${encodeURIComponent(id)}&select=*`)
-    return rows?.[0] ?? { player_id: id, games: 0, blind_tests: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, last_seen: 0 }
+    return rows?.[0] ?? { player_id: id, games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, last_seen: 0 }
   }
   async function meView(player) {
     const stats = await statsRow(player.id)
@@ -430,9 +468,10 @@ export function openSupabaseAccounts({ url, key }) {
     },
     async recordStats(playerId, input = {}) {
       const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
+      const modes = modeIncrements(input)
       await req('rpc/record_stats', { method: 'POST', body: JSON.stringify({
         p_player_id: playerId,
-        p_blind: int(input.blind),
+        p_blind: modes.blind,
         p_correct: int(input.correct),
         p_wrong: int(input.wrong),
         p_timeouts: int(input.timeouts),
@@ -441,6 +480,10 @@ export function openSupabaseAccounts({ url, key }) {
         p_best_streak: int(input.bestStreak),
         p_best_score: int(input.bestScore),
         p_total_points: int(input.totalPoints),
+        p_quiz: modes.quiz,
+        p_rent: modes.rent,
+        p_personality: modes.personality,
+        p_arcade: modes.arcade,
       }) })
     },
     async leaderboard(limit = 100) {
@@ -451,7 +494,7 @@ export function openSupabaseAccounts({ url, key }) {
         rolesList(),
       ])
       const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
-      const empty = { games: 0, blind_tests: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0 }
+      const empty = { games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0 }
       const rows = players.map((raw) => {
         const player = parseBanner(raw)
         const s = statsMap.get(player.id) ?? empty
@@ -461,7 +504,8 @@ export function openSupabaseAccounts({ url, key }) {
           nameColor: player.nameColor, nameBackground: player.nameBackground, nameFont: player.nameFont, nameBold: player.nameBold, nameItalic: player.nameItalic, nameDecoration: player.nameDecoration, nameAnimation: player.nameAnimation,
           cardDesign: player.cardDesign, cardColor: player.cardColor,
           badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
-          games: s.games, blind_tests: s.blind_tests, correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
+          games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games ?? 0, rent_games: s.rent_games ?? 0,
+          personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0, correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
           response_ms: s.response_ms, timed_correct: s.timed_correct, best_streak: s.best_streak, best_score: s.best_score, total_points: s.total_points,
           avgResponseMs: s.timed_correct ? Math.round(s.response_ms / s.timed_correct) : null,
         }

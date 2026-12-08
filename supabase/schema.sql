@@ -23,6 +23,10 @@ create table if not exists public.stats (
   player_id text primary key references public.players (id) on delete cascade,
   games int not null default 0,
   blind_tests int not null default 0,
+  quiz_games int not null default 0,        -- parties de quiz classique / illustré / adulte
+  rent_games int not null default 0,        -- parties de Devine le Loyer
+  personality_games int not null default 0, -- questionnaires de personnalité
+  arcade_games int not null default 0,      -- parties d'arcade
   correct int not null default 0,
   wrong int not null default 0,
   timeouts int not null default 0,
@@ -34,12 +38,25 @@ create table if not exists public.stats (
   last_seen bigint not null default 0
 );
 
+-- Migration pour les bases créées avant les compteurs par mode.
+alter table public.stats add column if not exists quiz_games int not null default 0;
+alter table public.stats add column if not exists rent_games int not null default 0;
+alter table public.stats add column if not exists personality_games int not null default 0;
+alter table public.stats add column if not exists arcade_games int not null default 0;
+update public.stats
+set quiz_games = greatest(games - blind_tests - rent_games - personality_games - arcade_games, 0)
+where quiz_games = 0;
+
 create table if not exists public.settings (
   key text primary key,
   value text not null
 );
 
 -- Enregistre (ou met à jour) les stats d'une partie de façon atomique.
+-- On supprime l'ancienne signature pour que les appels avec seulement les
+-- paramètres historiques utilisent les nouveaux paramètres par défaut.
+drop function if exists public.record_stats(text, int, int, int, int, bigint, int, int, int, int);
+
 create or replace function public.record_stats(
   p_player_id text,
   p_blind int,
@@ -50,20 +67,28 @@ create or replace function public.record_stats(
   p_timed_correct int,
   p_best_streak int,
   p_best_score int,
-  p_total_points int
+  p_total_points int,
+  p_quiz int default 0,
+  p_rent int default 0,
+  p_personality int default 0,
+  p_arcade int default 0
 ) returns void language plpgsql as $$
 begin
   insert into public.stats (
-    player_id, games, blind_tests, correct, wrong, timeouts, response_ms,
-    timed_correct, best_streak, best_score, total_points, last_seen
+    player_id, games, blind_tests, quiz_games, rent_games, personality_games, arcade_games,
+    correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, last_seen
   ) values (
-    p_player_id, 1, p_blind, p_correct, p_wrong, p_timeouts, p_response_ms,
-    p_timed_correct, p_best_streak, p_best_score, p_total_points,
+    p_player_id, 1, p_blind, p_quiz, p_rent, p_personality, p_arcade,
+    p_correct, p_wrong, p_timeouts, p_response_ms, p_timed_correct, p_best_streak, p_best_score, p_total_points,
     (extract(epoch from now()) * 1000)::bigint
   )
   on conflict (player_id) do update set
     games = stats.games + 1,
     blind_tests = stats.blind_tests + excluded.blind_tests,
+    quiz_games = stats.quiz_games + excluded.quiz_games,
+    rent_games = stats.rent_games + excluded.rent_games,
+    personality_games = stats.personality_games + excluded.personality_games,
+    arcade_games = stats.arcade_games + excluded.arcade_games,
     correct = stats.correct + excluded.correct,
     wrong = stats.wrong + excluded.wrong,
     timeouts = stats.timeouts + excluded.timeouts,

@@ -18,13 +18,18 @@ export const defaultSettings = {
   accent: '#ffcf00',
   motion: true,
   density: 'comfortable', // 'comfortable' | 'compact'
-  stickers: false,
+  stickers: true,
+  stickersDefaultOn: true,
 }
 
 function readSettings() {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) || '{}')
-    return { ...defaultSettings, ...(stored && typeof stored === 'object' ? stored : {}) }
+    const value = stored && typeof stored === 'object' ? stored : {}
+    // Les premières versions masquaient les stickers par défaut. On les réactive
+    // une fois pour tout le monde ; le réglage reste ensuite modifiable.
+    const migrated = value.stickersDefaultOn === true ? value : { ...value, stickers: true, stickersDefaultOn: true }
+    return { ...defaultSettings, ...migrated }
   } catch {
     return { ...defaultSettings }
   }

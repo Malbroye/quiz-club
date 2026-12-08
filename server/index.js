@@ -175,28 +175,42 @@ if (isDevelopment) {
   })
 }
 
+function roomMode(room) {
+  if (room.rents) return 'rent'
+  if (room.personality) return 'personality'
+  if (room.arcade) return 'arcade'
+  return room.settings.blindGenres.length > 0 ? 'blind' : 'quiz'
+}
+
 async function recordFinalStats(record) {
-  const blind = record.room.settings.blindGenres.length > 0 ? 1 : 0
+  const mode = roomMode(record.room)
+  const quizLike = mode === 'quiz' || mode === 'blind'
   for (const player of record.room.players.values()) {
     if (player.bot || !player.accountId) continue
-    await accounts.recordStats(player.accountId, {
-      blind,
-      correct: player.correctCount ?? 0,
-      wrong: player.wrongCount ?? 0,
-      timeouts: player.timedOut ?? 0,
-      responseMs: player.responseTimeTotal ?? 0,
-      timedCorrect: player.timedCorrect ?? 0,
-      bestStreak: player.bestStreak ?? 0,
-      bestScore: player.score ?? 0,
-      totalPoints: player.score ?? 0,
-    })
+    const stats = { mode }
+    if (quizLike) {
+      Object.assign(stats, {
+        correct: player.correctCount ?? 0,
+        wrong: player.wrongCount ?? 0,
+        timeouts: player.timedOut ?? 0,
+        responseMs: player.responseTimeTotal ?? 0,
+        timedCorrect: player.timedCorrect ?? 0,
+        bestStreak: player.bestStreak ?? 0,
+        bestScore: player.score ?? 0,
+        totalPoints: player.score ?? 0,
+      })
+    }
+    await accounts.recordStats(player.accountId, stats)
   }
 }
 
 function publish(record, now = Date.now()) {
   const previousPhase = record.lastPhase
   record.lastPhase = record.room.phase
-  if (record.room.phase === 'final' && previousPhase !== 'final') recordFinalStats(record).catch((error) => console.error('Stats non enregistrées :', error?.message || error))
+  const finalPhases = new Set(['final', 'rents-final', 'personality-final', 'arcade-final'])
+  if (finalPhases.has(record.room.phase) && previousPhase !== record.room.phase) {
+    recordFinalStats(record).catch((error) => console.error('Stats non enregistrées :', error?.message || error))
+  }
   for (const [token, playerId] of record.tokens) {
     if (!record.room.players.has(playerId)) {
       record.tokens.delete(token)

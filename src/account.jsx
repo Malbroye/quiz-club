@@ -214,16 +214,31 @@ function StatTile({ label, value, accent = false }) {
   return <div className={'stat-tile' + (accent ? ' accent' : '')}><strong>{value}</strong><span>{label}</span></div>
 }
 
+function modeCounts(stats) {
+  const blind = stats?.blind_tests ?? 0
+  const rent = stats?.rent_games ?? 0
+  const personality = stats?.personality_games ?? 0
+  const arcade = stats?.arcade_games ?? 0
+  const games = stats?.games ?? 0
+  const quiz = stats?.quiz_games ?? Math.max(0, games - blind - rent - personality - arcade)
+  return { quiz, blind, rent, personality, arcade }
+}
+
 function PlayerStatsGrid({ stats }) {
   if (!stats) return null
   const total = totalQuestions(stats)
   const percent = accuracyPercent(stats)
+  const modes = modeCounts(stats)
   return <div className="account-stats">
     <StatTile label="Parties jouées" value={number.format(stats.games)} />
+    <StatTile label="Quiz" value={number.format(modes.quiz)} />
+    <StatTile label="Blind tests" value={number.format(modes.blind)} />
+    <StatTile label="Loyers" value={number.format(modes.rent)} />
+    <StatTile label="Questionnaires" value={number.format(modes.personality)} />
+    <StatTile label="Arcade" value={number.format(modes.arcade)} />
     <StatTile label="Bonnes réponses" value={`${number.format(stats.correct ?? 0)} / ${number.format(total)}`} />
     <StatTile label="Taux de réussite" value={percent != null ? percent + ' %' : '—'} />
     <StatTile label="Mauvaises réponses" value={number.format(stats.wrong)} />
-    <StatTile label="Blind tests" value={number.format(stats.blind_tests)} />
     <StatTile label="Temps moyen" value={stats.avgResponseMs != null ? responseSeconds.format(stats.avgResponseMs / 1000) + ' s' : '—'} />
     <StatTile label="Meilleure série" value={number.format(stats.best_streak)} />
     <StatTile label="Meilleur score" value={number.format(stats.best_score)} />
@@ -259,28 +274,38 @@ function GlobalRankingList({ leaderboard, selfId }) {
   if (!leaderboard.length) return <p className="field-note">Aucun score enregistré pour l’instant.</p>
   return <>
     <ol className="global-ranking">
-      {leaderboard.map((row) => <li
-        key={row.id}
-        className={'clickable' + (selfId && row.id === selfId ? ' self' : '')}
-        style={cardFrame(row)}
-        role="button"
-        tabIndex={0}
-        onClick={() => setSelected(row)}
-        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
-        aria-label={`Voir les statistiques de ${row.name}`}
-      >
-        <span className={'rank-medal' + (row.rank <= 3 ? ' top' : '')}>{row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}</span>
-        <RankedAvatar player={row} />
-        <div className="rank-main">
-          <strong><PlayerName player={row} /><RoleTitle player={row} />{selfId && row.id === selfId && <small> (toi)</small>}</strong>
-          <div className="rank-meta">
-            <span>{number.format(row.correct ?? 0)}/{number.format(totalQuestions(row))} bonnes</span>
-            <span className="rank-bar" aria-hidden="true"><i style={{ width: (accuracyPercent(row) ?? 0) + '%' }} /></span>
-            <span>{row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
+      {leaderboard.map((row) => {
+        const modes = modeCounts(row)
+        return <li
+          key={row.id}
+          className={'clickable' + (selfId && row.id === selfId ? ' self' : '')}
+          style={cardFrame(row)}
+          role="button"
+          tabIndex={0}
+          onClick={() => setSelected(row)}
+          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
+          aria-label={`Voir les statistiques de ${row.name}`}
+        >
+          <span className={'rank-medal' + (row.rank <= 3 ? ' top' : '')}>{row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}</span>
+          <RankedAvatar player={row} />
+          <div className="rank-main">
+            <strong><PlayerName player={row} /><RoleTitle player={row} />{selfId && row.id === selfId && <small> (toi)</small>}</strong>
+            <div className="rank-meta">
+              <span>{number.format(row.correct ?? 0)}/{number.format(totalQuestions(row))} bonnes</span>
+              <span className="rank-bar" aria-hidden="true"><i style={{ width: (accuracyPercent(row) ?? 0) + '%' }} /></span>
+              <span>{row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
+            </div>
+            <div className="rank-modes" aria-label="Parties par mode">
+              <span>Quiz <b>{number.format(modes.quiz)}</b></span>
+              <span>Blind <b>{number.format(modes.blind)}</b></span>
+              <span>Loyers <b>{number.format(modes.rent)}</b></span>
+              <span>Tests <b>{number.format(modes.personality)}</b></span>
+              <span>Arcade <b>{number.format(modes.arcade)}</b></span>
+            </div>
           </div>
-        </div>
-        <span className="rank-score">{number.format(row.total_points)} <small>pts</small></span>
-      </li>)}
+          <span className="rank-score">{number.format(row.total_points)} <small>pts</small></span>
+        </li>
+      })}
     </ol>
     {selected && <PlayerStatsModal player={selected} onClose={() => setSelected(null)} />}
   </>
@@ -727,6 +752,11 @@ export function LeaderboardPage({ account, onClose }) {
   }, [session?.token, loadLeaderboard, loadProfile])
 
   const totalGames = leaderboard.reduce((sum, row) => sum + (row.games ?? 0), 0)
+  const modeTotals = leaderboard.reduce((sum, row) => {
+    const modes = modeCounts(row)
+    for (const key of Object.keys(sum)) sum[key] += modes[key]
+    return sum
+  }, { quiz: 0, blind: 0, rent: 0, personality: 0, arcade: 0 })
 
   return <main className="page-width-wide game-page leaderboard-page">
     <div className="leaderboard-heading">
@@ -734,6 +764,7 @@ export function LeaderboardPage({ account, onClose }) {
         <p className="lb-eyebrow">Classement général</p>
         <h1 className="display">La Bande de Quiz</h1>
         <p className="lb-sub">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} jouée{totalGames > 1 ? 's' : ''}</p>
+        <p className="lb-modes">Quiz <b>{number.format(modeTotals.quiz)}</b> · Blind <b>{number.format(modeTotals.blind)}</b> · Loyers <b>{number.format(modeTotals.rent)}</b> · Tests <b>{number.format(modeTotals.personality)}</b> · Arcade <b>{number.format(modeTotals.arcade)}</b></p>
         {backend && <p className={'db-badge ' + (backend.comptes === 'supabase' ? 'ok' : backend.comptes === 'sqlite' ? 'warn' : '')}>
           {backend.comptes === 'supabase' ? '🟢 Données : Supabase (persistant)' : backend.comptes === 'sqlite' ? '🔴 Données : SQLite local (non persistant)' : '❓ Statut inconnu'}
           {backend.comptes === 'sqlite' && <small> · URL:{String(backend.supabaseUrl)} · clé:{String(backend.supabaseKey)}</small>}

@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Banknote, BarChart3, Brain, Check,
-  ChevronDown, ChevronRight, CircleHelp, Clock3, Copy, Crown, Disc3, Film, Flame, Gamepad2, Globe2, Music, PawPrint, Pencil,
-  HeartHandshake, Image, Maximize2, Play, Plus, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
+  ChevronDown, ChevronRight, CircleHelp, Clock3, Copy, Crown, Disc3, Film, Flame, Gamepad2, Music, PawPrint, Pencil,
+  HeartHandshake, Image, MapPin, Maximize2, Play, Plus, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
 import { act, avatars, blindClipDurations, blindCounts, blindDecades, counts, createRoom, defaultSettings, durations, jokerFitsQuestion, jokers, maxSpeedBonus, mergeQuestionHistory, normalizeRoomCode, questionCounts, questionPool, revealDuration, roomCodeLength, tick, view } from '../shared/game.js'
@@ -22,7 +22,7 @@ import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetu
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
 import { AccountButton, AccountPanel, LeaderboardPage, RoleTitle, RolesDesigner, useAccount } from './account.jsx'
 import { useSettings, SettingsPanel } from './settings.jsx'
-import { heroLines, illustratedCovers, pickHomeItem, themeCovers } from './home-content.js'
+import { heroLines, pickHomeItem } from './home-content.js'
 import './styles.css'
 
 const categoryIcons = { brain: Brain, paw: PawPrint, trophy: Trophy, twitch: Twitch, youtube: Youtube, smile: Smile, gamepad: Gamepad2, film: Film, tv: Tv, image: Image, music: Music, star: Star }
@@ -32,6 +32,8 @@ const score = new Intl.NumberFormat('fr-FR')
 const responseSeconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const historyKey = 'qc-question-history'
 const speechKey = 'qc-speech'
+const whatsNewKey = 'qc-whats-new'
+const whatsNewVersion = '2026-12-loyers'
 const codeFromUrl = normalizeRoomCode(new URLSearchParams(location.search).get('room'))
 
 function stored(key, fallback, storage = 'sessionStorage') {
@@ -482,13 +484,12 @@ function OpenRooms({ game, profile, onClose }) {
   </div>
 }
 
-function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, openSolo, openPersonality, openBlindTest, openRentGuess, openRooms, resumeGame, group, code, setCode }) {
+function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openPrepare, openCreate, openRooms, resumeGame, group, code, setCode }) {
   const headline = useHomeRotation(heroLines, 'qc-hero')
-  const cover = useHomeRotation(illustratedCovers, 'qc-illustrated-cover')
-  const [stickersPaused, setStickersPaused] = useState(() => stored('qc-stickers-paused', false, 'localStorage'))
+  const [stickersPaused, setStickersPaused] = useState(() => stored('qc-stickers-paused-v2', false, 'localStorage'))
   const canChoose = !group || (group.groupHome && group.selfId === group.hostId)
   const legacyCode = codeFromUrl.length === 6 && code.length > roomCodeLength
-  useEffect(() => { store('qc-stickers-paused', stickersPaused, 'localStorage') }, [stickersPaused])
+  useEffect(() => { store('qc-stickers-paused-v2', stickersPaused, 'localStorage') }, [stickersPaused])
   return <main className="home page-width">
     <HomeStickers paused={stickersPaused} />
     <section className="hero" aria-labelledby="home-title">
@@ -497,26 +498,14 @@ function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, 
         <p>{group ? group.groupHome ? 'Ton groupe est réuni pour la prochaine partie.' : 'Tu es toujours dans le groupe. Reprends la partie quand tu veux.' : 'Défie tes amis ou joue en solo contre trois bots.'}</p>
         <div className="home-actions">
           {!group ? <>
-            <button className="button primary" disabled={game.busy} onClick={openCreate}><Plus size={20} /> Créer un groupe</button>
-            <button className="button secondary" disabled={game.busy} onClick={() => openSolo()}><Play size={17} /> Jouer en solo</button>
+            <button className="button primary" disabled={game.busy} onClick={() => openPrepare('quiz')}><Play size={18} /> Préparer une partie</button>
+            <button className="button secondary" disabled={game.busy} onClick={openCreate}><Plus size={18} /> Inviter des gens</button>
             <button className="button secondary" disabled={game.busy} onClick={openRooms}><Users size={17} /> Salons ouverts</button>
           </> : !group.groupHome ? <button className="button primary" onClick={resumeGame}><Play size={17} /> Reprendre la partie</button>
-            : canChoose && <button className="button primary" disabled={game.reconnecting} onClick={() => openSolo()}><Play size={17} /> Préparer le quiz</button>}
+            : canChoose && <button className="button primary" disabled={game.reconnecting} onClick={() => openPrepare('quiz')}><Play size={17} /> Préparer la partie</button>}
         </div>
-        {canChoose && <><button className="illustrated-card" type="button" onClick={() => openSolo(illustratedCategory.id)} disabled={game.busy || game.reconnecting}>
-          <img src={localMediaPaths(cover)[0]} alt="" />
-          <span className="illustrated-copy"><span className="illustrated-label"><Image size={15} /> Images et vidéos</span><strong>Quiz illustré</strong></span>
-          <span className="illustrated-arrow"><ArrowRight size={20} /></span>
-        </button>
-        <button className="personality-entry" type="button" onClick={openPersonality} disabled={game.busy || game.reconnecting}>
-          <HeartHandshake size={23} /><span><strong>Tests de personnalité</strong><small>8 questions, un verdict absurde. En solo ou entre potes.</small></span><ArrowRight size={18} />
-        </button>
-        {!group && <button className="personality-entry blindtest-entry" type="button" onClick={openBlindTest} disabled={game.busy || game.reconnecting}>
-          <Disc3 size={23} /><span><strong>Blind Test Musical</strong><small>Devine l’artiste et le titre. Choisis ton genre ou ton époque.</small></span><ArrowRight size={18} />
-        </button>}
-        <button className="personality-entry rentguess-entry" type="button" onClick={openRentGuess} disabled={game.busy || game.reconnecting}>
-          <Banknote size={23} /><span><strong>Devine le Loyer</strong><small>Photos, carte et barres de vie : estime le loyer en classique ou en battle.</small></span><ArrowRight size={18} />
-        </button></>}
+        <p className="home-note">Quiz, Blind Test, Devine le Loyer ou tests de personnalité : choisis le jeu au moment de préparer la partie.</p>
+        <button className="sticker-toggle" type="button" onClick={() => setStickersPaused(!stickersPaused)}>{stickersPaused ? 'Afficher les stickers' : 'Masquer les stickers'}</button>
       </div>
       <div className="hero-side">
         {group ? <section className="join-panel" aria-label="Ton groupe">
@@ -526,7 +515,7 @@ function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, 
           {group.selfId !== group.hostId && group.groupHome && <p className="wait-note"><span /> L’hôte choisit le prochain jeu.</p>}
           <ErrorText>{game.error}</ErrorText>
         </section> : <form className="join-panel" onSubmit={(event) => { event.preventDefault(); game.enter('join', profile, { code }) }}>
-          <div className="join-heading"><h2 className="display">Rejoindre un salon</h2><Users size={22} /></div>
+          <div className="join-heading"><h2 className="display">Rejoindre par code</h2><Users size={22} /></div>
           <label className="field-label" htmlFor="room-code">Code du salon</label>
           <div className="code-input-wrap"><input id="room-code" className="code-input" placeholder="ABC" autoComplete="off" spellCheck="false" maxLength={legacyCode ? 6 : roomCodeLength} minLength={roomCodeLength} pattern={legacyCode ? '[A-Za-z0-9]{6}|[A-Za-z]{3}' : '[A-Za-z]{3}'} required value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(legacyCode ? /[^A-Z0-9]/g : /[^A-Z]/g, '').slice(0, legacyCode ? 6 : roomCodeLength))} /><span>#</span></div>
           <label className="field-label" htmlFor="join-name">Ton pseudo</label>
@@ -538,21 +527,6 @@ function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openCreate, 
         {group?.phase === 'lobby' && <LobbyChat key={group.code} selfId={group.selfId} players={group.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
       </div>
     </section>
-    {canChoose && <section className="themes" aria-labelledby="themes-title">
-      <div className="themes-heading"><h2 className="display" id="themes-title">Jouer par thème</h2><button className="sticker-toggle" type="button" onClick={() => setStickersPaused(!stickersPaused)}>{stickersPaused ? 'Afficher les stickers' : 'Masquer les stickers'}</button></div>
-      <div className="theme-grid">
-        {homeThemes.map((category) => {
-          const cover = themeCovers[category.id]
-          return <button type="button" className="theme-card" key={category.id} onClick={() => openSolo(category.id)} disabled={game.busy || game.reconnecting}>
-            {cover && <img className="theme-cover" src={localMediaPaths(cover)[0]} alt="" loading="lazy" onError={(event) => { event.currentTarget.remove() }} />}
-            <span className="theme-card-overlay" aria-hidden="true" />
-            <span className="theme-icon"><CategoryIcon category={category} size={18} /></span>
-            <span className="theme-name">{category.name}</span>
-            <ArrowRight className="theme-arrow" size={16} />
-          </button>
-        })}
-      </div>
-    </section>}
   </main>
 }
 
@@ -594,7 +568,7 @@ function BlindTestSetup({ selected, setSelected, total, setTotal, duration, setD
   </>
 }
 
-function Settings({ state, action, host }) {
+function Settings({ state, action, host, onChangeGame }) {
   const { settings } = state
   const themeCounts = state.questionCounts ?? questionCounts
   const blindCountsLocal = state.blindCounts ?? blindCounts
@@ -612,6 +586,9 @@ function Settings({ state, action, host }) {
   const recentCount = questionPool(['adult'], [], [], false, 'all', false, true).length
   return <section className="settings-dashboard">
     <div className="section-head"><h2 className="display">Paramètres</h2></div>
+    {!state.local && host && <div className="panel settings-card settings-card-game-mode">
+      <div className="settings-card-head"><div><h2>Jeu de la partie</h2><p className="field-note">Quiz, Blind Test, Devine le Loyer ou tests de personnalité.</p></div><button className="button secondary small" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button></div>
+    </div>}
     <div className="settings-grid">
       <details className="panel settings-card settings-card-themes">
         <summary className="settings-card-head"><h2>Thèmes</h2><ChevronDown className="settings-card-chevron" size={19} aria-hidden="true" /></summary>
@@ -802,7 +779,7 @@ function RoomPlayers({ state, action, reconnecting, loadAvatarPreview }) {
   </>
 }
 
-function Lobby({ state, game }) {
+function Lobby({ state, game, onChangeGame }) {
   const { action, error } = game
   const host = state.selfId === state.hostId
   return <main className="page-width-wide game-page">
@@ -823,7 +800,7 @@ function Lobby({ state, game }) {
       </section>
       {!state.local && <LobbyChat key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
       </div>
-      {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : <Settings state={state} action={action} host={host} />}
+      {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
     </div>
   </main>
 }
@@ -1242,6 +1219,8 @@ function App() {
   const [rentDuration, setRentDuration] = useState(rentDefaults.duration)
   const [rentMarket, setRentMarket] = useState(() => rentAvailableMarkets[0]?.id ?? 'fr')
   const [rentBattle, setRentBattle] = useState(false)
+  const [prepareMode, setPrepareMode] = useState('quiz')
+  const [whatsNew, setWhatsNew] = useState(() => stored(whatsNewKey, '', 'localStorage') !== whatsNewVersion)
   const rentAvailable = rentPoolSize(rentMarket)
   const [adultVerified, setAdultVerified] = useState(() => stored('qc-adult-ok', false))
   const activeQuestion = state?.phase === 'question' ? state.question : null
@@ -1255,36 +1234,44 @@ function App() {
   )
   const selectedTheme = themeOptions.find(({ id }) => id === soloTheme)
   const isIllustrated = selectedTheme === illustratedCategory
-  const isPersonalitySetup = modal === 'personality'
+  const isSetup = modal === 'prepare'
+  const isPersonalitySetup = isSetup && prepareMode === 'personality'
   const isArcadeSetup = modal === 'arcade'
-  const isBlindTestSetup = modal === 'blindtest'
-  const isRentSetup = modal === 'rents'
+  const isBlindTestSetup = isSetup && prepareMode === 'blind'
+  const isRentSetup = isSetup && prepareMode === 'rent'
+  const isQuizSetup = isSetup && prepareMode === 'quiz'
+  const inOnlineLobby = Boolean(state && !state.local && state.phase === 'lobby')
   const self = state?.players.find(({ id }) => id === state.selfId)
   const online = Boolean(state && !state.local)
   const onlineHost = online && state.hostId === state.selfId
   const showingHome = !state || state.groupHome || groupPreview
+  const activeMode = state?.rents ? 'rent' : state?.personality ? 'personality' : state?.settings?.blindGenres?.length ? 'blind' : 'quiz'
   const canChooseArcade = !state || (state.groupHome && onlineHost)
   const adultSelected = Boolean(state && !state.groupHome && (state.settings?.themes?.includes(adultCategory.id) || state.question?.category === adultCategory.id))
   const needsAdultGate = adultSelected && !adultVerified
   useEffect(() => { window.scrollTo(0, 0) }, [state?.phase, state?.index, state?.groupHome])
   const submittedSolo = useRef(false)
   useEffect(() => {
-    if (state?.phase !== 'final') { submittedSolo.current = false; return }
+    const finalPhases = ['final', 'rents-final', 'personality-final', 'arcade-final']
+    if (!finalPhases.includes(state?.phase)) { submittedSolo.current = false; return }
     if (submittedSolo.current || !state.local || !account.session) return
+    const mode = state.rents ? 'rent' : state.personality ? 'personality' : state.arcade ? 'arcade' : state.settings.blindGenres?.length ? 'blind' : 'quiz'
     const self = state.ranking.find((player) => player.id === state.selfId)
-    if (!self) return
     submittedSolo.current = true
-    account.submitStats({
-      blind: state.settings.blindGenres?.length ? 1 : 0,
-      correct: self.correctCount ?? 0,
-      wrong: self.wrongCount ?? 0,
-      timeouts: self.timedOut ?? 0,
-      responseMs: self.responseTimeTotal ?? 0,
-      timedCorrect: self.timedCorrect ?? 0,
-      bestStreak: self.bestStreak ?? 0,
-      bestScore: self.score ?? 0,
-      totalPoints: self.score ?? 0,
-    })
+    const stats = { mode }
+    if ((mode === 'quiz' || mode === 'blind') && self) {
+      Object.assign(stats, {
+        correct: self.correctCount ?? 0,
+        wrong: self.wrongCount ?? 0,
+        timeouts: self.timedOut ?? 0,
+        responseMs: self.responseTimeTotal ?? 0,
+        timedCorrect: self.timedCorrect ?? 0,
+        bestStreak: self.bestStreak ?? 0,
+        bestScore: self.score ?? 0,
+        totalPoints: self.score ?? 0,
+      })
+    }
+    account.submitStats(stats)
   }, [state?.phase, state?.local, account.session])
   useEffect(() => {
     if (account.session && !profile.name.trim()) {
@@ -1309,16 +1296,7 @@ function App() {
   useEffect(() => {
     if (!online || state.groupHome || state.phase === 'lobby') setGroupPreview(false)
   }, [online, state?.groupHome, state?.phase])
-  const openSolo = (theme = null) => {
-    if (state?.groupHome) {
-      game.action({ type: 'prepare', theme })
-      return
-    }
-    setSoloTheme(theme)
-    game.clearError()
-    setModal('solo')
-  }
-  const openBlindTest = () => {
+  const resetBlindDefaults = () => {
     setBlindSelection(blindGenreIds.slice())
     setBlindTotal(10)
     setBlindDuration(30)
@@ -1326,21 +1304,39 @@ function App() {
     setBlindClipSeconds(2)
     setBlindMidStart(false)
     setBlindDecade('all')
-    game.clearError()
-    setModal('blindtest')
   }
-  const openRentGuess = () => {
+  const resetRentDefaults = () => {
     setRentTotal(rentDefaults.total)
     setRentDuration(rentDefaults.duration)
     setRentMarket(rentAvailableMarkets[0]?.id ?? 'fr')
     setRentBattle(false)
+  }
+  const openPrepare = (mode = 'quiz') => {
+    if (mode === 'blind') {
+      if (state?.settings?.blindGenres?.length) {
+        setBlindSelection(state.settings.blindGenres)
+        setBlindTotal(state.settings.total)
+        setBlindDuration(state.settings.duration)
+        setBlindClip(state.settings.blindClip ?? false)
+        setBlindClipSeconds(state.settings.blindClipSeconds ?? 2)
+        setBlindMidStart(state.settings.blindMidStart ?? false)
+        setBlindDecade(state.settings.blindDecade ?? 'all')
+      } else resetBlindDefaults()
+    }
+    if (mode === 'rent') resetRentDefaults()
+    if (mode === 'quiz') setSoloTheme(state?.settings?.themes?.length === 1 ? state.settings.themes[0] : null)
+    setPrepareMode(mode)
     game.clearError()
-    setModal('rents')
+    setModal('prepare')
   }
   const close = () => {
     if (modal === 'speech') speech.stop('preview')
     game.clearError()
     setModal('')
+  }
+  const closeWhatsNew = () => {
+    store(whatsNewKey, whatsNewVersion, 'localStorage')
+    setWhatsNew(false)
   }
   const openCreate = () => {
     game.clearError()
@@ -1385,19 +1381,30 @@ function App() {
   }
   async function enterFromModal(event) {
     event.preventDefault()
-    if (state?.groupHome) {
-      const prepared = isArcadeSetup ? { arcade: true } : isRentSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket, rentBattle } : { personalityTest }
+    if (modal === 'create') {
+      if (await game.enter('create', profile, { groupHome: true })) setModal('')
+      return
+    }
+    if (isArcadeSetup) {
+      if (inOnlineLobby) {
+        if (await game.action({ type: 'prepare', arcade: true })) setModal('')
+      } else if (await game.enter('create', profile, { arcade: true })) setModal('')
+      return
+    }
+    const gameOptions = isPersonalitySetup ? { personalityTest }
+      : isBlindTestSetup ? { blindGenres: blindSelection, total: blindTotal, duration: blindDuration, blindClip, blindClipSeconds, blindMidStart, blindDecade }
+      : isRentSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket, rentBattle }
+      : { theme: soloTheme, speedBonus: isIllustrated ? illustratedSpeedBonus : defaultSettings.speedBonus }
+    if (inOnlineLobby) {
+      const prepared = isPersonalitySetup ? { personalityTest }
+        : isBlindTestSetup ? { blindGenres: blindSelection, total: blindTotal, duration: blindDuration, blindClip, blindClipSeconds, blindMidStart, blindDecade }
+        : isRentSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket, rentBattle }
+        : { theme: soloTheme }
       if (await game.action({ type: 'prepare', ...prepared })) setModal('')
       return
     }
-    const mode = isPersonalitySetup ? personalityMode : (modal === 'solo' || isBlindTestSetup || isRentSetup) ? 'local' : 'create'
-    const options = isArcadeSetup ? { arcade: true }
-      : isRentSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket, rentBattle }
-      : isPersonalitySetup ? { personalityTest }
-      : isBlindTestSetup ? { blindGenres: blindSelection, total: blindTotal, duration: blindDuration, blindClip, blindClipSeconds, blindMidStart, blindDecade }
-      : modal === 'create' ? { groupHome: true }
-      : { theme: soloTheme, speedBonus: isIllustrated ? illustratedSpeedBonus : defaultSettings.speedBonus }
-    if (await game.enter(mode, profile, options)) setModal('')
+    const mode = isPersonalitySetup ? personalityMode : 'local'
+    if (await game.enter(mode, profile, gameOptions)) setModal('')
   }
   return <>
     <header className="site-header"><div className="page-width header-inner">
@@ -1415,8 +1422,8 @@ function App() {
     </div></header>
     {game.reconnecting && <div className="connection-banner" role="status">Connexion interrompue. Reconnexion au salon…</div>}
     {game.notice && <div className="connection-banner" role="status">{game.notice}</div>}
-    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openSolo, openCreate, openBlindTest, openRentGuess }} openRooms={() => setModal('rooms')} openPersonality={() => { game.clearError(); setModal('personality') }} /> : <>
-    {state?.phase === 'lobby' && <Lobby state={state} game={game} />}
+    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate }} openRooms={() => setModal('rooms')} /> : <>
+    {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode)} />}
     {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} />}
     {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'final' && <Final state={state} action={game.action} leave={goHome} error={game.error} />}
@@ -1430,20 +1437,40 @@ function App() {
     </>}
     {online && state.phase !== 'lobby' && <RoomChatDock key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
     <footer className="site-footer page-width"><Logo />
+      <button type="button" className="whatsnew-trigger" onClick={() => setWhatsNew(true)}><Sparkles size={14} /> Nouveautés</button>
       {canChooseArcade && <button className="arcade-trigger" type="button" aria-label="Ouvrir l’arcade secrète" title="Arcade secrète" disabled={game.busy || game.reconnecting} onClick={() => { game.clearError(); setModal('arcade') }}><Gamepad2 size={18} /></button>}
       <p>Créé par <a href="https://www.malbroye.fr" target="_blank" rel="noopener noreferrer">Malbroye Studio</a></p>
     </footer>
-    {['create', 'solo', 'personality', 'arcade', 'blindtest', 'rents'].includes(modal) && <Modal close={close} className={isPersonalitySetup ? 'personality-modal' : ''} title={isArcadeSetup ? 'Snake des potes' : isPersonalitySetup ? 'Tests de personnalité' : isBlindTestSetup ? 'Blind Test Musical' : isRentSetup ? 'Devine le Loyer' : modal === 'solo' ? 'Ton profil solo' : 'Créer un groupe'}><form className="modal-form" onSubmit={enterFromModal}>
-      {isPersonalitySetup && <PersonalitySetup testId={personalityTest} setTestId={setPersonalityTest} mode={personalityMode} setMode={setPersonalityMode} grouped={state?.groupHome} />}
-      {isArcadeSetup && <><p>{state?.groupHome ? 'Prépare Snake pour ton groupe de 2 ou 3 joueurs.' : 'Une arène en ligne pour 2 ou 3 potes. Partage le code du salon pour les inviter.'}</p>{!state?.groupHome && <p className="field-note">Les pseudos Axel, Mathis et Flo chargent vos têtes de l’accueil. Tu peux aussi ajouter ta photo dans le profil.</p>}</>}
+    {['create', 'prepare', 'arcade', 'speech', 'settings', 'rules', 'leave', 'account', 'roles', 'rooms'].includes(modal) && <Modal close={close} className={isPersonalitySetup ? 'personality-modal' : isSetup ? 'prepare-modal' : ''} title={isArcadeSetup ? 'Snake des potes' : isSetup ? 'Préparer une partie' : 'Inviter des gens'}><form className="modal-form" onSubmit={enterFromModal}>
+      {isSetup && <fieldset className="prepare-mode-field">
+        <legend className="field-label">Jeu</legend>
+        <div className="prepare-mode-grid">
+          {[
+            { id: 'quiz', name: 'Quiz', hint: 'Culture, images, thèmes', Icon: CircleHelp },
+            { id: 'blind', name: 'Blind test', hint: 'Artiste et titre', Icon: Disc3 },
+            { id: 'rent', name: 'Devine le Loyer', hint: 'Photos, carte, battle', Icon: Banknote },
+            { id: 'personality', name: 'Tests', hint: 'Questionnaires entre potes', Icon: HeartHandshake },
+          ].map(({ id, name, hint, Icon }) => <button type="button" className="prepare-mode" key={id} aria-pressed={prepareMode === id} onClick={() => setPrepareMode(id)}><Icon size={18} /><span><strong>{name}</strong><small>{hint}</small></span></button>)}
+        </div>
+      </fieldset>}
+      {isQuizSetup && <>
+        <label className="field-label">Thème du quiz
+          <select value={soloTheme ?? ''} onChange={(event) => setSoloTheme(event.target.value || null)}>
+            <option value="">Tous les thèmes</option>
+            {themeOptions.map((theme) => <option key={theme.id} value={theme.id}>{theme.name}</option>)}
+          </select>
+        </label>
+        <p className="field-note">Les questions, la durée et les jokers se règlent dans le salon après la préparation.</p>
+        {isIllustrated && <SpeedBonusSetting enabled={illustratedSpeedBonus} onChange={setIllustratedSpeedBonus} />}
+      </>}
+      {isPersonalitySetup && <PersonalitySetup testId={personalityTest} setTestId={setPersonalityTest} mode={personalityMode} setMode={setPersonalityMode} grouped={inOnlineLobby} />}
+      {isArcadeSetup && <><p>{inOnlineLobby ? 'Prépare Snake pour ton groupe de 2 ou 3 joueurs.' : 'Une arène en ligne pour 2 ou 3 potes. Partage le code du salon pour les inviter.'}</p>{!inOnlineLobby && <p className="field-note">Les pseudos Axel, Mathis et Flo chargent vos têtes de l’accueil. Tu peux aussi ajouter ta photo dans le profil.</p>}</>}
       {isBlindTestSetup && <BlindTestSetup selected={blindSelection} setSelected={setBlindSelection} total={blindTotal} setTotal={setBlindTotal} duration={blindDuration} setDuration={setBlindDuration} clip={blindClip} setClip={setBlindClip} clipSeconds={blindClipSeconds} setClipSeconds={setBlindClipSeconds} midStart={blindMidStart} setMidStart={setBlindMidStart} decade={blindDecade} setDecade={setBlindDecade} />}
-      {isRentSetup && <RentGuessSetup total={rentTotal} setTotal={setRentTotal} duration={rentDuration} setDuration={setRentDuration} available={rentAvailable} markets={rentAvailableMarkets} market={rentMarket} setMarket={setRentMarket} battle={rentBattle} setBattle={setRentBattle} grouped={state?.groupHome} />}
+      {isRentSetup && <RentGuessSetup total={rentTotal} setTotal={setRentTotal} duration={rentDuration} setDuration={setRentDuration} available={rentAvailable} markets={rentAvailableMarkets} market={rentMarket} setMarket={setRentMarket} battle={rentBattle} setBattle={setRentBattle} grouped={inOnlineLobby} />}
       {modal === 'create' && <p>Invite tes potes avec le code à trois lettres. Vous pourrez enchaîner les parties dans le même groupe.</p>}
-      {modal === 'solo' && selectedTheme && <p>{isIllustrated ? 'Quiz illustré · Images et vidéos' : selectedTheme.name}</p>}
-      {!state?.groupHome && <><label className="field-label">Ton pseudo<input autoFocus={!isPersonalitySetup && !isBlindTestSetup && !isRentSetup} autoComplete="nickname" placeholder="Ex. Pixel42" required maxLength={20} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label>
+      {!inOnlineLobby && <><label className="field-label">Ton pseudo<input autoFocus={modal === 'create'} autoComplete="nickname" placeholder="Ex. Pixel42" required maxLength={20} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label>
       <ProfileAppearance {...{ profile, setProfile, photoBusy, setPhotoBusy }} /></>}
-      {modal === 'solo' && isIllustrated && <SpeedBonusSetting enabled={illustratedSpeedBonus} onChange={setIllustratedSpeedBonus} />}
-      <ErrorText>{game.error}</ErrorText><button className="button primary w-full justify-center" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length) || (isRentSetup && rentAvailable === 0)}>{isBlindTestSetup ? <Disc3 size={19} /> : isRentSetup ? <Banknote size={19} /> : modal === 'solo' ? <Gamepad2 size={19} /> : <Globe2 size={19} />} {game.busy ? 'Connexion…' : state?.groupHome ? 'Jouer avec le groupe' : isPersonalitySetup && personalityMode === 'local' ? 'Lancer le test' : isBlindTestSetup ? 'Lancer le Blind Test' : isRentSetup ? 'Lancer Devine le Loyer' : modal === 'solo' ? (isIllustrated ? 'Lancer le quiz' : 'Continuer') : modal === 'create' ? 'Créer le groupe' : 'Créer le salon'} <ArrowRight size={18} /></button>
+      <ErrorText>{game.error}</ErrorText><button className="button primary w-full justify-center" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length) || (isRentSetup && rentAvailable === 0)}>{isArcadeSetup ? <Gamepad2 size={19} /> : isPersonalitySetup ? <HeartHandshake size={19} /> : isBlindTestSetup ? <Disc3 size={19} /> : isRentSetup ? <Banknote size={19} /> : <Play size={19} />} {game.busy ? 'Connexion…' : inOnlineLobby ? 'Préparer ce jeu' : isPersonalitySetup ? (personalityMode === 'create' ? 'Créer le salon' : 'Lancer le test') : isBlindTestSetup ? 'Lancer le Blind Test' : isRentSetup ? 'Lancer Devine le Loyer' : isArcadeSetup ? 'Lancer l’arène' : modal === 'create' ? 'Créer le groupe' : 'Lancer le quiz'} <ArrowRight size={18} /></button>
     </form></Modal>}
     {modal === 'speech' && <Modal close={close} title="Lecture vocale"><SpeechSettings speech={speech} /></Modal>}
     {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}
@@ -1456,6 +1483,19 @@ function App() {
     {modal === 'account' && <Modal close={close} title="Compte & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
     {modal === 'roles' && <Modal close={close} title="Design des rôles" className="roles-modal"><RolesDesigner account={account} /></Modal>}
     {modal === 'rooms' && <Modal close={close} title="Salons ouverts"><OpenRooms game={game} profile={profile} onClose={() => setModal('')} /></Modal>}
+    {whatsNew && <Modal close={closeWhatsNew} title="Nouveautés" className="whats-new-modal">
+      <div className="whats-new">
+        <div className="whats-new-hero"><span className="whats-new-icon"><Sparkles size={24} /></span><div><strong>La Bande de Quiz évolue</strong><p>Les nouveaux modes, un classement plus détaillé et une correction plus lisible.</p></div></div>
+        <ul>
+          <li><Banknote size={20} aria-hidden="true" /><div><strong>Devine le Loyer</strong><span>300 annonces avec photos, ville, région et carte. Mode classique ou Battle avec barres de vie.</span></div></li>
+          <li><Trophy size={20} aria-hidden="true" /><div><strong>Stats par mode</strong><span>Le classement et ta fiche comptent les parties de quiz, blind test, loyers, tests de personnalité et arcade.</span></div></li>
+          <li><MapPin size={20} aria-hidden="true" /><div><strong>Carte plus claire</strong><span>Vue France/région, survol pour la vue rue, et la ville, le département et la région affichés sous les photos.</span></div></li>
+          <li><Swords size={20} aria-hidden="true" /><div><strong>Résultat recentré</strong><span>Le loyer réel en grand, ta réponse juste à côté et un tableau avec toutes les réponses des joueurs.</span></div></li>
+          <li><Play size={20} aria-hidden="true" /><div><strong>Menu simplifié</strong><span>Préparer une partie, inviter des gens, rejoindre un salon ouvert ou entrer un code. Les modes se choisissent au moment de préparer.</span></div></li>
+        </ul>
+        <button className="button primary w-full justify-center" onClick={closeWhatsNew}>Découvrir <ArrowRight size={18} /></button>
+      </div>
+    </Modal>}
     {needsAdultGate && <AgeGate onContinue={acceptAdult} onLeave={refuseAdult} leaving={game.leaving} />}
   </>
 }

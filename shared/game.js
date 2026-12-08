@@ -747,8 +747,8 @@ export function act(room, id, action, now = Date.now()) {
     room.rents = undefined
     return
   }
-  if (type === 'prepare' && room.groupHome) {
-    const { personalityTest, arcade, rentGuess, theme, history, rentTotal, rentDuration, rentMarket, rentBattle } = action
+  if (type === 'prepare' && (room.groupHome || (room.phase === 'lobby' && id === room.hostId))) {
+    const { personalityTest, arcade, rentGuess, theme, history, rentTotal, rentDuration, rentMarket, rentBattle, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
     if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
     if ([arcade === true, personalityTest !== undefined, rentGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
     if (arcade === true && room.players.size > arcadeLimit) throw new Error('L’arcade accueille trois joueurs maximum.')
@@ -756,8 +756,16 @@ export function act(room, id, action, now = Date.now()) {
     room.personality = personalityTest ? { testId: personalityTest, answers: {}, run: 0 } : undefined
     room.arcade = arcade === true ? {} : undefined
     room.rents = rentGuess === true ? createRentsState({ total: rentTotal, duration: rentDuration, market: rentMarket, battle: rentBattle }) : undefined
-    if (!room.personality && !room.arcade && !room.rents) room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
-    if (theme) room.settings = settingsFrom({ ...room.settings, themes: [theme] })
+    if (!room.personality && !room.arcade && !room.rents) {
+      room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
+      if (theme !== undefined) room.settings = settingsFrom({ ...room.settings, themes: theme ? [theme] : [], blindGenres: [] })
+      if (Array.isArray(blindGenres) && blindGenres.length) {
+        room.settings = settingsFrom({
+          ...room.settings, themes: [], blindGenres, total, duration,
+          blindClip, blindClipSeconds, blindMidStart, blindDecade,
+        })
+      }
+    }
     room.groupHome = false
     room.touched = now
     return
