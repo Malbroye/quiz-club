@@ -9,6 +9,7 @@ create table if not exists public.players (
   picture text,                        -- photo Google (URL)
   photo text,                          -- photo de profil importée (base64)
   role text,                           -- identifiant du rôle (admin, beta, pote, ...)
+  banner_data text,                    -- style de bannière perso (JSON : couleur, police, effets)
   created_at bigint not null
 );
 

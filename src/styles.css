@@ -685,15 +685,28 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .global-ranking strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 .global-ranking strong small { color: var(--muted); font-weight: 500; }
 .rank-detail { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.stats-hover { position: fixed; z-index: 120; width: 320px; max-height: calc(100vh - 24px); overflow: auto; padding: 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 60px #000a; pointer-events: none; }
+.global-ranking > li.clickable { cursor: pointer; }
+.global-ranking > li.clickable:hover { border-color: var(--line-strong); }
+.global-ranking > li.clickable:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.stats-modal { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; padding: 16px; background: #080808cc; }
+.stats-modal-card { width: min(460px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 18px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 70px #0009; }
+.stats-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .stats-hover-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .stats-hover-head > div { display: grid; gap: 2px; min-width: 0; }
 .stats-hover-head strong { font-size: 15px; overflow-wrap: anywhere; }
 .stats-hover-head small { color: var(--muted); font-size: 12px; }
-.stats-hover .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+.stats-modal-card .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+.banner-editor { margin-top: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-dark); }
+.banner-editor > summary { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 7px 10px; cursor: pointer; list-style: none; }
+.banner-editor > summary::-webkit-details-marker { display: none; }
+.banner-editor > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: inherit; }
+.banner-editor[open] .profile-chevron { transform: rotate(180deg); }
+.banner-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.role-editor-solid { margin-top: 2px; }
 @media (max-width: 480px) {
   .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rank-detail { display: none; }
+  .banner-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .leaderboard-page { width: min(1160px, calc(100% - 72px)); }
 .leaderboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }

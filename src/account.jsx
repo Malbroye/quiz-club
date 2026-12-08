@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, LogOut, Plus, ShieldCheck, Trophy, Type, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, LogOut, Plus, ShieldCheck, Trophy, Type, UserRound, X } from 'lucide-react'
 import { PlayerName } from './profile.jsx'
+import { isCustomNameColor, nameColors } from '../shared/game.js'
 
 const sessionKey = 'qc-account'
 const number = new Intl.NumberFormat('fr-FR')
@@ -147,10 +148,26 @@ export function RankedAvatar({ player, size = 'tiny' }) {
   </span>
 }
 
+function pillTextColor(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return undefined
+  const [red, green, blue] = hex.slice(1).match(/../g).map((part) => {
+    const channel = parseInt(part, 16) / 255
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
+  })
+  return .2126 * red + .7152 * green + .0722 * blue > .5 ? '#0b0b0b' : '#ffffff'
+}
+
 export function RoleTitle({ player }) {
   if (!player.title) return null
   const color = player.color || undefined
-  return <span className="role-title" style={color ? { color, borderColor: color } : undefined}>{player.title}</span>
+  const style = {}
+  if (color) {
+    if (player.pillSolid) { style.background = color; style.color = pillTextColor(color); style.borderColor = color }
+    else { style.color = color; style.borderColor = color }
+  }
+  if (player.pillFont === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
+  else if (player.pillFont === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
+  return <span className={'role-title' + (player.pillSolid ? ' solid' : '')} style={Object.keys(style).length ? style : undefined}>{player.title}</span>
 }
 
 export function AccountButton({ session, onOpen }) {
@@ -179,26 +196,42 @@ function PlayerStatsGrid({ stats }) {
   </div>
 }
 
+function PlayerStatsModal({ player, onClose }) {
+  useEffect(() => {
+    function onKey(event) { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return <div className="stats-modal" role="dialog" aria-modal="true" aria-label={`Statistiques de ${player.name}`} onClick={onClose}>
+    <div className="stats-modal-card" onClick={(event) => event.stopPropagation()}>
+      <div className="stats-modal-head">
+        <div className="stats-hover-head">
+          <RankedAvatar player={player} size="normal" />
+          <div>
+            <strong><PlayerName player={player} /><RoleTitle player={player} /></strong>
+            <small>#{player.rank} · {number.format(player.total_points)} pts · {accuracyPercent(player) != null ? accuracyPercent(player) + ' % de réussite' : '—'}</small>
+          </div>
+        </div>
+        <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer"><X size={20} /></button>
+      </div>
+      <PlayerStatsGrid stats={player} />
+    </div>
+  </div>
+}
+
 function GlobalRankingList({ leaderboard, selfId }) {
-  const [hover, setHover] = useState(null)
+  const [selected, setSelected] = useState(null)
   if (!leaderboard.length) return <p className="field-note">Aucun score enregistré pour l’instant.</p>
-  function place(event, row) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const width = 320
-    const openLeft = rect.left > width + 20
-    const preferred = openLeft ? rect.left - width - 12 : rect.right + 12
-    setHover({
-      row,
-      left: Math.min(Math.max(8, preferred), Math.max(8, window.innerWidth - width - 12)),
-      top: Math.min(Math.max(8, rect.top), Math.max(8, window.innerHeight - 340)),
-    })
-  }
   return <>
-    <ol className="global-ranking" onMouseLeave={() => setHover(null)} onScroll={() => setHover(null)}>
+    <ol className="global-ranking">
       {leaderboard.map((row) => <li
         key={row.id}
-        className={selfId && row.id === selfId ? 'self' : ''}
-        onMouseEnter={(event) => place(event, row)}
+        className={'clickable' + (selfId && row.id === selfId ? ' self' : '')}
+        role="button"
+        tabIndex={0}
+        onClick={() => setSelected(row)}
+        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
+        aria-label={`Voir les statistiques de ${row.name}`}
       >
         <span className="rank-number">{row.rank}</span>
         <RankedAvatar player={row} />
@@ -207,17 +240,102 @@ function GlobalRankingList({ leaderboard, selfId }) {
         <span className="rank-score">{number.format(row.total_points)} <small>pts</small></span>
       </li>)}
     </ol>
-    {hover && <div className="stats-hover" style={{ top: hover.top, left: hover.left }} role="tooltip">
-      <div className="stats-hover-head">
-        <RankedAvatar player={hover.row} size="normal" />
-        <div>
-          <strong><PlayerName player={hover.row} /><RoleTitle player={hover.row} /></strong>
-          <small>#{hover.row.rank} · {number.format(hover.row.total_points)} pts · {accuracyPercent(hover.row) != null ? accuracyPercent(hover.row) + ' % de réussite' : '—'}</small>
-        </div>
-      </div>
-      <PlayerStatsGrid stats={hover.row} />
-    </div>}
+    {selected && <PlayerStatsModal player={selected} onClose={() => setSelected(null)} />}
   </>
+}
+
+function BannerEditor({ account, player, onSaved }) {
+  const empty = { nameColor: undefined, nameBackground: undefined, nameFont: 'default', nameBold: false, nameItalic: false, nameDecoration: 'none', nameAnimation: 'none' }
+  const read = (source) => ({
+    nameColor: source?.nameColor,
+    nameBackground: source?.nameBackground,
+    nameFont: source?.nameFont ?? 'default',
+    nameBold: source?.nameBold === true,
+    nameItalic: source?.nameItalic === true,
+    nameDecoration: source?.nameDecoration ?? 'none',
+    nameAnimation: source?.nameAnimation ?? 'none',
+  })
+  const [draft, setDraft] = useState(() => read(player))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => { setDraft(read(player)); setSaved(false) }, [player?.id, player?.nameColor, player?.nameBackground, player?.nameFont, player?.nameBold, player?.nameItalic, player?.nameDecoration, player?.nameAnimation])
+
+  const set = (changes) => { setDraft((current) => ({ ...current, ...changes })); setSaved(false) }
+  const preview = { ...empty, ...(player ?? {}), ...draft, name: player?.name || 'Ton pseudo' }
+  const customColor = isCustomNameColor(draft.nameColor)
+  const pickerColor = customColor ? draft.nameColor : nameColors.find(({ id }) => id === draft.nameColor)?.hex ?? nameColors[0].hex
+
+  async function save() {
+    if (saving) return
+    setSaving(true); setError('')
+    try {
+      await account.updateProfile({ banner: draft })
+      setSaved(true)
+      onSaved?.()
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <details className="banner-editor">
+    <summary>
+      <span className="profile-summary"><span>Ma bannière</span><PlayerName player={preview} /></span>
+      <ChevronDown size={17} className="profile-chevron" />
+    </summary>
+    <div className="profile-options">
+      <fieldset>
+        <legend className="field-label">Couleur du texte</legend>
+        <div className="name-colors">
+          {nameColors.map(({ id, label, hex }) => <label className="name-color" key={id} title={label}>
+            <input className="sr-only" type="radio" name="banner-color" value={id} checked={(draft.nameColor ?? 'default') === id} onChange={() => set({ nameColor: id })} />
+            <span className="name-swatch" style={{ '--swatch': hex }} aria-hidden="true" />
+            <span className="sr-only">{label}</span>
+          </label>)}
+        </div>
+        <label className="custom-name-color" data-selected={customColor}>
+          <span>Couleur personnalisée</span>
+          <input type="color" value={pickerColor} onChange={(event) => set({ nameColor: event.target.value })} />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend className="field-label">Fond (bannière)</legend>
+        <label className="custom-name-color" data-selected={Boolean(draft.nameBackground)}>
+          <span>Couleur du fond</span>
+          <input type="color" value={draft.nameBackground ?? '#ffd200'} onChange={(event) => set({ nameBackground: event.target.value })} />
+        </label>
+        <button className="button secondary small name-background-toggle" type="button" onClick={() => set({ nameBackground: draft.nameBackground ? undefined : '#ffd200' })}>
+          {draft.nameBackground ? 'Retirer le fond' : 'Ajouter le fond'}
+        </button>
+      </fieldset>
+      <div className="banner-grid">
+        <label className="field-label">Police<select value={draft.nameFont} onChange={(event) => set({ nameFont: event.target.value })}>
+          <option value="default">Par défaut</option>
+          <option value="serif">Serif</option>
+          <option value="mono">Monospace</option>
+        </select></label>
+        <label className="field-label">Soulignement / cadre<select value={draft.nameDecoration} onChange={(event) => set({ nameDecoration: event.target.value })}>
+          <option value="none">Aucun</option>
+          <option value="underline">Souligné</option>
+          <option value="boxed">Encadré</option>
+        </select></label>
+        <label className="field-label">Animation<select value={draft.nameAnimation} onChange={(event) => set({ nameAnimation: event.target.value })}>
+          <option value="none">Aucune</option>
+          <option value="shimmer">Scintillement</option>
+          <option value="pulse">Pulsation</option>
+        </select></label>
+      </div>
+      <div className="name-style-toggles">
+        <label className="name-style-toggle"><span><strong>Gras</strong></span><input type="checkbox" checked={draft.nameBold} onChange={(event) => set({ nameBold: event.target.checked })} /></label>
+        <label className="name-style-toggle"><span><strong>Italique</strong></span><input type="checkbox" checked={draft.nameItalic} onChange={(event) => set({ nameItalic: event.target.checked })} /></label>
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <button className="button primary w-full justify-center" type="button" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : saved ? 'Enregistré ✓' : 'Enregistrer ma bannière'}</button>
+    </div>
+  </details>
 }
 
 export function AccountPanel({ account }) {
@@ -291,6 +409,10 @@ export function AccountPanel({ account }) {
         </form>
         <PlayerStatsGrid stats={stats} />
         {profile && <p className="account-rank">Classement : <strong>#{profile.rank}</strong> sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}.</p>}
+        <BannerEditor account={account} player={profile?.player ?? session.player} onSaved={() => {
+          loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+          loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+        }} />
       </section>
     )}
 
@@ -301,7 +423,6 @@ export function AccountPanel({ account }) {
       <GlobalRankingList leaderboard={leaderboard} selfId={session?.player?.id} />
     </section>
     {session?.player?.role === 'admin' && <AdminPanel account={account} />}
-    {session?.player?.role === 'admin' && <NameStylePanel account={account} />}
   </div>
 }
 
@@ -415,7 +536,7 @@ export function RolesDesigner({ account }) {
   }
 
   function createRole() {
-    setRolesState((list) => [...list, { id: 'role-' + Math.random().toString(36).slice(2, 8), label: 'Nouveau rôle', badge: '⭐', title: 'Nouveau rôle', color: '#ffffff' }])
+    setRolesState((list) => [...list, { id: 'role-' + Math.random().toString(36).slice(2, 8), label: 'Nouveau rôle', badge: '⭐', title: 'Nouveau rôle', color: '#ffffff', font: 'default', solid: false }])
   }
 
   function removeRole(id) {
@@ -435,7 +556,7 @@ export function RolesDesigner({ account }) {
   }
 
   return <div className="roles-designer">
-    <p className="field-note">Personnalise chaque rôle : emoji, titre et couleur. L’aperçu se met à jour en direct.</p>
+    <p className="field-note">Personnalise chaque rôle : emoji (optionnel), titre, couleur, police et style de pilule. L’aperçu se met à jour en direct.</p>
     <div className="roles-designer-grid">
       {roles.map((role) => <RoleEditor key={role.id} role={role} canRemove={role.id !== 'admin'} onChange={(changes) => edit(role.id, changes)} onRemove={() => removeRole(role.id)} />)}
     </div>
@@ -452,16 +573,23 @@ function RoleEditor({ role, canRemove, onChange, onRemove }) {
         <RankedAvatar player={{ ...role, avatar: '👤' }} size="normal" />
         <div className="role-editor-preview-name">
           <PlayerName player={{ name: role.label, role: role.id, title: role.title }} />
-          <RoleTitle player={role} />
+          <RoleTitle player={{ ...role, pillFont: role.font, pillSolid: role.solid }} />
         </div>
       </div>
       {canRemove && <button className="icon-button role-remove" type="button" aria-label={`Supprimer le rôle ${role.label}`} title="Supprimer" onClick={onRemove}><X size={16} /></button>}
     </div>
     <div className="role-editor-fields">
-      <label className="field-label">Emoji<input value={role.badge ?? ''} onChange={(event) => onChange({ badge: event.target.value })} maxLength={8} placeholder="👑" /></label>
+      <label className="field-label">Emoji<input value={role.badge ?? ''} onChange={(event) => onChange({ badge: event.target.value })} maxLength={8} placeholder="(aucun)" /></label>
       <label className="field-label">Titre<input value={role.title ?? ''} onChange={(event) => onChange({ title: event.target.value, label: event.target.value })} maxLength={32} placeholder="Admin" /></label>
       <label className="field-label">Couleur<input type="color" value={/^#[0-9a-fA-F]{6}$/.test(role.color) ? role.color : '#ffffff'} onChange={(event) => onChange({ color: event.target.value })} /></label>
+      <label className="field-label">Police pilule<select value={role.font ?? 'default'} onChange={(event) => onChange({ font: event.target.value })}>
+        <option value="default">Par défaut</option>
+        <option value="serif">Serif</option>
+        <option value="mono">Monospace</option>
+      </select></label>
     </div>
+    <label className="name-style-toggle role-editor-solid"><span><strong>Pilule pleine</strong><small>Fond rempli avec la couleur du rôle.</small></span><input type="checkbox" checked={role.solid === true} onChange={(event) => onChange({ solid: event.target.checked })} /></label>
+    <p className="field-note">Laisse l’emoji vide pour ne pas afficher d’icône.</p>
   </div>
 }
 
@@ -495,6 +623,10 @@ export function LeaderboardPage({ account, onClose }) {
             <p className="account-rank">#{profile.rank} sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}</p>
             <PlayerStatsGrid stats={profile.stats} />
           </> : <p className="field-note">Chargement…</p>}
+          <BannerEditor account={account} player={profile?.player ?? session.player} onSaved={() => {
+            loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+            loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+          }} />
         </> : <section className="account-login">
           {googleClientId ? <GoogleSignInButton clientId={googleClientId} onLogin={(idToken) => loginWithGoogle(idToken).catch((problem) => setError(problem.message))} /> : <p className="field-note">La connexion Google n’est pas configurée sur ce serveur.</p>}
           <p className="field-note">Connecte-toi pour enregistrer tes stats et apparaître dans le classement.</p>

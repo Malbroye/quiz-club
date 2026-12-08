@@ -17,6 +17,29 @@ export function isCustomNameColor(value) {
   return typeof value === 'string' && value.length === 7 && /^#[0-9a-f]{6}$/i.test(value)
 }
 
+export const nameFonts = ['default', 'serif', 'mono']
+export const nameDecorations = ['none', 'underline', 'boxed']
+export const nameAnimations = ['none', 'shimmer', 'pulse']
+
+// Normalise le style de bannière/pseudo d'un joueur (utilisé côté client ET côté serveur).
+export function sanitizeNameStyle(input = {}) {
+  const source = input && typeof input === 'object' ? input : {}
+  const color = isCustomNameColor(source.nameColor)
+    ? source.nameColor.toLowerCase()
+    : nameColors.some(({ id }) => id === source.nameColor) ? source.nameColor : undefined
+  const background = isCustomNameColor(source.nameBackground) ? source.nameBackground.toLowerCase() : undefined
+  const style = {
+    nameFont: nameFonts.includes(source.nameFont) ? source.nameFont : 'default',
+    nameBold: source.nameBold === true,
+    nameItalic: source.nameItalic === true,
+    nameDecoration: nameDecorations.includes(source.nameDecoration) ? source.nameDecoration : 'none',
+    nameAnimation: nameAnimations.includes(source.nameAnimation) ? source.nameAnimation : 'none',
+  }
+  if (color !== undefined) style.nameColor = color
+  if (background !== undefined) style.nameBackground = background
+  return style
+}
+
 export const maxAvatarPhotoLength = 4096
 export const maxAvatarPreviewLength = 48 * 1024
 
@@ -321,10 +344,7 @@ export function addPlayer(room, profile, id = Array.from(crypto.getRandomValues(
     id, name: validatePlayerName(room, profile?.name), connected: true, bot,
     avatar: avatars.includes(profile.avatar) ? profile.avatar : avatars[0],
     photo: isAvatarPhoto(profile.photo) ? profile.photo : undefined,
-    nameColor: isCustomNameColor(profile.nameColor)
-      ? profile.nameColor.toLowerCase()
-      : nameColors.find(({ id }) => id === profile.nameColor)?.id,
-    nameBackground: isCustomNameColor(profile.nameBackground) ? profile.nameBackground.toLowerCase() : undefined,
+    ...sanitizeNameStyle(profile),
   }
   if (player.photo && isAvatarPhoto(profile.photoPreview, maxAvatarPreviewLength)) player.photoPreview = profile.photoPreview
   resetPlayer(player, room.settings)
@@ -891,9 +911,11 @@ export function view(room, id, now = Date.now()) {
   const votes = revealed ? tally(room) : null
   const gate = readyGate(room)
   const readiness = gate && readyPlayers(room, gate)
-  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, connected, bot, role, badge, title, color }) => ({
-    id, name, avatar, photo, hasPhotoPreview: Boolean(photoPreview), nameColor, nameBackground, connected, bot,
+  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, nameFont, nameBold, nameItalic, nameDecoration, nameAnimation, connected, bot, role, badge, title, color, pillFont, pillSolid }) => ({
+    id, name, avatar, photo, hasPhotoPreview: Boolean(photoPreview), connected, bot,
+    nameColor, nameBackground, nameFont, nameBold, nameItalic, nameDecoration, nameAnimation,
     role: role ?? null, badge: badge ?? null, title: title ?? null, color: color ?? null,
+    pillFont: pillFont ?? null, pillSolid: pillSolid === true,
   })
   return {
     code: room.code, phase, local: room.local, hostId: room.hostId, selfId: id, groupHome: room.groupHome, open: room.open !== false,

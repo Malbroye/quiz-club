@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { sanitizeNameStyle } from '../shared/game.js'
 
 // Vérifie un jeton d'identité Google (JWT) via l'API tokeninfo, sans dépendance.
 export async function verifyGoogleIdToken(idToken, clientId) {
@@ -22,10 +23,19 @@ const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().sl
 const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
 const defaultNameStyle = { font: 'default', bold: false, italic: false, decoration: 'none', animation: 'none' }
 const defaultRoles = [
-  { id: 'admin', label: 'Admin', badge: '👑', title: 'Admin', color: '#ffd200' },
-  { id: 'beta', label: 'Bêta testeur', badge: '🧪', title: 'Bêta testeur', color: '#9d7bff' },
-  { id: 'pote', label: 'Pote', badge: '🤝', title: 'Pote', color: '#6fd0ff' },
+  { id: 'admin', label: 'Admin', badge: '👑', title: 'Admin', color: '#ffd200', font: 'default', solid: false },
+  { id: 'beta', label: 'Bêta testeur', badge: '🧪', title: 'Bêta testeur', color: '#9d7bff', font: 'default', solid: false },
+  { id: 'pote', label: 'Pote', badge: '🤝', title: 'Pote', color: '#6fd0ff', font: 'default', solid: false },
 ]
+
+// Transforme une ligne DB (avec banner_data JSON) en objet joueur avec les champs de style aplatis.
+function parseBanner(row) {
+  if (!row || !row.banner_data) return row
+  let banner
+  try { banner = JSON.parse(row.banner_data) } catch { return row }
+  const { banner_data, ...rest } = row
+  return banner && typeof banner === 'object' ? { ...rest, ...banner } : rest
+}
 
 export function openAccounts(filename) {
   mkdirSync(dirname(filename), { recursive: true })
@@ -42,6 +52,7 @@ export function openAccounts(filename) {
       role TEXT,
       title TEXT,
       badge TEXT,
+      banner_data TEXT,
       created_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS sessions (
@@ -69,15 +80,16 @@ export function openAccounts(filename) {
     );
   `)
   // Migration pour les bases créées avant l'ajout des rôles / photos.
-  for (const [column, definition] of [['photo', 'TEXT'], ['role', 'TEXT'], ['title', 'TEXT'], ['badge', 'TEXT']]) {
+  for (const [column, definition] of [['photo', 'TEXT'], ['role', 'TEXT'], ['title', 'TEXT'], ['badge', 'TEXT'], ['banner_data', 'TEXT']]) {
     const existing = db.prepare('PRAGMA table_info(players)').all().some((col) => col.name === column)
     if (!existing) db.exec(`ALTER TABLE players ADD COLUMN ${column} ${definition}`)
   }
 
-  const selectPlayer = db.prepare('SELECT id, name, avatar, email, picture, photo, role, title, badge, created_at FROM players WHERE id = ?')
-  const insertPlayer = db.prepare('INSERT INTO players (id, name, avatar, email, picture, photo, role, title, badge, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+  const selectPlayer = db.prepare('SELECT id, name, avatar, email, picture, photo, role, title, badge, banner_data, created_at FROM players WHERE id = ?')
+  const insertPlayer = db.prepare('INSERT INTO players (id, name, avatar, email, picture, photo, role, title, badge, banner_data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
   const updatePlayerIdentity = db.prepare('UPDATE players SET email = ?, picture = ? WHERE id = ?')
   const updatePlayerProfile = db.prepare('UPDATE players SET name = ?, avatar = ?, photo = ? WHERE id = ?')
+  const updatePlayerBanner = db.prepare('UPDATE players SET banner_data = ? WHERE id = ?')
   const updatePlayerRole = db.prepare('UPDATE players SET role = ?, title = ?, badge = ? WHERE id = ?')
   const insertSession = db.prepare('INSERT INTO sessions (token, player_id, created_at) VALUES (?, ?, ?)')
   const selectSession = db.prepare('SELECT player_id FROM sessions WHERE token = ?')
@@ -99,7 +111,7 @@ export function openAccounts(filename) {
       last_seen = excluded.last_seen
   `)
   const selectLeaderboard = db.prepare(`
-    SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge,
+    SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
            s.games, s.blind_tests, s.correct, s.wrong, s.timeouts,
            s.response_ms, s.timed_correct, s.best_streak, s.best_score, s.total_points
     FROM stats s JOIN players p ON p.id = s.player_id
@@ -108,7 +120,7 @@ export function openAccounts(filename) {
   `)
   const countPlayers = db.prepare('SELECT COUNT(*) AS n FROM stats')
   const selectAllPlayers = db.prepare(`
-    SELECT p.id, p.name, p.email, p.avatar, p.picture, p.photo, p.role, p.title, p.badge,
+    SELECT p.id, p.name, p.email, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
            COALESCE(s.total_points, 0) AS total_points, COALESCE(s.games, 0) AS games
     FROM players p LEFT JOIN stats s ON s.player_id = p.id
     ORDER BY p.created_at ASC
@@ -135,13 +147,14 @@ export function openAccounts(filename) {
 
   function roleDesign(role) {
     if (!role) return null
-    return rolesList().find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff' }
+    return rolesList().find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff', font: 'default', solid: false }
   }
 
   function decorate(player) {
     if (!player) return player
-    const design = roleDesign(player.role)
-    return { ...player, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null }
+    const styled = parseBanner(player)
+    const design = roleDesign(styled.role)
+    return { ...styled, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true }
   }
 
   function meView(player) {
@@ -167,7 +180,7 @@ export function openAccounts(filename) {
       const now = Date.now()
       const isAdmin = email && adminEmails().includes(email.toLowerCase())
       const role = isAdmin ? 'admin' : null
-      insertPlayer.run(id, cleanName(name) || 'Joueur', '👾', email, picture, null, role, null, null, now)
+      insertPlayer.run(id, cleanName(name) || 'Joueur', '👾', email, picture, null, role, null, null, null, now)
       return decorate(playerRow(id))
     },
     createSession(playerId) {
@@ -204,7 +217,8 @@ export function openAccounts(filename) {
         ? changes.photo
         : (changes?.photo === null || changes?.photo === '') ? null : player.photo
       updatePlayerProfile.run(name, avatar, photo, player.id)
-      return playerRow(player.id)
+      if (changes?.banner !== undefined) updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle(changes.banner)), player.id)
+      return decorate(playerRow(player.id))
     },
     recordStats(playerId, input = {}) {
       const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
@@ -253,9 +267,11 @@ export function openAccounts(filename) {
       const clean = Array.isArray(roles) ? roles.map((item) => ({
         id: cleanText(item.id, 24),
         label: cleanText(item.label, 24) || item.id,
-        badge: cleanText(item.badge, 8) || '⭐',
+        badge: cleanText(item.badge, 8),
         title: cleanText(item.title, 32) || item.label,
         color: /^#[0-9a-fA-F]{6}$/.test(item.color) ? item.color : '#ffffff',
+        font: ['default', 'serif', 'mono'].includes(item.font) ? item.font : 'default',
+        solid: item.solid === true,
       })).filter((item) => item.id && item.label) : defaultRoles
       const finalRoles = clean.length ? clean : defaultRoles
       upsertSetting.run('roles', JSON.stringify(finalRoles))
@@ -334,12 +350,13 @@ export function openSupabaseAccounts({ url, key }) {
   async function roleDesign(role) {
     if (!role) return null
     const list = await rolesList()
-    return list.find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff' }
+    return list.find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff', font: 'default', solid: false }
   }
   async function decorate(player) {
     if (!player) return player
-    const design = await roleDesign(player.role)
-    return { ...player, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null }
+    const styled = parseBanner(player)
+    const design = await roleDesign(styled.role)
+    return { ...styled, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true }
   }
   async function statsRow(id) {
     const rows = await req(`stats?player_id=eq.${encodeURIComponent(id)}&select=*`)
@@ -361,12 +378,12 @@ export function openSupabaseAccounts({ url, key }) {
         if (email && adminEmails().includes(email.toLowerCase()) && existing.role !== 'admin') {
           await patchPlayer(id, { role: 'admin' })
         }
-        return getPlayer(id)
+        return decorate(await getPlayer(id))
       }
       const isAdmin = email && adminEmails().includes(email.toLowerCase())
       const player = { id, name: cleanName(name) || 'Joueur', avatar: '👾', email: email ?? null, picture: picture ?? null, photo: null, role: isAdmin ? 'admin' : null, created_at: Date.now() }
       await postPlayer(player)
-      return player
+      return decorate(await getPlayer(id))
     },
     async createSession(playerId) {
       const token = randomUUID()
@@ -378,7 +395,7 @@ export function openSupabaseAccounts({ url, key }) {
       const rows = await req(`sessions?token=eq.${encodeURIComponent(token)}&select=player_id,players(*)`)
       const player = rows?.[0]?.players
       if (!player) return null
-      return this.ensureAdminRole(player)
+      return decorate(await this.ensureAdminRole(player))
     },
     async ensureAdminRole(player) {
       if (!player) return null
@@ -400,8 +417,10 @@ export function openSupabaseAccounts({ url, key }) {
       const photo = typeof changes?.photo === 'string' && changes.photo.length > 0 && changes.photo.length <= 20000
         ? changes.photo
         : (changes?.photo === null || changes?.photo === '') ? null : player.photo
-      await patchPlayer(player.id, { name, avatar, photo })
-      return getPlayer(player.id)
+      const patch = { name, avatar, photo }
+      if (changes?.banner !== undefined) patch.banner_data = JSON.stringify(sanitizeNameStyle(changes.banner))
+      await patchPlayer(player.id, patch)
+      return decorate(await getPlayer(player.id))
     },
     async recordStats(playerId, input = {}) {
       const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
@@ -419,14 +438,15 @@ export function openSupabaseAccounts({ url, key }) {
       }) })
     },
     async leaderboard(limit = 100) {
-      const rows = await req(`stats?select=*,players(id,name,avatar,picture,photo,role)&order=total_points.desc&limit=${limit}`)
+      const rows = await req(`stats?select=*,players(id,name,avatar,picture,photo,role,banner_data)&order=total_points.desc&limit=${limit}`)
       const list = await rolesList()
       return rows.map((row, index) => {
-        const player = row.players ?? {}
+        const player = parseBanner(row.players ?? {})
         const design = list.find((item) => item.id === player.role) ?? null
         return {
           id: row.player_id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, role: player.role,
-          badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null,
+          nameColor: player.nameColor, nameBackground: player.nameBackground, nameFont: player.nameFont, nameBold: player.nameBold, nameItalic: player.nameItalic, nameDecoration: player.nameDecoration, nameAnimation: player.nameAnimation,
+          badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
           games: row.games, blind_tests: row.blind_tests, correct: row.correct, wrong: row.wrong, timeouts: row.timeouts,
           response_ms: row.response_ms, timed_correct: row.timed_correct, best_streak: row.best_streak, best_score: row.best_score, total_points: row.total_points,
           rank: index + 1, avgResponseMs: row.timed_correct ? Math.round(row.response_ms / row.timed_correct) : null,
@@ -441,9 +461,10 @@ export function openSupabaseAccounts({ url, key }) {
       const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
       const list = await rolesList()
       return players.map((player) => {
-        const stats = statsMap.get(player.id) ?? { games: 0, total_points: 0 }
-        const design = list.find((item) => item.id === player.role) ?? null
-        return { ...player, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, total_points: stats.total_points, games: stats.games }
+        const styled = parseBanner(player)
+        const stats = statsMap.get(styled.id) ?? { games: 0, total_points: 0 }
+        const design = list.find((item) => item.id === styled.role) ?? null
+        return { ...styled, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true, total_points: stats.total_points, games: stats.games }
       })
     },
     async setPlayerRole(adminToken, targetId, changes = {}) {
@@ -466,9 +487,11 @@ export function openSupabaseAccounts({ url, key }) {
       const clean = Array.isArray(roles) ? roles.map((item) => ({
         id: cleanText(item.id, 24),
         label: cleanText(item.label, 24) || item.id,
-        badge: cleanText(item.badge, 8) || '⭐',
+        badge: cleanText(item.badge, 8),
         title: cleanText(item.title, 32) || item.label,
         color: /^#[0-9a-fA-F]{6}$/.test(item.color) ? item.color : '#ffffff',
+        font: ['default', 'serif', 'mono'].includes(item.font) ? item.font : 'default',
+        solid: item.solid === true,
       })).filter((item) => item.id && item.label) : defaultRoles
       const finalRoles = clean.length ? clean : defaultRoles
       await setSetting('roles', JSON.stringify(finalRoles))

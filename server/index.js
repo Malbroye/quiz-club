@@ -289,6 +289,11 @@ io?.on('connection', (socket) => {
       player.badge = account.badge ?? null
       player.title = account.title ?? null
       player.color = account.color ?? null
+      player.pillFont = account.pillFont ?? null
+      player.pillSolid = account.pillSolid === true
+      for (const key of ['nameColor', 'nameBackground', 'nameFont', 'nameBold', 'nameItalic', 'nameDecoration', 'nameAnimation']) {
+        if (account[key] !== undefined) player[key] = account[key]
+      }
     }
     record.tokens.set(token, player.id)
     attach(socket, record, player.id, token)

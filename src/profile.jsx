@@ -71,8 +71,19 @@ export function PlayerName({ player }) {
       color = backgroundLight > .179 ? '#000' : '#fff'
     }
   }
+  const style = {}
+  if (color) style.color = color
+  if (backgroundColor) style.backgroundColor = backgroundColor
+  if (player.nameFont === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
+  else if (player.nameFont === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
+  if (player.nameBold) style.fontWeight = 800
+  if (player.nameItalic) style.fontStyle = 'italic'
+  if (player.nameDecoration === 'underline') { style.textDecoration = 'underline'; style.textUnderlineOffset = '3px'; style.textDecorationColor = 'currentColor' }
+  else if (player.nameDecoration === 'boxed') { style.border = '1px solid currentColor'; style.padding = '1px 6px'; style.borderRadius = '5px' }
+  if (player.nameAnimation === 'shimmer') style.animation = 'name-shimmer 2.6s linear infinite'
+  else if (player.nameAnimation === 'pulse') style.animation = 'name-pulse 1.8s ease-in-out infinite'
   const bannered = Boolean(player.role || player.title)
-  return <span className={(backgroundColor ? 'player-name player-name-backed' : 'player-name') + (bannered ? ' player-name-bannered' : '')} style={color ? { color, backgroundColor } : undefined}>{player.name}</span>
+  return <span className={'player-name' + (backgroundColor ? ' player-name-backed' : '') + (bannered ? ' player-name-bannered' : '')} style={Object.keys(style).length ? style : undefined}>{player.name}</span>
 }
 
 export function ProfileAppearance({ profile, setProfile, photoBusy, setPhotoBusy }) {
