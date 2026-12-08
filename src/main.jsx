@@ -15,12 +15,12 @@ import { RentGuessIntro, RentGuessResults, RentGuessReveal, RentGuessRound, Rent
 import { rentAvailableMarkets, rentDefaults, rentPoolSize, rentWinBonus } from '../shared/rents.js'
 import { ArcadeIntro, ArcadeResults, ArcadeRound, headSource } from './arcade.jsx'
 import { BlindPlayer, BlindReveal } from './blind-test.jsx'
-import { PlayerAvatar, PlayerName, ProfileAppearance } from './profile.jsx'
+import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { LobbyChat, RoomChatDock } from './lobby-chat.jsx'
 import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
-import { AccountButton, AccountPanel, LeaderboardPage, RolesDesigner, useAccount } from './account.jsx'
+import { AccountButton, AccountPanel, LeaderboardPage, ProfileEditor, RolesDesigner, useAccount } from './account.jsx'
 import { useSettings, SettingsPanel } from './settings.jsx'
 import { heroLines, pickHomeItem } from './home-content.js'
 import './styles.css'
@@ -508,7 +508,7 @@ function OpenRooms({ game, profile, onClose }) {
   </div>
 }
 
-function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openPrepare, openCreate, openRooms, resumeGame, group, code, setCode }) {
+function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openPrepare, openCreate, openRooms, resumeGame, group, code, setCode, openProfile }) {
   const headline = useHomeRotation(heroLines, 'qc-hero')
   const [stickersPaused, setStickersPaused] = useState(() => stored('qc-stickers-paused-v2', false, 'localStorage'))
   const canChoose = !group || (group.groupHome && group.selfId === group.hostId)
@@ -544,7 +544,7 @@ function Home({ game, profile, setProfile, photoBusy, setPhotoBusy, openPrepare,
           <div className="code-input-wrap"><input id="room-code" className="code-input" placeholder="ABC" autoComplete="off" spellCheck="false" maxLength={legacyCode ? 6 : roomCodeLength} minLength={roomCodeLength} pattern={legacyCode ? '[A-Za-z0-9]{6}|[A-Za-z]{3}' : '[A-Za-z]{3}'} required value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(legacyCode ? /[^A-Z0-9]/g : /[^A-Z]/g, '').slice(0, legacyCode ? 6 : roomCodeLength))} /><span>#</span></div>
           <label className="field-label" htmlFor="join-name">Ton pseudo</label>
           <input id="join-name" placeholder="Ex. Pixel42" autoComplete="nickname" required maxLength={20} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} />
-          <ProfileAppearance {...{ profile, setProfile, photoBusy, setPhotoBusy }} />
+          <button type="button" className="button secondary small" onClick={openProfile}><Pencil size={15} /> Personnaliser mon profil</button>
           <ErrorText>{game.error}</ErrorText>
           <button className="button outlined w-full justify-center" disabled={game.busy || photoBusy}>Rejoindre <ArrowRight size={17} /></button>
         </form>}
@@ -1274,6 +1274,30 @@ function App() {
   const adultSelected = Boolean(state && !state.groupHome && (state.settings?.themes?.includes(adultCategory.id) || state.question?.category === adultCategory.id))
   const needsAdultGate = adultSelected && !adultVerified
   useEffect(() => { window.scrollTo(0, 0) }, [state?.phase, state?.index, state?.groupHome])
+  // Suit l'ouverture du clavier virtuel (iOS) pour remonter les barres de saisie
+  // fixes au-dessus du clavier : on expose la hauteur masquée via --kb-inset.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const update = () => {
+      const hidden = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+      document.documentElement.style.setProperty('--kb-inset', hidden + 'px')
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    }
+  }, [])
+  // Ferme l'éditeur de profil avec Échap (fenêtre custom, pas un <dialog>).
+  useEffect(() => {
+    if (modal !== 'profile') return
+    function onKey(event) { if (event.key === 'Escape') setModal('') }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [modal])
   const submittedSolo = useRef(false)
   useEffect(() => {
     const finalPhases = ['final', 'rents-final', 'personality-final', 'arcade-final']
@@ -1416,6 +1440,7 @@ function App() {
     if (profile.name.trim() && !photoBusy) game.enter('create', profile, { groupHome: true })
     else setModal('create')
   }
+  const openProfile = () => setModal(account.session ? 'profile' : 'account')
   const leave = async () => {
     if (await game.leave()) {
       setCode('')
@@ -1483,19 +1508,23 @@ function App() {
     <header className="site-header"><div className="page-width header-inner">
       <button className="home-link" aria-label="La Bande de Quiz, accueil" onClick={goHome}><Logo /></button>
       <div className="header-actions">
-        <AccountButton session={account.session} onOpen={() => setModal('account')} />
+        <div className="header-account">
+          <AccountButton session={account.session} onOpen={() => setModal('account')} />
+        </div>
+        <nav className="header-nav" aria-label="Navigation principale">
         <button className="header-help leaderboard-button" onClick={() => { setLeaderboardOpen(true); window.scrollTo(0, 0) }} aria-label="Classement" title="Classement"><Trophy size={17} /><span>Classement</span></button>
         {account.session?.player?.role === 'admin' && <button className="header-help roles-button" onClick={() => setModal('roles')} aria-label="Design des rôles" title="Design des rôles"><Sparkles size={17} /><span>Rôles</span></button>}
         {self && <div className="header-player"><PlayerAvatar player={self} /><span><PlayerName player={self} plain /><small>{state.local ? 'Solo' : 'En ligne'}</small></span></div>}
         <button type="button" className="header-help speech-button" data-enabled={speech.preferences.enabled && speech.supported} aria-haspopup="dialog" aria-label="Réglages de lecture vocale" title="Réglages de lecture vocale" onClick={() => setModal('speech')}><Volume2 size={17} /><span>Lecture vocale</span></button>
         <button type="button" className="header-help settings-button" aria-haspopup="dialog" aria-label="Options" title="Options" onClick={() => setModal('settings')}><SettingsIcon size={17} /><span>Options</span></button>
         {online && !showingHome && <button className="header-help group-navigation" aria-label="Accueil du groupe" onClick={goHome}><ArrowLeft size={17} /> <span>Accueil</span></button>}
-        {state ? <button className={`header-help quit-button${online ? ' group-navigation' : ''}`} aria-label={online ? 'Quitter le groupe' : 'Quitter la partie'} onClick={() => setModal('leave')}><X size={17} /> <span>{online ? 'Quitter le groupe' : 'Quitter'}</span></button> : <button className="header-help" onClick={() => setModal('rules')}><CircleHelp size={17} /> Comment jouer</button>}
+        {state ? <button className={`header-help quit-button${online ? ' group-navigation' : ''}`} aria-label={online ? 'Quitter le groupe' : 'Quitter la partie'} onClick={() => setModal('leave')}><X size={17} /> <span>{online ? 'Quitter le groupe' : 'Quitter'}</span></button> : <button className="header-help" aria-label="Comment jouer" onClick={() => setModal('rules')}><CircleHelp size={17} /> <span>Comment jouer</span></button>}
+        </nav>
       </div>
     </div></header>
     {game.reconnecting && <div className="connection-banner" role="status">Connexion interrompue. Reconnexion au salon…</div>}
     {game.notice && <div className="connection-banner" role="status">{game.notice}</div>}
-    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate }} openRooms={() => setModal('rooms')} /> : <>
+    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate, openProfile }} openRooms={() => setModal('rooms')} /> : <>
     {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode)} />}
     {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} />}
     {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
@@ -1542,7 +1571,7 @@ function App() {
       {isRentSetup && <RentGuessSetup total={rentTotal} setTotal={setRentTotal} duration={rentDuration} setDuration={setRentDuration} available={rentAvailable} markets={rentAvailableMarkets} market={rentMarket} setMarket={setRentMarket} battle={rentBattle} setBattle={setRentBattle} grouped={inOnlineLobby} />}
       {modal === 'create' && <p>Invite tes potes avec le code à trois lettres. Vous pourrez enchaîner les parties dans le même groupe.</p>}
       {!inOnlineLobby && <><label className="field-label">Ton pseudo<input autoFocus={modal === 'create'} autoComplete="nickname" placeholder="Ex. Pixel42" required maxLength={20} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label>
-      <ProfileAppearance {...{ profile, setProfile, photoBusy, setPhotoBusy }} /></>}
+      <button type="button" className="button secondary small" onClick={openProfile}><Pencil size={15} /> Personnaliser mon profil</button></>}
       <ErrorText>{game.error}</ErrorText><button className="button primary w-full justify-center" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length) || (isRentSetup && rentAvailable === 0)}>{isArcadeSetup ? <Gamepad2 size={19} /> : isPersonalitySetup ? <HeartHandshake size={19} /> : isBlindTestSetup ? <Disc3 size={19} /> : isRentSetup ? <Banknote size={19} /> : <Play size={19} />} {game.busy ? 'Connexion…' : inOnlineLobby ? 'Préparer ce jeu' : isPersonalitySetup ? (personalityMode === 'create' ? 'Créer le salon' : 'Lancer le test') : isBlindTestSetup ? 'Lancer le Blind Test' : isRentSetup ? 'Lancer Devine le Loyer' : isArcadeSetup ? 'Lancer l’arène' : modal === 'create' ? 'Créer le groupe' : 'Lancer le quiz'} <ArrowRight size={18} /></button>
     </form></Modal>}
     {modal === 'speech' && <Modal close={close} title="Lecture vocale"><SpeechSettings speech={speech} /></Modal>}
@@ -1554,6 +1583,11 @@ function App() {
       <div className="flex flex-wrap gap-3"><button className="button secondary" onClick={close} disabled={game.leaving}>Rester</button><button className="button primary" onClick={leave} disabled={game.leaving}>{onlineHost ? 'Fermer le salon' : 'Quitter'}</button></div>
     </Modal>}
     {modal === 'account' && <Modal close={close} title="Mon profil & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
+    {modal === 'profile' && account.session && <div className="stats-modal" role="dialog" aria-modal="true" aria-label="Personnaliser mon profil" onClick={close}>
+      <div className="stats-modal-card profile-editor-modal" onClick={(event) => event.stopPropagation()}>
+        <ProfileEditor account={account} player={account.session.player} onClose={close} onSaved={() => {}} />
+      </div>
+    </div>}
     {modal === 'roles' && <Modal close={close} title="Design des rôles" className="roles-modal"><RolesDesigner account={account} /></Modal>}
     {modal === 'rooms' && <Modal close={close} title="Salons ouverts"><OpenRooms game={game} profile={profile} onClose={() => setModal('')} /></Modal>}
     {whatsNew && <Modal close={closeWhatsNew} title="Nouveautés" className="whats-new-modal">

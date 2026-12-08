@@ -221,7 +221,7 @@ export function RoleTitle({ player }) {
 }
 
 export function AccountButton({ session, onOpen }) {
-  if (!session) return <button className="header-help" onClick={onOpen}><UserRound size={17} /> <span>Connexion</span></button>
+  if (!session) return <button className="header-help" onClick={onOpen} aria-label="Connexion"><UserRound size={17} /> <span>Connexion</span></button>
   return <button className="header-help account-chip" onClick={onOpen} aria-label="Mon compte et classement"><AccountAvatar player={session.player} size="tiny" /><span className="account-chip-name">{session.player.name}</span></button>
 }
 
@@ -1115,7 +1115,7 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
   </section>
 }
 
-function LoginMenu({ account, onError }) {
+export function LoginMenu({ account, onError }) {
   const { googleClientId, loginWithGoogle } = account
   return <div className="login-menu">
     <div className="login-hero">

@@ -1551,3 +1551,201 @@ input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px col
   .range-grid, .color-grid, .profile-editor-card .banner-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* ==========================================================================
+   MOBILE UX — ciblage tactile, en-tête compact, zones de sécurité
+   ========================================================================== */
+
+/* Empêche l'agrandissement automatique du texte sur mobile. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* iOS : empêche le zoom automatique de Safari quand un champ reçoit le focus
+   (il se déclenche dès que la taille de police du champ est < 16px). */
+@media (max-width: 645px) {
+  input:not([type]),
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Conteneurs de l'en-tête : compte (PP) et navigation séparés, pour pouvoir
+   basculer la navigation en barre basse sur mobile. */
+.header-account, .header-nav { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+/* En-tête mobile : logo + PP du compte (sans le nom). */
+@media (max-width: 645px) {
+  .header-inner { height: 54px; gap: 8px; }
+  .header-actions { gap: 6px; min-width: 0; }
+  .header-account { display: flex; align-items: center; }
+  .header-account .header-help {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 8px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .header-account .header-help > span,
+  .header-account .header-help .account-chip-name { display: none; }
+}
+
+/* Barre de navigation basse (façon app mobile) : tous les boutons d'action. */
+@media (max-width: 645px) {
+  .header-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 2px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 24px #0006;
+  }
+  .header-nav .header-help {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 50px;
+    height: auto;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 2px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    font-size: 10px;
+    line-height: 1.1;
+    font-weight: 650;
+    white-space: nowrap;
+    justify-content: center;
+    text-align: center;
+  }
+  .header-nav .header-help > span {
+    display: block;
+    font-size: 10px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-nav .header-help:not(:disabled):hover { background: var(--panel-raised); border: none; }
+  /* Le bloc « joueur » n'a pas sa place dans la barre basse. */
+  .header-nav .header-player { display: none; }
+}
+
+/* Hauteur de viewport réelle (évite le contenu coupé par la barre du mobile). */
+@supports (min-height: 100dvh) {
+  #root { min-height: 100dvh; }
+}
+
+/* Réserve l'espace de la barre basse pour ne rien masquer (footer, tchat). */
+@media (max-width: 645px) {
+  #root { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .room-chat-dock { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
+/* Pied de page sur mobile : replié et centré, au-dessus de la barre basse. */
+@media (max-width: 645px) {
+  .site-footer {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    padding-bottom: 8px;
+  }
+  .site-footer p { flex-basis: 100%; text-align: center; }
+  .site-footer .arcade-trigger { margin-left: 0; }
+}
+
+/* Accueil : boutons d'action en ligne (retour à la ligne uniquement si besoin). */
+@media (max-width: 645px) {
+  .home-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .home-actions .button { justify-content: center; }
+}
+
+/* « Rejoindre par code » : passe en pleine largeur SOUS le contenu dès la
+   tablette/landscape. Corrige le thème hérité qui forçait 2 colonnes partout
+   et écrasait le panneau à droite. */
+@media (max-width: 850px) {
+  .hero { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 22px; }
+}
+
+/* Titre de l'accueil plus lisible sur petit écran (le thème l'écrasait à 34px). */
+@media (max-width: 645px) {
+  .hero-title { font-size: clamp(38px, 10vw, 54px); }
+}
+
+/* Modales : plus proches d'un sheet natif, défilement vertical si besoin. */
+@media (max-width: 645px) {
+  .modal { width: calc(100% - 20px); max-height: calc(100dvh - 20px); }
+  .modal-body { padding: 16px; max-height: calc(100dvh - 44px); overflow-y: auto; }
+  .modal-heading h2 { font-size: 22px; }
+}
+
+/* Cibles tactiles : au moins ~44px pour les commandes principales. */
+@media (max-width: 645px) {
+  .button.small { min-height: 42px; }
+  .icon-button { width: 44px; height: 44px; }
+  .room-rename-button { flex-basis: 42px; height: 42px; }
+  .sticker-toggle { min-height: 40px; }
+  button, [role="button"], .home-egg { touch-action: manipulation; }
+}
+
+/* Respiration supplémentaire en bas des écrans de jeu sur petit écran. */
+@media (max-width: 645px) {
+  .game-page, .rent-page { padding-bottom: 28px; }
+  .final-page, .personality-page, .leaderboard-page, .lb-page { padding-bottom: 20px; }
+}
+
+/* ==========================================================================
+   Barres de saisie fixes (loyer + réponse libre) — au-dessus de la navbar,
+   et qui remontent au-dessus du clavier pour voir ce qu'on écrit.
+   ========================================================================== */
+:root { --kb-inset: 0px; }
+
+@media (max-width: 645px) {
+  .typed-answer,
+  .rent-form {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom) + var(--kb-inset, 0px));
+    z-index: 80;
+    margin: 0;
+    background: var(--panel-dark);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 24px #0006;
+  }
+  .typed-answer { padding: 10px 14px; }
+  .rent-form { padding: 10px 14px; }
+
+  /* Réponse libre : champ + bouton côte à côte, indice masqué (compact). */
+  .typed-answer .typed-answer-row { flex-direction: row; }
+  .typed-answer .typed-answer-row .button { justify-content: center; }
+  .typed-answer .typed-hint { display: none; }
+
+  /* Loyer : estimation plus compacte en barre basse. */
+  .rent-form { display: flex; flex-direction: column; gap: 8px; }
+  .rent-form .rent-form-value { display: flex; align-items: baseline; gap: 8px; }
+  .rent-form .rent-form-value strong { font-size: 24px; }
+  .rent-form .rent-form-controls { gap: 8px; }
+  .rent-form .rent-manual-row input { flex: 1; width: auto; }
+  .rent-submit { min-height: 46px; }
+
+  /* Réserve l'espace de la barre pour ne rien masquer dessous. */
+  .question-page:has(.typed-answer) { padding-bottom: 150px; }
+  .rent-page:has(.rent-form) { padding-bottom: 240px; }
+
+  /* Le tchat flottant remonte au-dessus de la barre quand elle est présente. */
+  body:has(.typed-answer) .room-chat-dock { bottom: calc(64px + 150px + env(safe-area-inset-bottom)); }
+  body:has(.rent-form) .room-chat-dock { bottom: calc(64px + 240px + env(safe-area-inset-bottom)); }
+}
+
