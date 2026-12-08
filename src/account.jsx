@@ -15,12 +15,18 @@ const accuracyPercent = (stats) => {
 }
 
 const cardDesignOptions = [
-  { id: 'none', label: 'Aucun cadre' },
+  { id: 'none', label: 'Aucun' },
   { id: 'gradient', label: 'Dégradé' },
-  { id: 'glow', label: 'Halo lumineux' },
+  { id: 'glow', label: 'Halo' },
   { id: 'neon', label: 'Néon' },
   { id: 'gold', label: 'Or' },
   { id: 'glass', label: 'Verre' },
+  { id: 'rainbow', label: 'Arc-en-ciel' },
+  { id: 'stripes', label: 'Rayures' },
+  { id: 'sunset', label: 'Coucher de soleil' },
+  { id: 'ocean', label: 'Océan' },
+  { id: 'fire', label: 'Feu' },
+  { id: 'dashed', label: 'Pointillés' },
 ]
 
 // Style du « cadre » du joueur dans le classement (pas juste le pseudo).
@@ -34,6 +40,12 @@ function cardFrame(player) {
   else if (design === 'neon') { style.background = 'var(--panel)'; style.boxShadow = `0 0 6px ${color}, 0 0 20px ${color}99` }
   else if (design === 'gold') { style.borderColor = '#ffd200'; style.background = 'linear-gradient(135deg, #ffd20026, transparent 72%)'; style.boxShadow = '0 0 14px #ffd20055' }
   else if (design === 'glass') { style.background = `linear-gradient(135deg, ${color}22, #ffffff10)`; style.backdropFilter = 'blur(6px)' }
+  else if (design === 'rainbow') { style.borderColor = '#ff8ac0'; style.background = 'linear-gradient(135deg, #ff5f6d40, #ffc37140, #47cf7340, #4facfe40, #a18cd140)'; style.boxShadow = '0 0 16px #a18cd155' }
+  else if (design === 'stripes') style.background = `repeating-linear-gradient(45deg, ${color}30 0 10px, transparent 10px 20px)`
+  else if (design === 'sunset') { style.background = 'linear-gradient(135deg, #ff7a0055, #ff2d9555)'; style.borderColor = '#ff5a8a'; style.boxShadow = '0 0 16px #ff2d9555' }
+  else if (design === 'ocean') { style.background = 'linear-gradient(135deg, #00c6ff44, #0072ff44)'; style.borderColor = '#2aa9ff'; style.boxShadow = '0 0 16px #0072ff55' }
+  else if (design === 'fire') { style.background = 'linear-gradient(135deg, #ff512f55, #f0981944)'; style.borderColor = '#ff7a2a'; style.boxShadow = '0 0 16px #ff512f55' }
+  else if (design === 'dashed') { style.borderStyle = 'dashed'; style.borderWidth = '2px' }
   return style
 }
 
@@ -257,10 +269,16 @@ function GlobalRankingList({ leaderboard, selfId }) {
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
         aria-label={`Voir les statistiques de ${row.name}`}
       >
-        <span className="rank-number">{row.rank}</span>
+        <span className={'rank-medal' + (row.rank <= 3 ? ' top' : '')}>{row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}</span>
         <RankedAvatar player={row} />
-        <strong><PlayerName player={row} /><RoleTitle player={row} />{selfId && row.id === selfId && <small> (toi)</small>}</strong>
-        <span className="rank-detail">{number.format(row.correct ?? 0)}/{number.format(totalQuestions(row))} bonnes · {row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
+        <div className="rank-main">
+          <strong><PlayerName player={row} /><RoleTitle player={row} />{selfId && row.id === selfId && <small> (toi)</small>}</strong>
+          <div className="rank-meta">
+            <span>{number.format(row.correct ?? 0)}/{number.format(totalQuestions(row))} bonnes</span>
+            <span className="rank-bar" aria-hidden="true"><i style={{ width: (accuracyPercent(row) ?? 0) + '%' }} /></span>
+            <span>{row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
+          </div>
+        </div>
         <span className="rank-score">{number.format(row.total_points)} <small>pts</small></span>
       </li>)}
     </ol>
@@ -312,64 +330,70 @@ function BannerEditor({ account, player, onSaved }) {
       <span className="profile-summary"><span>Ma bannière</span><PlayerName player={preview} /></span>
       <ChevronDown size={17} className="profile-chevron" />
     </summary>
-    <div className="profile-options">
-      <fieldset>
-        <legend className="field-label">Couleur du texte</legend>
+    <div className="banner-editor-body">
+      <div className="banner-live" style={cardFrame({ ...preview, ...draft })}>
+        <RankedAvatar player={preview} />
+        <div className="banner-live-name"><PlayerName player={preview} /></div>
+        {(preview.role || preview.title) && <RoleTitle player={preview} />}
+      </div>
+
+      <section className="banner-section">
+        <div className="banner-section-head"><h4>Cadre du classement</h4><p>Le gros cadre autour de ta carte et de ta ligne.</p></div>
+        <div className="frame-gallery">
+          {cardDesignOptions.map((option) => <button
+            type="button"
+            key={option.id}
+            className={'frame-chip' + ((draft.cardDesign ?? 'none') === option.id ? ' active' : '')}
+            onClick={() => set({ cardDesign: option.id })}
+            aria-pressed={(draft.cardDesign ?? 'none') === option.id}
+          >
+            <span className="frame-chip-preview" style={cardFrame({ cardDesign: option.id, cardColor: draft.cardColor })} />
+            <span className="frame-chip-label">{option.label}</span>
+          </button>)}
+        </div>
+        <label className="banner-color-row"><span>Couleur du cadre</span><input type="color" value={/^#[0-9a-fA-F]{6}$/.test(draft.cardColor || '') ? draft.cardColor : '#ffd200'} onChange={(event) => set({ cardColor: event.target.value })} /></label>
+      </section>
+
+      <section className="banner-section">
+        <div className="banner-section-head"><h4>Pseudo</h4><p>Couleurs, police et effets du texte.</p></div>
         <div className="name-colors">
           {nameColors.map(({ id, label, hex }) => <label className="name-color" key={id} title={label}>
             <input className="sr-only" type="radio" name="banner-color" value={id} checked={(draft.nameColor ?? 'default') === id} onChange={() => set({ nameColor: id })} />
             <span className="name-swatch" style={{ '--swatch': hex }} aria-hidden="true" />
             <span className="sr-only">{label}</span>
           </label>)}
+          <label className="name-color name-color-custom" data-selected={customColor} title="Couleur personnalisée">
+            <input className="sr-only" type="color" value={pickerColor} onChange={(event) => set({ nameColor: event.target.value })} />
+            <span className="name-swatch" style={{ '--swatch': pickerColor }} aria-hidden="true" />
+          </label>
         </div>
-        <label className="custom-name-color" data-selected={customColor}>
-          <span>Couleur personnalisée</span>
-          <input type="color" value={pickerColor} onChange={(event) => set({ nameColor: event.target.value })} />
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend className="field-label">Fond (bannière)</legend>
-        <label className="custom-name-color" data-selected={Boolean(draft.nameBackground)}>
-          <span>Couleur du fond</span>
-          <input type="color" value={draft.nameBackground ?? '#ffd200'} onChange={(event) => set({ nameBackground: event.target.value })} />
-        </label>
-        <button className="button secondary small name-background-toggle" type="button" onClick={() => set({ nameBackground: draft.nameBackground ? undefined : '#ffd200' })}>
-          {draft.nameBackground ? 'Retirer le fond' : 'Ajouter le fond'}
-        </button>
-      </fieldset>
-      <div className="banner-grid">
-        <label className="field-label">Police<select value={draft.nameFont} onChange={(event) => set({ nameFont: event.target.value })}>
-          <option value="default">Par défaut</option>
-          <option value="serif">Serif</option>
-          <option value="mono">Monospace</option>
-        </select></label>
-        <label className="field-label">Soulignement / cadre<select value={draft.nameDecoration} onChange={(event) => set({ nameDecoration: event.target.value })}>
-          <option value="none">Aucun</option>
-          <option value="underline">Souligné</option>
-          <option value="boxed">Encadré</option>
-        </select></label>
-        <label className="field-label">Animation<select value={draft.nameAnimation} onChange={(event) => set({ nameAnimation: event.target.value })}>
-          <option value="none">Aucune</option>
-          <option value="shimmer">Scintillement</option>
-          <option value="pulse">Pulsation</option>
-        </select></label>
-      </div>
-      <fieldset>
-        <legend className="field-label">Cadre dans le classement</legend>
         <div className="banner-grid">
-          <label className="field-label">Design<select value={draft.cardDesign ?? 'none'} onChange={(event) => set({ cardDesign: event.target.value })}>
-            {cardDesignOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          <label className="field-label">Police<select value={draft.nameFont} onChange={(event) => set({ nameFont: event.target.value })}>
+            <option value="default">Par défaut</option>
+            <option value="serif">Serif</option>
+            <option value="mono">Monospace</option>
           </select></label>
-          <label className="field-label">Couleur du cadre<input type="color" value={/^#[0-9a-fA-F]{6}$/.test(draft.cardColor || '') ? draft.cardColor : '#ffd200'} onChange={(event) => set({ cardColor: event.target.value })} /></label>
+          <label className="field-label">Décoration<select value={draft.nameDecoration} onChange={(event) => set({ nameDecoration: event.target.value })}>
+            <option value="none">Aucune</option>
+            <option value="underline">Souligné</option>
+            <option value="boxed">Encadré</option>
+          </select></label>
+          <label className="field-label">Animation<select value={draft.nameAnimation} onChange={(event) => set({ nameAnimation: event.target.value })}>
+            <option value="none">Aucune</option>
+            <option value="shimmer">Scintillement</option>
+            <option value="pulse">Pulsation</option>
+          </select></label>
         </div>
-        <div className="banner-card-preview" style={cardFrame({ ...preview, ...draft })}>
-          <PlayerName player={preview} />
+        <div className="name-style-toggles">
+          <label className="name-style-toggle"><span><strong>Gras</strong></span><input type="checkbox" checked={draft.nameBold} onChange={(event) => set({ nameBold: event.target.checked })} /></label>
+          <label className="name-style-toggle"><span><strong>Italique</strong></span><input type="checkbox" checked={draft.nameItalic} onChange={(event) => set({ nameItalic: event.target.checked })} /></label>
         </div>
-      </fieldset>
-      <div className="name-style-toggles">
-        <label className="name-style-toggle"><span><strong>Gras</strong></span><input type="checkbox" checked={draft.nameBold} onChange={(event) => set({ nameBold: event.target.checked })} /></label>
-        <label className="name-style-toggle"><span><strong>Italique</strong></span><input type="checkbox" checked={draft.nameItalic} onChange={(event) => set({ nameItalic: event.target.checked })} /></label>
-      </div>
+        <label className="banner-color-row"><span>Fond du pseudo</span><input type="color" value={draft.nameBackground ?? '#ffd200'} onChange={(event) => set({ nameBackground: event.target.value })} /></label>
+        <button className="button secondary small name-background-toggle" type="button" onClick={() => set({ nameBackground: draft.nameBackground ? undefined : '#ffd200' })}>
+          {draft.nameBackground ? 'Retirer le fond' : 'Ajouter un fond'}
+        </button>
+      </section>
+
       {error && <p className="error-text" role="alert">{error}</p>}
       <button className="button primary w-full justify-center" type="button" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : saved ? 'Enregistré ✓' : 'Enregistrer ma bannière'}</button>
     </div>
@@ -660,9 +684,15 @@ export function LeaderboardPage({ account, onClose }) {
     return () => { cancelled = true }
   }, [session?.token, loadLeaderboard, loadProfile])
 
+  const totalGames = leaderboard.reduce((sum, row) => sum + (row.games ?? 0), 0)
+
   return <main className="page-width-wide game-page leaderboard-page">
     <div className="leaderboard-heading">
-      <div><h1 className="display">Classement</h1></div>
+      <div>
+        <p className="lb-eyebrow">Classement général</p>
+        <h1 className="display">La Bande de Quiz</h1>
+        <p className="lb-sub">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} jouée{totalGames > 1 ? 's' : ''}</p>
+      </div>
       <button className="button secondary" onClick={onClose}><ArrowLeft size={17} /> Retour</button>
     </div>
     <div className="leaderboard-grid">
@@ -674,7 +704,10 @@ export function LeaderboardPage({ account, onClose }) {
             <div className="account-identity"><strong>{session.player.name}<RoleTitle player={session.player} /></strong>{session.player.email && <small>{session.player.email}</small>}</div>
           </div>
           {profile ? <>
-            <p className="account-rank">#{profile.rank} sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}</p>
+            <div className="lb-me-topline">
+              <span className="lb-rank-pill">#{profile.rank}</span>
+              <span className="lb-me-of">sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}</span>
+            </div>
             <PlayerStatsGrid stats={profile.stats} />
           </> : <p className="field-note">Chargement…</p>}
           <BannerEditor account={account} player={profile?.player ?? session.player} onSaved={() => {
@@ -685,7 +718,7 @@ export function LeaderboardPage({ account, onClose }) {
         {error && <p className="error-text" role="alert">{error}</p>}
       </section>
       <section className="panel leaderboard-global">
-        <div className="section-head"><h2>Meilleurs joueurs</h2><Trophy size={20} /></div>
+        <div className="section-head"><h2>Tous les joueurs</h2><Trophy size={20} /></div>
         <GlobalRankingList leaderboard={leaderboard} selfId={session?.player?.id} />
       </section>
     </div>
