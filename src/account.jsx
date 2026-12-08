@@ -6,6 +6,13 @@ const sessionKey = 'qc-account'
 const number = new Intl.NumberFormat('fr-FR')
 const responseSeconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
+// Total de questions rencontrées = bonnes + mauvaises + temps écoulé.
+const totalQuestions = (stats) => (stats?.correct ?? 0) + (stats?.wrong ?? 0) + (stats?.timeouts ?? 0)
+const accuracyPercent = (stats) => {
+  const total = totalQuestions(stats)
+  return total ? Math.round(((stats?.correct ?? 0) / total) * 100) : null
+}
+
 function readSession() {
   try { return JSON.parse(localStorage.getItem(sessionKey)) ?? null } catch { return null }
 }
@@ -157,11 +164,14 @@ function StatTile({ label, value, accent = false }) {
 
 function PlayerStatsGrid({ stats }) {
   if (!stats) return null
+  const total = totalQuestions(stats)
+  const percent = accuracyPercent(stats)
   return <div className="account-stats">
     <StatTile label="Parties jouées" value={number.format(stats.games)} />
-    <StatTile label="Blind tests" value={number.format(stats.blind_tests)} />
-    <StatTile label="Bonnes réponses" value={number.format(stats.correct)} />
+    <StatTile label="Bonnes réponses" value={`${number.format(stats.correct ?? 0)} / ${number.format(total)}`} />
+    <StatTile label="Taux de réussite" value={percent != null ? percent + ' %' : '—'} />
     <StatTile label="Mauvaises réponses" value={number.format(stats.wrong)} />
+    <StatTile label="Blind tests" value={number.format(stats.blind_tests)} />
     <StatTile label="Temps moyen" value={stats.avgResponseMs != null ? responseSeconds.format(stats.avgResponseMs / 1000) + ' s' : '—'} />
     <StatTile label="Meilleure série" value={number.format(stats.best_streak)} />
     <StatTile label="Meilleur score" value={number.format(stats.best_score)} />
@@ -170,16 +180,44 @@ function PlayerStatsGrid({ stats }) {
 }
 
 function GlobalRankingList({ leaderboard, selfId }) {
+  const [hover, setHover] = useState(null)
   if (!leaderboard.length) return <p className="field-note">Aucun score enregistré pour l’instant.</p>
-  return <ol className="global-ranking">
-    {leaderboard.map((row) => <li key={row.id} className={selfId && row.id === selfId ? 'self' : ''}>
-      <span className="rank-number">{row.rank}</span>
-      <RankedAvatar player={row} />
-      <strong><PlayerName player={row} /><RoleTitle player={row} />{selfId && row.id === selfId && <small> (toi)</small>}</strong>
-      <span className="rank-detail">{number.format(row.correct)} bonnes · {row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
-      <span className="rank-score">{number.format(row.total_points)} <small>pts</small></span>
-    </li>)}
-  </ol>
+  function place(event, row) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const width = 320
+    const openLeft = rect.left > width + 20
+    const preferred = openLeft ? rect.left - width - 12 : rect.right + 12
+    setHover({
+      row,
+      left: Math.min(Math.max(8, preferred), Math.max(8, window.innerWidth - width - 12)),
+      top: Math.min(Math.max(8, rect.top), Math.max(8, window.innerHeight - 340)),
+    })
+  }
+  return <>
+    <ol className="global-ranking" onMouseLeave={() => setHover(null)} onScroll={() => setHover(null)}>
+      {leaderboard.map((row) => <li
+        key={row.id}
+        className={selfId && row.id === selfId ? 'self' : ''}
+        onMouseEnter={(event) => place(event, row)}
+      >
+        <span className="rank-number">{row.rank}</span>
+        <RankedAvatar player={row} />
+        <strong><PlayerName player={row} /><RoleTitle player={row} />{selfId && row.id === selfId && <small> (toi)</small>}</strong>
+        <span className="rank-detail">{number.format(row.correct ?? 0)}/{number.format(totalQuestions(row))} bonnes · {row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
+        <span className="rank-score">{number.format(row.total_points)} <small>pts</small></span>
+      </li>)}
+    </ol>
+    {hover && <div className="stats-hover" style={{ top: hover.top, left: hover.left }} role="tooltip">
+      <div className="stats-hover-head">
+        <RankedAvatar player={hover.row} size="normal" />
+        <div>
+          <strong><PlayerName player={hover.row} /><RoleTitle player={hover.row} /></strong>
+          <small>#{hover.row.rank} · {number.format(hover.row.total_points)} pts · {accuracyPercent(hover.row) != null ? accuracyPercent(hover.row) + ' % de réussite' : '—'}</small>
+        </div>
+      </div>
+      <PlayerStatsGrid stats={hover.row} />
+    </div>}
+  </>
 }
 
 export function AccountPanel({ account }) {
