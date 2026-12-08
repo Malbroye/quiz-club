@@ -840,3 +840,147 @@ body[data-name-animation="pulse"] .player-name-bannered { animation: name-pulse 
 .open-room-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .open-room-info strong { font-size: 24px; letter-spacing: .08em; color: var(--gold); }
 .open-room-info span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ==========================================================================
+   GAMING THEME — couche de surcharge (dark HUD / néon)
+   ========================================================================== */
+
+:root {
+  --bg: #060913;
+  --panel: #0d1626;
+  --panel-dark: #0a1120;
+  --panel-raised: #182640;
+  --line: #1e2e4c;
+  --line-strong: #35507f;
+  --text: #eaf2ff;
+  --muted: #93a6c9;
+  --gold: #ffd200;
+  --gold-soft: color-mix(in srgb, var(--gold) 14%, var(--panel));
+  --gold-line: color-mix(in srgb, var(--gold) 52%, var(--line));
+  --neon: #2ee6ff;
+  --magenta: #ff45d6;
+  --radius: 14px;
+  --shadow: 0 18px 50px #0009;
+}
+
+body {
+  color: var(--text);
+  background:
+    radial-gradient(1300px 700px at 8% -12%, #2ee6ff1c, transparent 62%),
+    radial-gradient(1100px 700px at 102% -6%, #ff45d61a, transparent 60%),
+    radial-gradient(1000px 900px at 50% 130%, #ffd20012, transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
+}
+#root { position: relative; }
+#root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .5;
+  background-image:
+    linear-gradient(#ffffff08 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(circle at 50% 28%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(circle at 50% 28%, #000 0%, transparent 78%);
+}
+::selection { background: var(--neon); color: #041018; }
+
+/* Largeurs : mieux profiter des écrans PC */
+.page-width { width: min(1280px, calc(100% - clamp(24px, 5vw, 96px))); }
+.page-width-wide { width: min(1560px, calc(100% - clamp(24px, 5vw, 96px))); }
+@media (min-width: 1720px) {
+  .page-width { width: min(1440px, calc(100% - 120px)); }
+  .page-width-wide { width: min(1760px, calc(100% - 120px)); }
+}
+
+/* Header en barre HUD */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border-bottom: 1px solid var(--line-strong);
+  box-shadow: 0 1px 0 #2ee6ff33, 0 14px 40px #0008;
+}
+.header-inner { height: 76px; }
+.logo-mark {
+  background: linear-gradient(135deg, #ffe066, var(--gold));
+  color: #14100a;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #ffd20066, 0 0 22px #ffd2005c;
+}
+.header-help {
+  background: #ffffff0a;
+  border-color: var(--line-strong);
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.header-help:hover { background: #2ee6ff14; border-color: var(--neon); color: #fff; box-shadow: 0 0 18px #2ee6ff33; }
+
+/* Boutons arcade */
+.button {
+  border-radius: 11px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  font-weight: 800;
+  transition: transform .12s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+}
+.button:not(:disabled):hover { transform: translateY(-1px); }
+.button.primary {
+  background: linear-gradient(135deg, #ffe066, #ffb300);
+  color: #150f00;
+  border-color: #ffcf3a;
+  box-shadow: 0 10px 26px #ffd20042, inset 0 1px 0 #fff8;
+}
+.button.primary:not(:disabled):hover { box-shadow: 0 12px 34px #ffd20077, inset 0 1px 0 #fff; }
+.button.secondary { background: #ffffff0a; border-color: var(--line-strong); }
+.button.secondary:not(:disabled):hover { background: #2ee6ff14; border-color: var(--neon); }
+.button.outlined { color: var(--neon); border-color: #2ee6ff66; background: #2ee6ff0f; box-shadow: 0 0 16px #2ee6ff26; }
+.button.outlined:not(:disabled):hover { background: #2ee6ff1f; border-color: var(--neon); box-shadow: 0 0 22px #2ee6ff55; }
+
+/* Panneaux / cartes en verre HUD */
+.panel, .join-panel, .illustrated-card, .personality-entry, .modal, .account-stats .stat-tile, .banner-live, .role-editor, .open-rooms-list > li {
+  background: linear-gradient(180deg, #ffffff09, transparent 60%), var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 #ffffff10, var(--shadow);
+}
+.panel { padding: 22px; }
+
+/* Hero large et impactant */
+.hero { grid-template-columns: minmax(0, 1.4fr) minmax(0, .95fr); gap: clamp(28px, 5vw, 90px); padding: clamp(44px, 6vw, 100px) 0 clamp(36px, 5vw, 76px); }
+.hero-title { font-size: clamp(44px, 6.6vw, 112px); letter-spacing: -.055em; }
+.hero-title em { color: var(--gold); text-shadow: 0 0 34px #ffd20066; }
+.eyebrow { color: var(--neon); letter-spacing: .16em; text-transform: uppercase; font-weight: 800; font-size: 12px; }
+
+/* Classement / stats */
+.global-ranking > li { border-radius: 12px; background: linear-gradient(180deg, #ffffff08, transparent 60%), var(--panel); border-color: var(--line-strong); }
+.global-ranking > li.clickable:hover { border-color: var(--neon); box-shadow: 0 0 0 1px #2ee6ff55, 0 12px 30px #0007; }
+.stat-tile { border-radius: 11px; background: linear-gradient(180deg, #ffffff08, transparent 60%), var(--panel-dark); border-color: var(--line); }
+.stat-tile.accent strong { color: var(--gold); text-shadow: 0 0 18px #ffd20055; }
+.rank-score { color: var(--gold); font-weight: 800; }
+
+/* Modales & champs */
+.modal { box-shadow: 0 30px 90px #000c, 0 0 0 1px #2ee6ff22; }
+input, select { border-radius: 10px; background: #0a1120; border-color: var(--line-strong); }
+input:focus, select:focus { border-color: var(--neon); box-shadow: 0 0 0 3px #2ee6ff22; }
+
+/* Scrollbar */
+* { scrollbar-color: var(--line-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+
+@media (max-width: 850px) {
+  .header-inner { height: 66px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
