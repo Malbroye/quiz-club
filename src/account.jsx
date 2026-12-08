@@ -707,6 +707,17 @@ export function LeaderboardPage({ account, onClose }) {
   const [profile, setProfile] = useState(null)
   const [leaderboard, setLeaderboard] = useState([])
   const [error, setError] = useState('')
+  const [backend, setBackend] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    fetch('/health').then((response) => response.json()).then((data) => {
+      if (!alive) return
+      setBackend(data)
+      console.info('[Debug classement] Backend comptes :', data)
+    }).catch(() => { if (alive) setBackend({ comptes: 'inconnu' }) })
+    return () => { alive = false }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -723,6 +734,10 @@ export function LeaderboardPage({ account, onClose }) {
         <p className="lb-eyebrow">Classement général</p>
         <h1 className="display">La Bande de Quiz</h1>
         <p className="lb-sub">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} jouée{totalGames > 1 ? 's' : ''}</p>
+        {backend && <p className={'db-badge ' + (backend.comptes === 'supabase' ? 'ok' : 'warn')}>
+          {backend.comptes === 'supabase' ? '🟢 Données : Supabase (persistant)' : '🔴 Données : SQLite local (non persistant)'}
+          {backend.comptes !== 'supabase' && <small> · URL:{String(backend.supabaseUrl)} · clé:{String(backend.supabaseKey)}</small>}
+        </p>}
       </div>
       <button className="button secondary" onClick={onClose}><ArrowLeft size={17} /> Retour</button>
     </div>
