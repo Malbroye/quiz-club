@@ -80,14 +80,14 @@ export function useAccount() {
     if (!session?.token) return null
     const data = await request('/api/me')
     localStorage.setItem(sessionKey, JSON.stringify({ token: session.token, player: data.player }))
-    setSession((current) => ({ token: current.token, player: data.player }))
+    setSession((current) => (current ? { token: current.token, player: data.player } : null))
     return data
   }, [request, session?.token])
 
   const updateProfile = useCallback(async (changes) => {
     const data = await request('/api/me', { method: 'POST', body: JSON.stringify(changes) })
     localStorage.setItem(sessionKey, JSON.stringify({ token: session.token, player: data.player }))
-    setSession((current) => ({ token: current.token, player: data.player }))
+    setSession((current) => (current ? { token: current.token, player: data.player } : null))
     return data.player
   }, [request, session?.token])
 

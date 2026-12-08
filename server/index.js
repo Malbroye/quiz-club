@@ -141,8 +141,18 @@ if (isDevelopment) {
   app.use(vite.middlewares)
 } else {
   const dist = fileURLToPath(new URL('../dist/', import.meta.url))
-  app.use(express.static(dist))
-  app.get('/', (_request, response) => response.sendFile('index.html', { root: dist }))
+  app.use(express.static(dist, {
+    setHeaders(response, filePath) {
+      // index.html ne doit jamais être mis en cache (sinon il référence un vieux hash CSS/JS),
+      // les assets hashés peuvent être mis en cache très longtemps.
+      if (filePath.endsWith('index.html')) response.setHeader('Cache-Control', 'no-cache')
+      else response.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    },
+  }))
+  app.get('/', (_request, response) => {
+    response.setHeader('Cache-Control', 'no-cache')
+    response.sendFile('index.html', { root: dist })
+  })
 }
 
 async function recordFinalStats(record) {

@@ -1410,4 +1410,23 @@ function App() {
   </>
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+class ErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { error: null } }
+  static getDerivedStateFromError(error) { return { error } }
+  componentDidCatch(error, info) { console.error('Erreur UI attrapée :', error, info) }
+  render() {
+    if (this.state.error) {
+      return <div style={{ minHeight: '100vh', display: 'grid', alignContent: 'center', gap: '14px', padding: '24px', background: '#0f0f12', color: '#f4f2f7', fontFamily: 'system-ui, sans-serif' }}>
+        <h1 style={{ fontSize: '22px' }}>Oups, une erreur est survenue</h1>
+        <p style={{ opacity: .75, maxWidth: '60ch' }}>{String(this.state.error?.message || this.state.error)}</p>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => location.reload()} style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #3a3a44', background: '#1b1b22', color: '#fff', cursor: 'pointer' }}>Réessayer</button>
+          <button type="button" onClick={() => { try { localStorage.removeItem('qc-account') } catch { /* ignore */ } location.reload() }} style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #3a3a44', background: '#1b1b22', color: '#fff', cursor: 'pointer' }}>Se déconnecter et recharger</button>
+        </div>
+      </div>
+    }
+    return this.props.children
+  }
+}
+
+createRoot(document.getElementById('root')).render(<ErrorBoundary><App /></ErrorBoundary>)
