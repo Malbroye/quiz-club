@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Banknote, BarChart3, Brain, Check,
-  ChevronDown, ChevronRight, CircleHelp, Clock3, Copy, Crown, Disc3, Film, Flame, Gamepad2, Music, PawPrint, Pencil,
+  ChevronDown, ChevronRight, CircleHelp, Clock3, Copy, Crown, Disc3, Film, Flame, Gamepad2, Globe2, Music, PawPrint, Pencil,
   HeartHandshake, Image, MapPin, Maximize2, Play, Plus, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
