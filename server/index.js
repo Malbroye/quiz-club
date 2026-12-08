@@ -20,7 +20,9 @@ const socketIO = await import('socket.io').catch((error) => {
   return null
 })
 // A start action can include the host's ordered history for the whole question bank.
-const io = socketIO && new socketIO.Server(server, { maxHttpBufferSize: 64 * 1024 })
+// The bank holds ~5000 questions, so the history payload can exceed 90 KB once a player
+// has seen most of them. 512 KB leaves comfortable headroom while still capping abuse.
+const io = socketIO && new socketIO.Server(server, { maxHttpBufferSize: 512 * 1024 })
 const storage = io && process.env.QUIZ_DB ? (await import('./storage.js')).openStorage(process.env.QUIZ_DB) : null
 const rooms = new Map((storage?.load() ?? []).map((record) => {
   record.lastPhase = record.room.phase
