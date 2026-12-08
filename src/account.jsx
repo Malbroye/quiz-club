@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Trophy, Type, UserRound, X } from 'lucide-react'
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, Banknote, ChevronDown, CircleHelp, Disc3, Flame, Gamepad2, HeartHandshake, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Target, Trophy, Type, UserRound, X, Zap } from 'lucide-react'
 import { PlayerName } from './profile.jsx'
 import { isCustomNameColor, nameColors } from '../shared/game.js'
 
@@ -210,8 +210,57 @@ export function AccountButton({ session, onOpen }) {
   return <button className="header-help account-chip" onClick={onOpen} aria-label="Mon compte et classement"><AccountAvatar player={session.player} size="tiny" /><span className="account-chip-name">{session.player.name}</span></button>
 }
 
-function StatTile({ label, value, accent = false }) {
-  return <div className={'stat-tile' + (accent ? ' accent' : '')}><strong>{value}</strong><span>{label}</span></div>
+function Tooltip({ tip, children, inline = false }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState(null)
+  const trigger = useRef(null)
+  const bubble = useRef(null)
+  const timer = useRef(null)
+  const id = useId()
+  function show() {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      const rect = trigger.current?.getBoundingClientRect()
+      if (!rect) return
+      const below = rect.top < 120
+      setPos({ top: below ? rect.bottom + 8 : rect.top - 8, left: rect.left + rect.width / 2, below })
+      setOpen(true)
+    }, 70)
+  }
+  function hide() {
+    clearTimeout(timer.current)
+    setOpen(false)
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useLayoutEffect(() => {
+    if (!open || !bubble.current || !pos) return
+    const rect = bubble.current.getBoundingClientRect()
+    const margin = 12
+    const left = Math.max(margin + rect.width / 2, Math.min(pos.left, window.innerWidth - margin - rect.width / 2))
+    if (left !== pos.left) setPos({ ...pos, left })
+  }, [open, pos])
+  return <span
+    ref={trigger}
+    className={'tooltip-trigger' + (inline ? ' inline' : '')}
+    tabIndex={inline ? -1 : 0}
+    aria-describedby={open ? id : undefined}
+    onMouseEnter={show}
+    onMouseLeave={hide}
+    onFocus={show}
+    onBlur={hide}
+    onPointerDown={hide}
+  >
+    {children}
+    {open && pos && <span ref={bubble} id={id} role="tooltip" className={'app-tooltip' + (pos.below ? ' below' : '')} style={{ top: pos.top, left: pos.left }}>{tip}</span>}
+  </span>
+}
+
+function StatTile({ label, value, accent = false, hint }) {
+  const tile = <div className={'stat-tile' + (accent ? ' accent' : '')}>
+    <strong>{value}</strong><span>{label}</span>
+    {hint && <span className="stat-tile-info" aria-hidden="true">?</span>}
+  </div>
+  return hint ? <Tooltip tip={hint}>{tile}</Tooltip> : tile
 }
 
 function modeCounts(stats) {
@@ -224,26 +273,93 @@ function modeCounts(stats) {
   return { quiz, blind, rent, personality, arcade }
 }
 
-function PlayerStatsGrid({ stats }) {
+function modePoints(stats) {
+  const total = stats?.total_points ?? 0
+  const quiz = stats?.quiz_points ?? 0
+  const blind = stats?.blind_points ?? 0
+  const rent = stats?.rent_points ?? 0
+  const personality = stats?.personality_points ?? 0
+  const arcade = stats?.arcade_points ?? 0
+  // Compatibilité avec les anciennes lignes : les points non détaillés vont au quiz.
+  const detailed = quiz + blind + rent + personality + arcade
+  return { global: total, quiz: detailed ? quiz : total, blind, rent, personality, arcade }
+}
+
+const modePointFilters = [
+  { id: 'global', label: 'Général', filterLabel: 'Tout', field: 'total_points', hint: 'Somme des points de tous les modes.' },
+  { id: 'quiz', label: 'Quiz', filterLabel: 'Quiz', field: 'quiz_points', hint: 'Points gagnés dans les quiz classiques, illustrés et adultes.' },
+  { id: 'blind', label: 'Blind test', filterLabel: 'Blind tests', field: 'blind_points', hint: 'Points gagnés dans les Blind Tests Musicaux.' },
+  { id: 'rent', label: 'Loyers', filterLabel: 'Loyers', field: 'rent_points', hint: 'Points gagnés dans Devine le Loyer, bonus de victoire inclus.' },
+  { id: 'arcade', label: 'Arcade', filterLabel: 'Arcade', field: 'arcade_points', hint: 'Points gagnés dans Snake des potes.' },
+]
+
+const modeMeta = [
+  { id: 'quiz', label: 'Quiz', Icon: CircleHelp, hint: 'Parties de quiz classique, illustré ou adulte.' },
+  { id: 'blind', label: 'Blind test', Icon: Disc3, hint: 'Parties de Blind Test Musical.' },
+  { id: 'rent', label: 'Loyers', Icon: Banknote, hint: 'Parties de Devine le Loyer, classique ou battle.' },
+  { id: 'personality', label: 'Questionnaires', Icon: HeartHandshake, hint: 'Tests de personnalité terminés.' },
+  { id: 'arcade', label: 'Arcade', Icon: Gamepad2, hint: 'Parties de Snake des potes terminées.' },
+]
+
+function ModeBars({ stats }) {
+  const modes = modeCounts(stats)
+  const max = Math.max(1, ...modeMeta.map(({ id }) => modes[id]))
+  return <section className="lb-modes-card" aria-labelledby="lb-modes-title">
+    <div className="lb-modes-head"><h3 id="lb-modes-title">Modes de jeu</h3><span>{number.format(stats.games)} parties</span></div>
+    <ul>
+      {modeMeta.map(({ id, label, Icon, hint }) => <li key={id}>
+        <div className="lb-mode-line">
+          <Tooltip tip={hint} inline>
+            <span className="lb-mode-name" tabIndex={0}><Icon size={14} aria-hidden="true" /><span>{label}</span></span>
+          </Tooltip>
+          <b>{number.format(modes[id])}</b>
+        </div>
+        <span className="lb-mode-track" aria-hidden="true"><i style={{ width: `${(modes[id] / max) * 100}%` }} /></span>
+      </li>)}
+    </ul>
+  </section>
+}
+
+function StatHighlight({ Icon, label, value, sub, hint, accent = false }) {
+  return <Tooltip tip={hint}>
+    <div className={'lb-highlight' + (accent ? ' accent' : '')}>
+      <span className="lb-highlight-icon"><Icon size={16} aria-hidden="true" /></span>
+      <span className="lb-highlight-label">{label}</span>
+      <strong>{value}</strong>
+      {sub && <small>{sub}</small>}
+    </div>
+  </Tooltip>
+}
+
+function StatsOverview({ stats }) {
   if (!stats) return null
   const total = totalQuestions(stats)
   const percent = accuracyPercent(stats)
-  const modes = modeCounts(stats)
-  return <div className="account-stats">
-    <StatTile label="Parties jouées" value={number.format(stats.games)} />
-    <StatTile label="Quiz" value={number.format(modes.quiz)} />
-    <StatTile label="Blind tests" value={number.format(modes.blind)} />
-    <StatTile label="Loyers" value={number.format(modes.rent)} />
-    <StatTile label="Questionnaires" value={number.format(modes.personality)} />
-    <StatTile label="Arcade" value={number.format(modes.arcade)} />
-    <StatTile label="Bonnes réponses" value={`${number.format(stats.correct ?? 0)} / ${number.format(total)}`} />
-    <StatTile label="Taux de réussite" value={percent != null ? percent + ' %' : '—'} />
-    <StatTile label="Mauvaises réponses" value={number.format(stats.wrong)} />
-    <StatTile label="Temps moyen" value={stats.avgResponseMs != null ? responseSeconds.format(stats.avgResponseMs / 1000) + ' s' : '—'} />
-    <StatTile label="Meilleure série" value={number.format(stats.best_streak)} />
-    <StatTile label="Meilleur score" value={number.format(stats.best_score)} />
-    <StatTile label="Total de points" value={number.format(stats.total_points)} accent />
+  const points = modePoints(stats)
+  const avg = stats.avgResponseMs != null ? `${responseSeconds.format(stats.avgResponseMs / 1000)} s` : '—'
+  return <div className="lb-stats">
+    <div className="lb-highlight-grid">
+      <StatHighlight Icon={Trophy} label="Total de points" value={<>{number.format(stats.total_points)}<small> pts</small></>} sub="tous modes" hint="Somme des points de tous les modes de jeu." accent />
+      <StatHighlight Icon={Target} label="Taux de réussite" value={percent != null ? percent + ' %' : '—'} sub={`${number.format(stats.correct ?? 0)} / ${number.format(total)} bonnes réponses`} hint="Bonnes réponses divisées par toutes les réponses de quiz et blind test (bonnes, mauvaises et temps écoulés)." />
+      <StatHighlight Icon={Zap} label="Temps moyen" value={avg} sub={avg === '—' ? 'aucune réponse' : 'sur les bonnes réponses'} hint="Temps de réponse moyen sur les bonnes réponses." />
+      <StatHighlight Icon={Flame} label="Meilleure série" value={number.format(stats.best_streak)} sub="bonnes réponses d’affilée" hint="Plus longue suite de bonnes réponses consécutives." />
+    </div>
+    <div className="lb-compact-grid">
+      <StatTile label="Parties jouées" value={number.format(stats.games)} hint="Toutes les parties terminées, tous modes confondus." />
+      <StatTile label="Mauvaises réponses" value={number.format(stats.wrong)} hint="Réponses fausses aux quiz et blind tests." />
+      <StatTile label="Meilleur score" value={number.format(stats.best_score)} hint="Meilleur score réalisé sur une seule partie." />
+    </div>
+    <ModeBars stats={stats} />
+    <div className="mode-points" aria-label="Points par mode">
+      {modePointFilters.map(({ id, label, hint }) => <Tooltip key={id} tip={hint} inline>
+        <span className="mode-point" tabIndex={0}><small>{label}</small><b>{number.format(points[id] ?? 0)}</b></span>
+      </Tooltip>)}
+    </div>
   </div>
+}
+
+function PlayerStatsGrid({ stats }) {
+  return <StatsOverview stats={stats} />
 }
 
 function PlayerStatsModal({ player, onClose }) {
@@ -253,9 +369,9 @@ function PlayerStatsModal({ player, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return <div className="stats-modal" role="dialog" aria-modal="true" aria-label={`Statistiques de ${player.name}`} onClick={onClose}>
-    <div className="stats-modal-card" onClick={(event) => event.stopPropagation()}>
+    <div className="stats-modal-card lb-stats-modal" onClick={(event) => event.stopPropagation()}>
       <div className="stats-modal-head">
-        <div className="stats-hover-head">
+        <div className="lb-modal-profile">
           <RankedAvatar player={player} size="normal" />
           <div>
             <strong><PlayerName player={player} /><RoleTitle player={player} /></strong>
@@ -264,46 +380,58 @@ function PlayerStatsModal({ player, onClose }) {
         </div>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer"><X size={20} /></button>
       </div>
-      <PlayerStatsGrid stats={player} />
+      <StatsOverview stats={player} />
     </div>
   </div>
 }
 
-function GlobalRankingList({ leaderboard, selfId }) {
+function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
   const [selected, setSelected] = useState(null)
   if (!leaderboard.length) return <p className="field-note">Aucun score enregistré pour l’instant.</p>
+  const maxPoints = Math.max(1, ...leaderboard.map((row) => row.activePoints ?? row.total_points ?? 0))
   return <>
-    <ol className="global-ranking">
+    <ol className="lb-ranking">
       {leaderboard.map((row) => {
         const modes = modeCounts(row)
+        const total = totalQuestions(row)
+        const percent = accuracyPercent(row)
+        const active = row.activePoints ?? row.total_points ?? 0
+        const self = Boolean(selfId && row.id === selfId)
         return <li
           key={row.id}
-          className={'clickable' + (selfId && row.id === selfId ? ' self' : '')}
-          style={cardFrame(row)}
+          className={'lb-rank-row' + (self ? ' self' : '') + (row.rank <= 3 ? ' top' : '')}
           role="button"
           tabIndex={0}
           onClick={() => setSelected(row)}
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
           aria-label={`Voir les statistiques de ${row.name}`}
         >
-          <span className={'rank-medal' + (row.rank <= 3 ? ' top' : '')}>{row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}</span>
+          <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
+            {row.rank <= 3 && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
+            <span>#{row.rank}</span>
+          </span>
           <RankedAvatar player={row} />
-          <div className="rank-main">
-            <strong><PlayerName player={row} /><RoleTitle player={row} />{selfId && row.id === selfId && <small> (toi)</small>}</strong>
-            <div className="rank-meta">
-              <span>{number.format(row.correct ?? 0)}/{number.format(totalQuestions(row))} bonnes</span>
-              <span className="rank-bar" aria-hidden="true"><i style={{ width: (accuracyPercent(row) ?? 0) + '%' }} /></span>
+          <div className="lb-rank-main">
+            <div className="lb-rank-top">
+              <strong>
+                <PlayerName player={row} /><RoleTitle player={row} />
+                {self && <small> (toi)</small>}
+                {row.rank === 1 && <span className="lb-tag leader">Leader</span>}
+                {self && <span className="lb-tag current">Actuel</span>}
+              </strong>
+              <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
+            </div>
+            <div className="lb-rank-meta">
+              <span>{number.format(row.correct ?? 0)}/{number.format(total)} ({percent != null ? percent + ' %' : '—'})</span>
+              <span>·</span>
               <span>{row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
             </div>
-            <div className="rank-modes" aria-label="Parties par mode">
-              <span>Quiz <b>{number.format(modes.quiz)}</b></span>
-              <span>Blind <b>{number.format(modes.blind)}</b></span>
-              <span>Loyers <b>{number.format(modes.rent)}</b></span>
-              <span>Tests <b>{number.format(modes.personality)}</b></span>
-              <span>Arcade <b>{number.format(modes.arcade)}</b></span>
+            <span className="lb-rank-bar" aria-hidden="true"><i style={{ width: `${(active / maxPoints) * 100}%` }} /></span>
+            <div className="lb-rank-modes" aria-label="Parties par mode">
+              {modeMeta.filter(({ id }) => modes[id] > 0).map(({ id, label }) => <span key={id}>{label} <b>{number.format(modes[id])}</b></span>)}
+              {!modeMeta.some(({ id }) => modes[id] > 0) && <span>Aucune partie</span>}
             </div>
           </div>
-          <span className="rank-score">{number.format(row.total_points)} <small>pts</small></span>
         </li>
       })}
     </ol>
@@ -731,6 +859,7 @@ export function LeaderboardPage({ account, onClose }) {
   const { session, googleClientId, loginWithGoogle, logout, loadProfile, loadLeaderboard } = account
   const [profile, setProfile] = useState(null)
   const [leaderboard, setLeaderboard] = useState([])
+  const [mode, setMode] = useState('global')
   const [error, setError] = useState('')
   const [backend, setBackend] = useState(null)
 
@@ -757,53 +886,71 @@ export function LeaderboardPage({ account, onClose }) {
     for (const key of Object.keys(sum)) sum[key] += modes[key]
     return sum
   }, { quiz: 0, blind: 0, rent: 0, personality: 0, arcade: 0 })
+  const filter = modePointFilters.find((item) => item.id === mode) ?? modePointFilters[0]
+  const ranked = leaderboard
+    .map((row) => ({ ...row, activePoints: Number(row[filter.field] ?? 0) }))
+    .sort((a, b) => b.activePoints - a.activePoints || b.correct - a.correct || a.name.localeCompare(b.name, 'fr'))
+    .map((row, index) => ({ ...row, rank: index + 1 }))
+  const activeTotal = ranked.reduce((sum, row) => sum + row.activePoints, 0)
+  const playedModes = modeMeta.filter(({ id }) => modeTotals[id] > 0).map(({ label }) => label)
+  const modesLabel = playedModes.length ? playedModes.join(', ') : 'Quiz, Blind test, Loyers, Arcade'
+  const me = profile?.player ?? session?.player
 
-  return <main className="page-width-wide game-page leaderboard-page">
-    <div className="leaderboard-heading">
-      <div>
-        <p className="lb-eyebrow">Classement général</p>
-        <h1 className="display">La Bande de Quiz</h1>
-        <p className="lb-sub">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} jouée{totalGames > 1 ? 's' : ''}</p>
-        <p className="lb-modes">Quiz <b>{number.format(modeTotals.quiz)}</b> · Blind <b>{number.format(modeTotals.blind)}</b> · Loyers <b>{number.format(modeTotals.rent)}</b> · Tests <b>{number.format(modeTotals.personality)}</b> · Arcade <b>{number.format(modeTotals.arcade)}</b></p>
-        {backend && <p className={'db-badge ' + (backend.comptes === 'supabase' ? 'ok' : backend.comptes === 'sqlite' ? 'warn' : '')}>
-          {backend.comptes === 'supabase' ? '🟢 Données : Supabase (persistant)' : backend.comptes === 'sqlite' ? '🔴 Données : SQLite local (non persistant)' : '❓ Statut inconnu'}
-          {backend.comptes === 'sqlite' && <small> · URL:{String(backend.supabaseUrl)} · clé:{String(backend.supabaseKey)}</small>}
-        </p>}
+  return <main className="page-width-wide game-page leaderboard-page lb-page">
+    <header className="lb-page-head">
+      <div className="lb-page-intro">
+        <p className="lb-eyebrow">Classement général · La Bande de Quiz
+          {backend && <span className={'lb-db-pill ' + (backend.comptes === 'supabase' ? 'ok' : backend.comptes === 'sqlite' ? 'warn' : '')}>
+            <i aria-hidden="true" />{backend.comptes === 'supabase' ? 'Supabase (persistant)' : backend.comptes === 'sqlite' ? 'SQLite local' : 'Statut inconnu'}
+          </span>}
+        </p>
+        <h1 className="display lb-title"><Trophy size={30} aria-hidden="true" /> La Bande de Quiz</h1>
+        <p className="lb-sub">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} jouée{totalGames > 1 ? 's' : ''} · {modesLabel}</p>
       </div>
-      <button className="button secondary" onClick={onClose}><ArrowLeft size={17} /> Retour</button>
-    </div>
-    <div className="leaderboard-grid">
-      <section className="panel leaderboard-me" style={cardFrame(profile?.player)}>
-        <div className="section-head"><h2>Mon classement</h2><UserRound size={20} /></div>
+      <button className="button secondary" onClick={onClose}><ArrowLeft size={17} /> Retour au jeu</button>
+    </header>
+
+    <div className="lb-grid">
+      <section className="panel lb-me-card">
+        <div className="lb-card-head">
+          <h2>Mon classement & statistiques</h2>
+          {session && <button type="button" className="lb-logout" onClick={logout} title="Déconnexion" aria-label="Déconnexion"><LogOut size={15} /></button>}
+        </div>
         {session ? <>
-          <div className="account-head">
-            <RankedAvatar player={session.player} size="normal" />
-            <div className="account-identity">
-              <strong><EditableName account={account} player={session.player} onSaved={() => {
+          <div className="lb-profile">
+            <RankedAvatar player={me} size="normal" />
+            <div className="lb-profile-info">
+              <strong><EditableName account={account} player={me} onSaved={() => {
                 loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
                 loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
-              }} /><RoleTitle player={session.player} /></strong>
-              {session.player.email && <small>{session.player.email}</small>}
+              }} /><RoleTitle player={me} /></strong>
+              <span>#{profile?.rank ?? '—'} <small>sur {number.format(profile?.totalPlayers ?? 0)} joueur{(profile?.totalPlayers ?? 0) > 1 ? 's' : ''}</small></span>
             </div>
-            <button className="button secondary small" onClick={logout}><LogOut size={15} /> Déconnexion</button>
+            <div className="lb-profile-points"><Trophy size={19} aria-hidden="true" /><strong>{number.format(profile?.stats?.total_points ?? 0)}</strong><small>pts</small></div>
           </div>
-          {profile ? <>
-            <div className="lb-me-topline">
-              <span className="lb-rank-pill">#{profile.rank}</span>
-              <span className="lb-me-of">sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}</span>
-            </div>
-            <PlayerStatsGrid stats={profile.stats} />
-          </> : <p className="field-note">Chargement…</p>}
-          <BannerEditor account={account} player={profile?.player ?? session.player} onSaved={() => {
-            loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
-            loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
-          }} />
-        </> : <LoginMenu account={account} onError={setError} />}
+          <details className="lb-banner-edit">
+            <summary><span>Bannière : {me?.name ?? 'joueur'}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+            <BannerEditor account={account} player={me} onSaved={() => {
+              loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+              loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+            }} />
+          </details>
+          {profile ? <StatsOverview stats={profile.stats} /> : <p className="field-note">Chargement…</p>}
+        </> : <div className="lb-login"><LoginMenu account={account} onError={setError} /></div>}
         {error && <p className="error-text" role="alert">{error}</p>}
       </section>
-      <section className="panel leaderboard-global">
-        <div className="section-head"><h2>Tous les joueurs</h2><Trophy size={20} /></div>
-        <GlobalRankingList leaderboard={leaderboard} selfId={session?.player?.id} />
+
+      <section className="panel lb-global-card">
+        <div className="lb-global-head">
+          <h2><Trophy size={20} aria-hidden="true" /> Tous les joueurs</h2>
+          <div className="lb-filters" role="group" aria-label="Filtrer les points par mode">
+            {modePointFilters.map(({ id, label, filterLabel, hint }) => <Tooltip key={id} tip={hint} inline>
+              <button type="button" className="lb-filter" aria-pressed={mode === id} onClick={() => setMode(id)}>{filterLabel ?? label}</button>
+            </Tooltip>)}
+          </div>
+        </div>
+        <p className="lb-filter-summary">{filter.filterLabel ?? filter.label} · <b>{number.format(activeTotal)}</b> points · <span>Clique sur un joueur pour ses stats</span></p>
+        <GlobalRankingList leaderboard={ranked} selfId={session?.player?.id} mode={mode} />
       </section>
     </div>
   </main>

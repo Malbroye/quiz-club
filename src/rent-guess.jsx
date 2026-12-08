@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import {
   formatRent, formatRooms, formatSurface, rentBattleHp, rentDurationOptions, rentGuessRange,
-  rentMaxPoints, rentPoolSize, rentRevealDuration, rentTotalOptions,
+  rentMaxPoints, rentPoolSize, rentRevealDuration, rentTotalOptions, rentWinBonus,
 } from '../shared/rents.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import './rent-guess.css'
@@ -231,6 +231,7 @@ export function RentGuessIntro({ state }) {
       {rents.battle
         ? <li><strong>Battle royale</strong><span>{rents.hpMax} PV. Le plus proche ne perd rien, les autres perdent leur écart en PV ({rents.maxDamage} max par manche).</span></li>
         : <li><strong>Précision + rapidité</strong><span>Jusqu’à {rentMaxPoints + 200} points : l’écart au loyer réel compte le plus.</span></li>}
+      <li><strong>Bonus de victoire</strong><span>+{rentWinBonus} points pour le gagnant, ajoutés au classement Loyers.</span></li>
       <li><strong>{rents.available} annonce{rents.available > 1 ? 's' : ''}</strong><span>{rents.market.label} · photos et carte Google Maps.</span></li>
     </ul>
     <p className="field-note">Annonces importées avec Scrapling depuis les données publiques de rentguessr (SeLoger). Les loyers affichés sont ceux des annonces d’origine.</p>
@@ -502,6 +503,7 @@ export function RentGuessResults({ state, action, leave, error }) {
     <div className="game-heading">
       <p className="eyebrow">Devine le Loyer · {rents.market.label}{rents.battle && ' · Battle'}</p>
       <h1 className="display">{winner ? `${winner.name} ${rents.battle ? 'remporte la battle' : 'remporte la mise'} !` : 'Fin de la partie'}</h1>
+      <p className="field-note rent-final-bonus">Le gagnant marque <strong>+{rentWinBonus} points</strong> de plus au classement Loyers.</p>
     </div>
     {rents.battle && battleRows
       ? <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Dernier classement</h2><HeartPulse size={23} /></div>

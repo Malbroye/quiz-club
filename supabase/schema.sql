@@ -35,6 +35,11 @@ create table if not exists public.stats (
   best_streak int not null default 0,
   best_score int not null default 0,
   total_points bigint not null default 0,
+  quiz_points bigint not null default 0,
+  blind_points bigint not null default 0,
+  rent_points bigint not null default 0,
+  personality_points bigint not null default 0,
+  arcade_points bigint not null default 0,
   last_seen bigint not null default 0
 );
 
@@ -43,9 +48,22 @@ alter table public.stats add column if not exists quiz_games int not null defaul
 alter table public.stats add column if not exists rent_games int not null default 0;
 alter table public.stats add column if not exists personality_games int not null default 0;
 alter table public.stats add column if not exists arcade_games int not null default 0;
+alter table public.stats add column if not exists quiz_points bigint not null default 0;
+alter table public.stats add column if not exists blind_points bigint not null default 0;
+alter table public.stats add column if not exists rent_points bigint not null default 0;
+alter table public.stats add column if not exists personality_points bigint not null default 0;
+alter table public.stats add column if not exists arcade_points bigint not null default 0;
 update public.stats
 set quiz_games = greatest(games - blind_tests - rent_games - personality_games - arcade_games, 0)
 where quiz_games = 0;
+-- Anciennes stats : les points non détaillés sont attribués au quiz.
+update public.stats
+set quiz_points = total_points
+where quiz_points = 0
+  and blind_points = 0
+  and rent_points = 0
+  and personality_points = 0
+  and arcade_points = 0;
 
 create table if not exists public.settings (
   key text primary key,
@@ -53,9 +71,10 @@ create table if not exists public.settings (
 );
 
 -- Enregistre (ou met à jour) les stats d'une partie de façon atomique.
--- On supprime l'ancienne signature pour que les appels avec seulement les
+-- On supprime les anciennes signatures pour que les appels avec seulement les
 -- paramètres historiques utilisent les nouveaux paramètres par défaut.
 drop function if exists public.record_stats(text, int, int, int, int, bigint, int, int, int, int);
+drop function if exists public.record_stats(text, int, int, int, int, bigint, int, int, int, int, int, int, int, int);
 
 create or replace function public.record_stats(
   p_player_id text,
@@ -71,15 +90,22 @@ create or replace function public.record_stats(
   p_quiz int default 0,
   p_rent int default 0,
   p_personality int default 0,
-  p_arcade int default 0
+  p_arcade int default 0,
+  p_quiz_points int default 0,
+  p_blind_points int default 0,
+  p_rent_points int default 0,
+  p_personality_points int default 0,
+  p_arcade_points int default 0
 ) returns void language plpgsql as $$
 begin
   insert into public.stats (
     player_id, games, blind_tests, quiz_games, rent_games, personality_games, arcade_games,
-    correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, last_seen
+    correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points,
+    quiz_points, blind_points, rent_points, personality_points, arcade_points, last_seen
   ) values (
     p_player_id, 1, p_blind, p_quiz, p_rent, p_personality, p_arcade,
     p_correct, p_wrong, p_timeouts, p_response_ms, p_timed_correct, p_best_streak, p_best_score, p_total_points,
+    p_quiz_points, p_blind_points, p_rent_points, p_personality_points, p_arcade_points,
     (extract(epoch from now()) * 1000)::bigint
   )
   on conflict (player_id) do update set
@@ -97,5 +123,10 @@ begin
     best_streak = greatest(stats.best_streak, excluded.best_streak),
     best_score = greatest(stats.best_score, excluded.best_score),
     total_points = stats.total_points + excluded.total_points,
+    quiz_points = stats.quiz_points + excluded.quiz_points,
+    blind_points = stats.blind_points + excluded.blind_points,
+    rent_points = stats.rent_points + excluded.rent_points,
+    personality_points = stats.personality_points + excluded.personality_points,
+    arcade_points = stats.arcade_points + excluded.arcade_points,
     last_seen = excluded.last_seen;
 end $$;

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { act, addPlayer, createRoom, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
 import { aimArcade, arcadeFrame, arcadeStep, tickArcade } from '../shared/arcade.js'
+import { rentWinBonus } from '../shared/rents.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
 import { openAccounts, openSupabaseAccounts, verifyGoogleIdToken } from './accounts.js'
 
@@ -182,14 +183,31 @@ function roomMode(room) {
   return room.settings.blindGenres.length > 0 ? 'blind' : 'quiz'
 }
 
+function rentWinner(room) {
+  const players = [...room.players.values()]
+  if (!players.length) return null
+  if (room.rents?.battle) {
+    const alive = players.filter((player) => (player.hp ?? 0) > 0)
+    const pool = alive.length ? alive : players
+    return [...pool].sort((a, b) =>
+      (b.hp ?? 0) - (a.hp ?? 0) || (b.score ?? 0) - (a.score ?? 0) || (b.correctCount ?? 0) - (a.correctCount ?? 0),
+    )[0]
+  }
+  return [...players].sort((a, b) =>
+    (b.score ?? 0) - (a.score ?? 0) || (b.correctCount ?? 0) - (a.correctCount ?? 0),
+  )[0]
+}
+
 async function recordFinalStats(record) {
   const mode = roomMode(record.room)
   const quizLike = mode === 'quiz' || mode === 'blind'
+  const winner = mode === 'rent' ? rentWinner(record.room) : null
   for (const player of record.room.players.values()) {
     if (player.bot || !player.accountId) continue
     const stats = { mode }
     if (quizLike) {
       Object.assign(stats, {
+        points: player.score ?? 0,
         correct: player.correctCount ?? 0,
         wrong: player.wrongCount ?? 0,
         timeouts: player.timedOut ?? 0,
@@ -197,8 +215,13 @@ async function recordFinalStats(record) {
         timedCorrect: player.timedCorrect ?? 0,
         bestStreak: player.bestStreak ?? 0,
         bestScore: player.score ?? 0,
-        totalPoints: player.score ?? 0,
       })
+    } else if (mode === 'rent') {
+      stats.points = (player.score ?? 0) + (player.id === winner?.id ? rentWinBonus : 0)
+      stats.bestScore = player.score ?? 0
+    } else if (mode === 'arcade') {
+      stats.points = player.score ?? 0
+      stats.bestScore = player.score ?? 0
     }
     await accounts.recordStats(player.accountId, stats)
   }

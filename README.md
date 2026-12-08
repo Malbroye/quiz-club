@@ -147,6 +147,8 @@ L’accueil est volontairement court : **Préparer une partie**, **Inviter des g
 
 Le classement et la fiche d’un joueur comptent les parties terminées par mode : **Quiz**, **Blind test**, **Devine le Loyer**, **Questionnaires de personnalité** et **Arcade**. Le total « Parties jouées » additionne tous les modes ; les points et la précision restent calculés sur les modes quiz et blind test pour ne pas mélanger les échelles. En solo, le navigateur envoie le résultat à la fin de la partie ; en ligne, le serveur l’enregistre automatiquement. Les colonnes `quiz_games`, `rent_games`, `personality_games` et `arcade_games` sont ajoutées par [supabase/schema.sql](supabase/schema.sql) et par la migration SQLite automatique.
 
+Les points sont également répartis par mode (`quiz_points`, `blind_points`, `rent_points`, `arcade_points`) et le classement peut être filtré sur **Général**, **Quiz**, **Blind test**, **Loyers** ou **Arcade**. Le gagnant d’une partie de Devine le Loyer reçoit **500 points de bonus** pour le classement Loyers. Clique sur un joueur pour ouvrir sa fiche complète : les pastilles de points par mode et chaque statistique expliquent leur calcul au survol.
+
 
 ## Organisation du code
 

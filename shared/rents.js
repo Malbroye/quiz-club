@@ -17,6 +17,7 @@ export const rentDefaults = { total: 5, duration: 60 }
 export const rentRevealDuration = 7_000
 export const rentMaxPoints = 1000
 export const rentMaxSpeedBonus = 200
+export const rentWinBonus = 500
 export const rentZeroError = 0.5
 export const rentCorrectThreshold = 0.10
 export const rentBattleHp = 100

@@ -12,7 +12,7 @@ import { getPersonalityQuestion } from '../shared/personality.js'
 import { chatHistoryLimit } from '../shared/lobby-chat.js'
 import { arcadeLimit } from '../shared/arcade.js'
 import { RentGuessIntro, RentGuessResults, RentGuessReveal, RentGuessRound, RentGuessSetup } from './rent-guess.jsx'
-import { rentAvailableMarkets, rentDefaults, rentPoolSize } from '../shared/rents.js'
+import { rentAvailableMarkets, rentDefaults, rentPoolSize, rentWinBonus } from '../shared/rents.js'
 import { ArcadeIntro, ArcadeResults, ArcadeRound, headSource } from './arcade.jsx'
 import { BlindPlayer, BlindReveal } from './blind-test.jsx'
 import { PlayerAvatar, PlayerName, ProfileAppearance } from './profile.jsx'
@@ -1261,6 +1261,7 @@ function App() {
     const stats = { mode }
     if ((mode === 'quiz' || mode === 'blind') && self) {
       Object.assign(stats, {
+        points: self.score ?? 0,
         correct: self.correctCount ?? 0,
         wrong: self.wrongCount ?? 0,
         timeouts: self.timedOut ?? 0,
@@ -1268,8 +1269,11 @@ function App() {
         timedCorrect: self.timedCorrect ?? 0,
         bestStreak: self.bestStreak ?? 0,
         bestScore: self.score ?? 0,
-        totalPoints: self.score ?? 0,
       })
+    } else if (mode === 'rent') {
+      const winnerId = state.rents?.battle ? state.rents.standings?.[0]?.id : state.ranking[0]?.id
+      stats.points = (self?.score ?? 0) + (winnerId === state.selfId ? rentWinBonus : 0)
+      stats.bestScore = self?.score ?? 0
     }
     account.submitStats(stats)
   }, [state?.phase, state?.local, account.session])
