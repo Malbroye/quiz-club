@@ -46,7 +46,7 @@ if (process.env.RENDER && !useSupabase) {
 // Valeur par défaut pour que la connexion fonctionne sans variable d'environnement,
 // y compris sur Render.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '713606297228-uh797ncooqu9jmu8kg0j4n8p92oqj5i5.apps.googleusercontent.com'
-app.use(express.json({ limit: '64kb' }))
+app.use(express.json({ limit: '256kb' }))
 app.get('/health', (_request, response) => response.json({
   ok: true,
   comptes: useSupabase ? 'supabase' : 'sqlite',
@@ -198,13 +198,34 @@ function rentWinner(room) {
   )[0]
 }
 
+function arcadeWinner(room) {
+  const snakes = room.arcade?.snakes
+  if (!snakes?.length) return null
+  const [first] = [...snakes].sort((a, b) =>
+    Number(b.connectedAtFinish ?? true) - Number(a.connectedAtFinish ?? true) || (b.score ?? 0) - (a.score ?? 0),
+  )
+  return room.players.get(first.id) ?? null
+}
+
+function gameWinner(room, mode) {
+  if (mode === 'rent') return rentWinner(room)
+  if (mode === 'arcade') return arcadeWinner(room)
+  if (mode === 'personality') return null
+  return room.ranking?.[0] ?? null
+}
+
 async function recordFinalStats(record) {
   const mode = roomMode(record.room)
   const quizLike = mode === 'quiz' || mode === 'blind'
-  const winner = mode === 'rent' ? rentWinner(record.room) : null
+  const winner = gameWinner(record.room, mode)
   for (const player of record.room.players.values()) {
     if (player.bot || !player.accountId) continue
-    const stats = { mode }
+    const stats = {
+      mode,
+      won: Boolean(winner && winner.id === player.id),
+      themes: mode === 'quiz' ? record.room.settings.themes : [],
+      blindGenres: mode === 'blind' ? record.room.settings.blindGenres : [],
+    }
     if (quizLike) {
       Object.assign(stats, {
         points: player.score ?? 0,
@@ -362,13 +383,25 @@ io?.on('connection', (socket) => {
     const accountId = account?.id ?? null
     if (accountId) {
       player.accountId = accountId
+      // Le profil de compte est la source de vérité pour l'identité et la personnalisation.
+      if (account.name) player.name = account.name
+      if (account.avatar) player.avatar = account.avatar
+      player.picture = account.picture ?? null
+      player.photo = account.photo ?? undefined
+      player.photoPreview = account.photoPreview ?? undefined
       player.role = account.role ?? null
       player.badge = account.badge ?? null
       player.title = account.title ?? null
       player.color = account.color ?? null
       player.pillFont = account.pillFont ?? null
       player.pillSolid = account.pillSolid === true
-      for (const key of ['nameColor', 'nameBackground', 'nameFont', 'nameBold', 'nameItalic', 'nameDecoration', 'nameAnimation']) {
+      for (const key of [
+        'nameColor', 'nameBackground', 'nameBackground2', 'nameBorderColor', 'nameFont', 'nameBold', 'nameItalic',
+        'nameUppercase', 'nameDecoration', 'nameAnimation', 'nameSize', 'nameSpacing', 'namePaddingX', 'namePaddingY',
+        'nameMarginX', 'nameMarginY', 'nameRadius', 'nameBorderWidth', 'nameShadow', 'nameBackdrop',
+        'cardDesign', 'cardColor', 'cardSecondary', 'cardIntensity', 'cardBorderWidth', 'cardRadius',
+        'badges', 'modeBadges', 'showRoleBadge', 'showRoleTitle', 'showRankMedal', 'showLeaderTag', 'showCurrentTag', 'showModeBadges',
+      ]) {
         if (account[key] !== undefined) player[key] = account[key]
       }
     }

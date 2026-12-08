@@ -21,7 +21,20 @@ export function isCustomNameColor(value) {
 export const nameFonts = ['default', 'serif', 'mono']
 export const nameDecorations = ['none', 'underline', 'boxed']
 export const nameAnimations = ['none', 'shimmer', 'pulse']
+export const nameBackdrops = ['none', 'solid', 'gradient', 'glass']
 export const cardDesigns = ['none', 'gradient', 'glow', 'neon', 'gold', 'glass', 'rainbow', 'stripes', 'sunset', 'ocean', 'fire', 'dashed']
+export const profileModes = ['quiz', 'blind', 'rent', 'personality', 'arcade']
+export const profileBadgePalette = ['⭐', '🔥', '👑', '🎯', '🚀', '💎', '🎵', '🏆', '🦊', '👾', '💫', '⚡', '🍀', '🎮', '🧠', '😎']
+
+const clampNumber = (value, min, max, fallback) => {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return fallback
+  return Math.min(max, Math.max(min, Math.round(number * 100) / 100))
+}
+
+const cleanBadge = (value) => typeof value === 'string'
+  ? value.trim().slice(0, 16)
+  : ''
 
 // Normalise le style de bannière/pseudo d'un joueur (utilisé côté client ET côté serveur).
 export function sanitizeNameStyle(input = {}) {
@@ -30,22 +43,57 @@ export function sanitizeNameStyle(input = {}) {
     ? source.nameColor.toLowerCase()
     : nameColors.some(({ id }) => id === source.nameColor) ? source.nameColor : undefined
   const background = isCustomNameColor(source.nameBackground) ? source.nameBackground.toLowerCase() : undefined
+  const background2 = isCustomNameColor(source.nameBackground2) ? source.nameBackground2.toLowerCase() : undefined
+  const borderColor = isCustomNameColor(source.nameBorderColor) ? source.nameBorderColor.toLowerCase() : undefined
+  const backdrop = nameBackdrops.includes(source.nameBackdrop)
+    ? source.nameBackdrop
+    : (background ? 'solid' : 'none')
   const style = {
     nameFont: nameFonts.includes(source.nameFont) ? source.nameFont : 'default',
     nameBold: source.nameBold === true,
     nameItalic: source.nameItalic === true,
+    nameUppercase: source.nameUppercase === true,
     nameDecoration: nameDecorations.includes(source.nameDecoration) ? source.nameDecoration : 'none',
     nameAnimation: nameAnimations.includes(source.nameAnimation) ? source.nameAnimation : 'none',
+    nameSize: clampNumber(source.nameSize, .8, 2, 1),
+    nameSpacing: clampNumber(source.nameSpacing, -1, 4, 0),
+    namePaddingX: clampNumber(source.namePaddingX, 0, 24, 6),
+    namePaddingY: clampNumber(source.namePaddingY, 0, 16, 2),
+    nameMarginX: clampNumber(source.nameMarginX, 0, 24, 0),
+    nameMarginY: clampNumber(source.nameMarginY, 0, 24, 0),
+    nameRadius: clampNumber(source.nameRadius, 0, 999, 999),
+    nameBorderWidth: clampNumber(source.nameBorderWidth, 0, 4, 0),
+    nameShadow: clampNumber(source.nameShadow, 0, 20, 0),
+    nameBackdrop: backdrop,
     cardDesign: cardDesigns.includes(source.cardDesign) ? source.cardDesign : 'none',
+    cardIntensity: clampNumber(source.cardIntensity, 0, 100, 100),
+    cardBorderWidth: clampNumber(source.cardBorderWidth, 0, 4, 1),
+    cardRadius: clampNumber(source.cardRadius, 0, 28, 12),
+    showRoleBadge: source.showRoleBadge !== false,
+    showRoleTitle: source.showRoleTitle !== false,
+    showRankMedal: source.showRankMedal !== false,
+    showLeaderTag: source.showLeaderTag !== false,
+    showCurrentTag: source.showCurrentTag !== false,
+    showModeBadges: source.showModeBadges !== false,
   }
   if (color !== undefined) style.nameColor = color
   if (background !== undefined) style.nameBackground = background
+  if (background2 !== undefined) style.nameBackground2 = background2
+  if (borderColor !== undefined) style.nameBorderColor = borderColor
   if (isCustomNameColor(source.cardColor)) style.cardColor = source.cardColor.toLowerCase()
+  if (isCustomNameColor(source.cardSecondary)) style.cardSecondary = source.cardSecondary.toLowerCase()
+  if (Array.isArray(source.badges)) {
+    style.badges = source.badges.map(cleanBadge).filter(Boolean).slice(0, 4)
+  }
+  if (Array.isArray(source.modeBadges)) {
+    style.modeBadges = [...new Set(source.modeBadges.filter((mode) => profileModes.includes(mode)))].slice(0, profileModes.length)
+  }
+  if (isAvatarPhoto(source.photoPreview, maxAvatarPreviewLength)) style.photoPreview = source.photoPreview
   return style
 }
 
 export const maxAvatarPhotoLength = 4096
-export const maxAvatarPreviewLength = 48 * 1024
+export const maxAvatarPreviewLength = 96 * 1024
 
 export function isAvatarPhoto(photo, limit = maxAvatarPhotoLength) {
   if (typeof photo !== 'string' || photo.length > limit) return false
@@ -934,9 +982,13 @@ export function view(room, id, now = Date.now()) {
   const votes = revealed ? tally(room) : null
   const gate = readyGate(room)
   const readiness = gate && readyPlayers(room, gate)
-  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, nameFont, nameBold, nameItalic, nameDecoration, nameAnimation, connected, bot, role, badge, title, color, pillFont, pillSolid }) => ({
+  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, nameBackground2, nameBorderColor, nameFont, nameBold, nameItalic, nameUppercase, nameDecoration, nameAnimation, nameSize, nameSpacing, namePaddingX, namePaddingY, nameMarginX, nameMarginY, nameRadius, nameBorderWidth, nameShadow, nameBackdrop, cardDesign, cardColor, cardSecondary, cardIntensity, cardBorderWidth, cardRadius, badges, modeBadges, showRoleBadge, showRoleTitle, showRankMedal, showLeaderTag, showCurrentTag, showModeBadges, connected, bot, role, badge, title, color, pillFont, pillSolid }) => ({
     id, name, avatar, photo, hasPhotoPreview: Boolean(photoPreview), connected, bot,
-    nameColor, nameBackground, nameFont, nameBold, nameItalic, nameDecoration, nameAnimation,
+    nameColor, nameBackground, nameBackground2, nameBorderColor, nameFont, nameBold, nameItalic, nameUppercase,
+    nameDecoration, nameAnimation, nameSize, nameSpacing, namePaddingX, namePaddingY, nameMarginX, nameMarginY,
+    nameRadius, nameBorderWidth, nameShadow, nameBackdrop, cardDesign, cardColor, cardSecondary, cardIntensity,
+    cardBorderWidth, cardRadius, badges, modeBadges, showRoleBadge, showRoleTitle, showRankMedal, showLeaderTag,
+    showCurrentTag, showModeBadges,
     role: role ?? null, badge: badge ?? null, title: title ?? null, color: color ?? null,
     pillFont: pillFont ?? null, pillSolid: pillSolid === true,
   })

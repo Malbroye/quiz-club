@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Banknote, ChevronDown, CircleHelp, Disc3, Flame, Gamepad2, HeartHandshake, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Target, Trophy, Type, UserRound, X, Zap } from 'lucide-react'
-import { PlayerName } from './profile.jsx'
-import { isCustomNameColor, nameColors } from '../shared/game.js'
+import { ArrowLeft, Banknote, CircleHelp, Disc3, Flame, Gamepad2, HeartHandshake, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Target, Trash2, Trophy, Type, Upload, UserRound, X, Zap } from 'lucide-react'
+import { PlayerBadges, PlayerName, preparePhoto, photoFormats } from './profile.jsx'
+import { avatars, isCustomNameColor, nameColors, profileBadgePalette } from '../shared/game.js'
+import { themeOptions, blindGenres } from '../shared/questions.js'
 
 const sessionKey = 'qc-account'
 const number = new Intl.NumberFormat('fr-FR')
@@ -30,22 +31,34 @@ const cardDesignOptions = [
 ]
 
 // Style du « cadre » du joueur dans le classement (pas juste le pseudo).
+function withAlpha(hex, alpha) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return `rgba(255, 210, 0, ${alpha})`
+  const [red, green, blue] = hex.slice(1).match(/../g).map((part) => Number.parseInt(part, 16))
+  return `rgba(${red}, ${green}, ${blue}, ${Math.min(1, Math.max(0, alpha))})`
+}
+
 function cardFrame(player) {
   const design = player?.cardDesign
   if (!design || design === 'none') return undefined
   const color = /^#[0-9a-fA-F]{6}$/.test(player?.cardColor || '') ? player.cardColor : '#ffd200'
-  const style = { borderColor: color }
-  if (design === 'gradient') style.background = `linear-gradient(135deg, ${color}33, transparent 72%)`
-  else if (design === 'glow') { style.background = 'var(--panel)'; style.boxShadow = `0 0 16px ${color}66, inset 0 0 14px ${color}1f` }
-  else if (design === 'neon') { style.background = 'var(--panel)'; style.boxShadow = `0 0 6px ${color}, 0 0 20px ${color}99` }
-  else if (design === 'gold') { style.borderColor = '#ffd200'; style.background = 'linear-gradient(135deg, #ffd20026, transparent 72%)'; style.boxShadow = '0 0 14px #ffd20055' }
-  else if (design === 'glass') { style.background = `linear-gradient(135deg, ${color}22, #ffffff10)`; style.backdropFilter = 'blur(6px)' }
-  else if (design === 'rainbow') { style.borderColor = '#ff8ac0'; style.background = 'linear-gradient(135deg, #ff5f6d40, #ffc37140, #47cf7340, #4facfe40, #a18cd140)'; style.boxShadow = '0 0 16px #a18cd155' }
-  else if (design === 'stripes') style.background = `repeating-linear-gradient(45deg, ${color}30 0 10px, transparent 10px 20px)`
-  else if (design === 'sunset') { style.background = 'linear-gradient(135deg, #ff7a0055, #ff2d9555)'; style.borderColor = '#ff5a8a'; style.boxShadow = '0 0 16px #ff2d9555' }
-  else if (design === 'ocean') { style.background = 'linear-gradient(135deg, #00c6ff44, #0072ff44)'; style.borderColor = '#2aa9ff'; style.boxShadow = '0 0 16px #0072ff55' }
-  else if (design === 'fire') { style.background = 'linear-gradient(135deg, #ff512f55, #f0981944)'; style.borderColor = '#ff7a2a'; style.boxShadow = '0 0 16px #ff512f55' }
-  else if (design === 'dashed') { style.borderStyle = 'dashed'; style.borderWidth = '2px' }
+  const secondary = /^#[0-9a-fA-F]{6}$/.test(player?.cardSecondary || '') ? player.cardSecondary : color
+  const intensity = Number.isFinite(Number(player?.cardIntensity)) ? Math.min(1, Math.max(0, Number(player.cardIntensity) / 100)) : 1
+  const borderWidth = Number.isFinite(Number(player?.cardBorderWidth)) ? Math.min(4, Math.max(0, Number(player.cardBorderWidth))) : 1
+  const radius = Number.isFinite(Number(player?.cardRadius)) ? Math.min(28, Math.max(0, Number(player.cardRadius))) : 12
+  const style = { borderWidth: `${borderWidth}px`, borderRadius: `${radius}px` }
+  if (borderWidth > 0) style.borderColor = color
+  else style.borderColor = 'transparent'
+  if (design === 'gradient') style.background = `linear-gradient(135deg, ${withAlpha(color, .24 * intensity)}, ${withAlpha(secondary, .06 * intensity)} 72%)`
+  else if (design === 'glow') { style.background = 'var(--panel)'; style.boxShadow = `0 0 18px ${withAlpha(color, .42 * intensity)}, inset 0 0 14px ${withAlpha(color, .12 * intensity)}` }
+  else if (design === 'neon') { style.background = 'var(--panel)'; style.boxShadow = `0 0 6px ${withAlpha(color, .85 * intensity)}, 0 0 22px ${withAlpha(color, .55 * intensity)}` }
+  else if (design === 'gold') { style.borderColor = '#ffd200'; style.background = `linear-gradient(135deg, ${withAlpha('#ffd200', .2 * intensity)}, transparent 72%)`; style.boxShadow = `0 0 16px ${withAlpha('#ffd200', .38 * intensity)}` }
+  else if (design === 'glass') { style.background = `linear-gradient(135deg, ${withAlpha(color, .24 * intensity)}, ${withAlpha(secondary, .08 * intensity)})`; style.backdropFilter = 'blur(6px)' }
+  else if (design === 'rainbow') { style.borderColor = '#ff8ac0'; style.background = 'linear-gradient(135deg, #ff5f6d40, #ffc37140, #47cf7340, #4facfe40, #a18cd140)'; style.boxShadow = `0 0 18px ${withAlpha('#a18cd1', .42 * intensity)}` }
+  else if (design === 'stripes') style.background = `repeating-linear-gradient(45deg, ${withAlpha(color, .2 * intensity)} 0 10px, transparent 10px 20px)`
+  else if (design === 'sunset') { style.background = `linear-gradient(135deg, ${withAlpha('#ff7a00', .4 * intensity)}, ${withAlpha('#ff2d95', .4 * intensity)})`; style.borderColor = '#ff5a8a'; style.boxShadow = `0 0 18px ${withAlpha('#ff2d95', .38 * intensity)}` }
+  else if (design === 'ocean') { style.background = `linear-gradient(135deg, ${withAlpha('#00c6ff', .3 * intensity)}, ${withAlpha('#0072ff', .3 * intensity)})`; style.borderColor = '#2aa9ff'; style.boxShadow = `0 0 18px ${withAlpha('#0072ff', .38 * intensity)}` }
+  else if (design === 'fire') { style.background = `linear-gradient(135deg, ${withAlpha('#ff512f', .4 * intensity)}, ${withAlpha('#f09819', .32 * intensity)})`; style.borderColor = '#ff7a2a'; style.boxShadow = `0 0 18px ${withAlpha('#ff512f', .38 * intensity)}` }
+  else if (design === 'dashed') { style.borderStyle = 'dashed'; style.borderWidth = `${Math.max(1, borderWidth)}px` }
   return style
 }
 
@@ -80,6 +93,7 @@ export function useAccount() {
 
   const request = useCallback((path, options = {}) => {
     return fetch(path, {
+      cache: 'no-store',
       ...options,
       headers: {
         'content-type': 'application/json',
@@ -123,6 +137,7 @@ export function useAccount() {
     const data = await request('/api/me', { method: 'POST', body: JSON.stringify(changes) })
     localStorage.setItem(sessionKey, JSON.stringify({ token: session.token, player: data.player }))
     setSession((current) => (current ? { token: current.token, player: data.player } : null))
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('qc-profile-updated'))
     return data.player
   }, [request, session?.token])
 
@@ -176,10 +191,10 @@ function AccountAvatar({ player, size = 'normal' }) {
   return <span className={'account-avatar ' + size}>{player.avatar ?? '👾'}</span>
 }
 
-export function RankedAvatar({ player, size = 'tiny' }) {
+export function RankedAvatar({ player, size = 'tiny', showAvatar = true }) {
   return <span className="ranked-avatar">
-    {player.badge && <span className="role-badge" aria-hidden="true">{player.badge}</span>}
-    <AccountAvatar player={player} size={size} />
+    {player.showRoleBadge !== false && player.badge && <span className="role-badge" aria-hidden="true">{player.badge}</span>}
+    {showAvatar && <AccountAvatar player={player} size={size} />}
   </span>
 }
 
@@ -193,7 +208,7 @@ function pillTextColor(hex) {
 }
 
 export function RoleTitle({ player }) {
-  if (!player.title) return null
+  if (!player.title || player.showRoleTitle === false) return null
   const color = player.color || undefined
   const style = {}
   if (color) {
@@ -273,6 +288,45 @@ function modeCounts(stats) {
   return { quiz, blind, rent, personality, arcade }
 }
 
+function modeWins(stats) {
+  return {
+    quiz: stats?.quiz_wins ?? 0,
+    blind: stats?.blind_wins ?? 0,
+    rent: stats?.rent_wins ?? 0,
+    personality: stats?.personality_wins ?? 0,
+    arcade: stats?.arcade_wins ?? 0,
+  }
+}
+
+function totalWins(stats) {
+  if (Number.isFinite(Number(stats?.wins))) return Number(stats.wins)
+  return Object.values(modeWins(stats)).reduce((sum, value) => sum + value, 0)
+}
+
+const themeLabels = new Map(themeOptions.map(({ id, name }) => [id, name]))
+const genreLabels = new Map(blindGenres.map(({ id, name }) => [id, name]))
+
+function readBreakdown(value) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value) } catch { return {} }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+}
+
+function breakdownRows(stats, kind) {
+  const data = readBreakdown(kind === 'theme' ? stats?.quiz_theme_stats : stats?.blind_genre_stats)
+  const labels = kind === 'theme' ? themeLabels : genreLabels
+  return Object.entries(data).map(([id, entry]) => {
+    const games = Math.max(0, Math.floor(Number(entry?.games) || 0))
+    const wins = Math.max(0, Math.min(games, Math.floor(Number(entry?.wins) || 0)))
+    return { id, label: labels.get(id) ?? id, games, wins, rate: games ? Math.round((wins / games) * 100) : 0 }
+  }).filter((row) => row.games > 0).sort((a, b) => b.wins - a.wins || b.rate - a.rate || b.games - a.games)
+}
+
+function topBreakdown(stats, kind) {
+  return breakdownRows(stats, kind).find((row) => row.wins > 0) ?? null
+}
+
 function modePoints(stats) {
   const total = stats?.total_points ?? 0
   const quiz = stats?.quiz_points ?? 0
@@ -303,16 +357,18 @@ const modeMeta = [
 
 function ModeBars({ stats }) {
   const modes = modeCounts(stats)
+  const wins = modeWins(stats)
+  const victories = totalWins(stats)
   const max = Math.max(1, ...modeMeta.map(({ id }) => modes[id]))
   return <section className="lb-modes-card" aria-labelledby="lb-modes-title">
-    <div className="lb-modes-head"><h3 id="lb-modes-title">Modes de jeu</h3><span>{number.format(stats.games)} parties</span></div>
+    <div className="lb-modes-head"><h3 id="lb-modes-title">Modes de jeu</h3><span>{number.format(stats.games)} parties · {number.format(victories)} victoire{victories > 1 ? 's' : ''}</span></div>
     <ul>
       {modeMeta.map(({ id, label, Icon, hint }) => <li key={id}>
         <div className="lb-mode-line">
           <Tooltip tip={hint} inline>
             <span className="lb-mode-name" tabIndex={0}><Icon size={14} aria-hidden="true" /><span>{label}</span></span>
           </Tooltip>
-          <b>{number.format(modes[id])}</b>
+          <span className="lb-mode-score"><b>{number.format(modes[id])}</b>{wins[id] > 0 && <span className="lb-mode-wins">🏆 {number.format(wins[id])}</span>}</span>
         </div>
         <span className="lb-mode-track" aria-hidden="true"><i style={{ width: `${(modes[id] / max) * 100}%` }} /></span>
       </li>)}
@@ -331,6 +387,27 @@ function StatHighlight({ Icon, label, value, sub, hint, accent = false }) {
   </Tooltip>
 }
 
+function BreakdownCard({ title, rows, emptyText }) {
+  if (!rows.length) return <section className="lb-breakdown-card">
+    <h3>{title}</h3>
+    <p className="field-note">{emptyText}</p>
+  </section>
+  const top = rows.find((row) => row.wins > 0)
+  return <details className="lb-breakdown-card">
+    <summary>
+      <span>{title}</span>
+      <b>{top ? `${top.label} · ${number.format(top.wins)} 🏆` : `${rows.length} catégorie${rows.length > 1 ? 's' : ''}`}</b>
+    </summary>
+    <ul>
+      {rows.map((row) => <li key={row.id}>
+        <span className="lb-breakdown-name" title={row.label}>{row.label}</span>
+        <span className="lb-breakdown-score"><b>{number.format(row.wins)}</b> victoire{row.wins > 1 ? 's' : ''} · {number.format(row.games)} partie{row.games > 1 ? 's' : ''}</span>
+        <span className="lb-breakdown-rate">{row.rate} %</span>
+      </li>)}
+    </ul>
+  </details>
+}
+
 function StatsOverview({ stats }) {
   if (!stats) return null
   const total = totalQuestions(stats)
@@ -346,10 +423,15 @@ function StatsOverview({ stats }) {
     </div>
     <div className="lb-compact-grid">
       <StatTile label="Parties jouées" value={number.format(stats.games)} hint="Toutes les parties terminées, tous modes confondus." />
+      <StatTile label="Victoires" value={number.format(totalWins(stats))} hint="Parties où tu termines premier, tous modes confondus." />
       <StatTile label="Mauvaises réponses" value={number.format(stats.wrong)} hint="Réponses fausses aux quiz et blind tests." />
       <StatTile label="Meilleur score" value={number.format(stats.best_score)} hint="Meilleur score réalisé sur une seule partie." />
     </div>
     <ModeBars stats={stats} />
+    <div className="lb-breakdown-grid">
+      <BreakdownCard title="Quiz par thème" rows={breakdownRows(stats, 'theme')} emptyText="Joue un quiz en sélectionnant un ou plusieurs thèmes pour voir ton détail." />
+      <BreakdownCard title="Blind test par style" rows={breakdownRows(stats, 'blind')} emptyText="Joue un blind test en sélectionnant un style musical pour voir ton détail." />
+    </div>
     <div className="mode-points" aria-label="Points par mode">
       {modePointFilters.map(({ id, label, hint }) => <Tooltip key={id} tip={hint} inline>
         <span className="mode-point" tabIndex={0}><small>{label}</small><b>{number.format(points[id] ?? 0)}</b></span>
@@ -393,31 +475,38 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
     <ol className="lb-ranking">
       {leaderboard.map((row) => {
         const modes = modeCounts(row)
+        const wins = modeWins(row)
+        const victories = totalWins(row)
+        const topTheme = topBreakdown(row, 'theme')
+        const topGenre = topBreakdown(row, 'blind')
         const total = totalQuestions(row)
         const percent = accuracyPercent(row)
         const active = row.activePoints ?? row.total_points ?? 0
         const self = Boolean(selfId && row.id === selfId)
+        const photo = row.photoPreview ?? row.photo
         return <li
           key={row.id}
           className={'lb-rank-row' + (self ? ' self' : '') + (row.rank <= 3 ? ' top' : '')}
+          style={cardFrame(row)}
           role="button"
           tabIndex={0}
           onClick={() => setSelected(row)}
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
           aria-label={`Voir les statistiques de ${row.name}`}
         >
+          {photo && <span className="lb-rank-photo" aria-hidden="true"><img src={photo} alt="" /></span>}
           <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
-            {row.rank <= 3 && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
+            {row.rank <= 3 && row.showRankMedal !== false && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
             <span>#{row.rank}</span>
           </span>
-          <RankedAvatar player={row} />
+          <RankedAvatar player={row} showAvatar={!photo} />
           <div className="lb-rank-main">
             <div className="lb-rank-top">
               <strong>
-                <PlayerName player={row} /><RoleTitle player={row} />
+                <PlayerName player={row} /><RoleTitle player={row} /><PlayerBadges player={row} />
                 {self && <small> (toi)</small>}
-                {row.rank === 1 && <span className="lb-tag leader">Leader</span>}
-                {self && <span className="lb-tag current">Actuel</span>}
+                {row.rank === 1 && row.showLeaderTag !== false && <span className="lb-tag leader">Leader</span>}
+                {self && row.showCurrentTag !== false && <span className="lb-tag current">Actuel</span>}
               </strong>
               <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
             </div>
@@ -427,10 +516,18 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
               <span>{row.avgResponseMs != null ? responseSeconds.format(row.avgResponseMs / 1000) + ' s' : '—'}</span>
             </div>
             <span className="lb-rank-bar" aria-hidden="true"><i style={{ width: `${(active / maxPoints) * 100}%` }} /></span>
-            <div className="lb-rank-modes" aria-label="Parties par mode">
-              {modeMeta.filter(({ id }) => modes[id] > 0).map(({ id, label }) => <span key={id}>{label} <b>{number.format(modes[id])}</b></span>)}
-              {!modeMeta.some(({ id }) => modes[id] > 0) && <span>Aucune partie</span>}
-            </div>
+            {row.showModeBadges !== false && <div className="lb-rank-modes" aria-label="Parties par mode">
+              {modeMeta.filter(({ id }) => modes[id] > 0 && (!row.modeBadges?.length || row.modeBadges.includes(id))).map(({ id, label }) => <span key={id}>{label} <b>{number.format(modes[id])}</b></span>)}
+              {!modeMeta.some(({ id }) => modes[id] > 0 && (!row.modeBadges?.length || row.modeBadges.includes(id))) && <span>Aucune partie</span>}
+            </div>}
+            {victories > 0 && <div className="lb-rank-wins" aria-label="Victoires">
+              <span className="lb-wins-total"><Trophy size={11} aria-hidden="true" /> {number.format(victories)} victoire{victories > 1 ? 's' : ''}</span>
+              {modeMeta.filter(({ id }) => wins[id] > 0).map(({ id, label }) => <span key={id}>{label} <b>{number.format(wins[id])}</b></span>)}
+            </div>}
+            {(topTheme || topGenre) && <div className="lb-rank-specialties">
+              {topTheme && <span>Quiz · {topTheme.label} <b>{number.format(topTheme.wins)}</b></span>}
+              {topGenre && <span>Blind · {topGenre.label} <b>{number.format(topGenre.wins)}</b></span>}
+            </div>}
           </div>
         </li>
       })}
@@ -439,36 +536,239 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
   </>
 }
 
-function BannerEditor({ account, player, onSaved }) {
-  const empty = { nameColor: undefined, nameBackground: undefined, nameFont: 'default', nameBold: false, nameItalic: false, nameDecoration: 'none', nameAnimation: 'none', cardDesign: 'none', cardColor: undefined }
-  const read = (source) => ({
-    nameColor: source?.nameColor,
-    nameBackground: source?.nameBackground,
-    nameFont: source?.nameFont ?? 'default',
-    nameBold: source?.nameBold === true,
-    nameItalic: source?.nameItalic === true,
-    nameDecoration: source?.nameDecoration ?? 'none',
-    nameAnimation: source?.nameAnimation ?? 'none',
-    cardDesign: source?.cardDesign ?? 'none',
-    cardColor: source?.cardColor,
+function bestBreakdown(players, kind) {
+  let best = null
+  for (const player of players) {
+    for (const row of breakdownRows(player, kind)) {
+      if (row.wins < 1) continue
+      const score = row.wins * 1000 + row.rate * 10 + Math.min(row.games, 10)
+      if (!best || score > best.score) best = { player, row, score }
+    }
+  }
+  return best
+}
+
+function LeaderboardHighlights({ players }) {
+  if (!players.length) return null
+  const bestWinsPlayer = [...players].sort((a, b) => totalWins(b) - totalWins(a))[0]
+  const bestAccuracyPlayer = players.filter((player) => totalQuestions(player) >= 10)
+    .sort((a, b) => (accuracyPercent(b) ?? 0) - (accuracyPercent(a) ?? 0))[0]
+  const mostGamesPlayer = [...players].sort((a, b) => (b.games ?? 0) - (a.games ?? 0))[0]
+  const bestTheme = bestBreakdown(players, 'theme')
+  const bestGenre = bestBreakdown(players, 'blind')
+  const items = []
+  if (bestWinsPlayer && totalWins(bestWinsPlayer) > 0) items.push({
+    key: 'wins',
+    content: <><strong>{bestWinsPlayer.name}</strong> mène le classement des victoires avec <b>{number.format(totalWins(bestWinsPlayer))} victoire{totalWins(bestWinsPlayer) > 1 ? 's' : ''}</b>.</>,
   })
-  const [draft, setDraft] = useState(() => read(player))
+  if (bestTheme) items.push({
+    key: 'theme',
+    content: <><strong>{bestTheme.player.name}</strong> est le meilleur en quiz sur le thème <b>{bestTheme.row.label}</b> avec {number.format(bestTheme.row.wins)} victoire{bestTheme.row.wins > 1 ? 's' : ''}.</>,
+  })
+  if (bestGenre) items.push({
+    key: 'genre',
+    content: <><strong>{bestGenre.player.name}</strong> est le meilleur en blind test sur le style <b>{bestGenre.row.label}</b> avec {number.format(bestGenre.row.wins)} victoire{bestGenre.row.wins > 1 ? 's' : ''}.</>,
+  })
+  if (bestAccuracyPlayer && (accuracyPercent(bestAccuracyPlayer) ?? 0) > 0) items.push({
+    key: 'accuracy',
+    content: <><strong>{bestAccuracyPlayer.name}</strong> a le meilleur taux de réussite avec <b>{accuracyPercent(bestAccuracyPlayer)} %</b>.</>,
+  })
+  if (mostGamesPlayer && (mostGamesPlayer.games ?? 0) > 0) items.push({
+    key: 'games',
+    content: <><strong>{mostGamesPlayer.name}</strong> a joué le plus de parties : <b>{number.format(mostGamesPlayer.games)}</b>.</>,
+  })
+  if (!items.length) return null
+  return <section className="panel lb-highlights" aria-labelledby="lb-highlights-title">
+    <div className="lb-highlights-head"><h2 id="lb-highlights-title">Le radar de la bande</h2><Sparkles size={18} aria-hidden="true" /></div>
+    <ul>{items.map((item) => <li key={item.key}>{item.content}</li>)}</ul>
+  </section>
+}
+
+const bannerDefaults = {
+  nameColor: undefined,
+  nameBackground: undefined,
+  nameBackground2: undefined,
+  nameBorderColor: undefined,
+  nameFont: 'default',
+  nameBold: false,
+  nameItalic: false,
+  nameUppercase: false,
+  nameDecoration: 'none',
+  nameAnimation: 'none',
+  nameSize: 1,
+  nameSpacing: 0,
+  namePaddingX: 6,
+  namePaddingY: 2,
+  nameMarginX: 0,
+  nameMarginY: 0,
+  nameRadius: 999,
+  nameBorderWidth: 0,
+  nameShadow: 0,
+  nameBackdrop: 'none',
+  cardDesign: 'none',
+  cardColor: undefined,
+  cardSecondary: undefined,
+  cardIntensity: 100,
+  cardBorderWidth: 1,
+  cardRadius: 12,
+  showRoleBadge: true,
+  showRoleTitle: true,
+  showRankMedal: true,
+  showLeaderTag: true,
+  showCurrentTag: true,
+  showModeBadges: true,
+  badges: [],
+  modeBadges: [],
+}
+
+function readProfileDraft(source) {
+  const style = source ?? {}
+  return {
+    ...bannerDefaults,
+    name: style.name ?? '',
+    avatar: style.avatar ?? avatars[0],
+    photo: style.photo,
+    photoPreview: style.photoPreview,
+    nameColor: style.nameColor,
+    nameBackground: style.nameBackground,
+    nameBackground2: style.nameBackground2,
+    nameBorderColor: style.nameBorderColor,
+    nameFont: style.nameFont ?? bannerDefaults.nameFont,
+    nameBold: style.nameBold === true,
+    nameItalic: style.nameItalic === true,
+    nameUppercase: style.nameUppercase === true,
+    nameDecoration: style.nameDecoration ?? bannerDefaults.nameDecoration,
+    nameAnimation: style.nameAnimation ?? bannerDefaults.nameAnimation,
+    nameSize: style.nameSize ?? bannerDefaults.nameSize,
+    nameSpacing: style.nameSpacing ?? bannerDefaults.nameSpacing,
+    namePaddingX: style.namePaddingX ?? bannerDefaults.namePaddingX,
+    namePaddingY: style.namePaddingY ?? bannerDefaults.namePaddingY,
+    nameMarginX: style.nameMarginX ?? bannerDefaults.nameMarginX,
+    nameMarginY: style.nameMarginY ?? bannerDefaults.nameMarginY,
+    nameRadius: style.nameRadius ?? bannerDefaults.nameRadius,
+    nameBorderWidth: style.nameBorderWidth ?? bannerDefaults.nameBorderWidth,
+    nameShadow: style.nameShadow ?? bannerDefaults.nameShadow,
+    nameBackdrop: style.nameBackdrop ?? (style.nameBackground ? 'solid' : bannerDefaults.nameBackdrop),
+    cardDesign: style.cardDesign ?? bannerDefaults.cardDesign,
+    cardColor: style.cardColor,
+    cardSecondary: style.cardSecondary,
+    cardIntensity: style.cardIntensity ?? bannerDefaults.cardIntensity,
+    cardBorderWidth: style.cardBorderWidth ?? bannerDefaults.cardBorderWidth,
+    cardRadius: style.cardRadius ?? bannerDefaults.cardRadius,
+    showRoleBadge: style.showRoleBadge !== false,
+    showRoleTitle: style.showRoleTitle !== false,
+    showRankMedal: style.showRankMedal !== false,
+    showLeaderTag: style.showLeaderTag !== false,
+    showCurrentTag: style.showCurrentTag !== false,
+    showModeBadges: style.showModeBadges !== false,
+    badges: Array.isArray(style.badges) ? [...style.badges] : [],
+    modeBadges: Array.isArray(style.modeBadges) ? [...style.modeBadges] : [],
+  }
+}
+
+function RangeControl({ label, value, min, max, step = 1, suffix = '', display, onChange }) {
+  return <label className="range-control">
+    <span><strong>{label}</strong><b>{display ?? `${value}${suffix}`}</b></span>
+    <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+  </label>
+}
+
+function ToggleRow({ label, hint, checked, onChange }) {
+  return <label className="name-style-toggle">
+    <span><strong>{label}</strong>{hint && <small>{hint}</small>}</span>
+    <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+  </label>
+}
+
+export function ProfileEditor({ account, player, onSaved, onClose, className = '' }) {
+  const empty = bannerDefaults
+  const photoInput = useId()
+  const colorGroup = useId()
+  const [draft, setDraft] = useState(() => readProfileDraft(player))
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [customBadge, setCustomBadge] = useState('')
+  const [advanced, setAdvanced] = useState(false)
+  const dirty = useRef(false)
+  const loadedId = useRef(player?.id)
 
-  useEffect(() => { setDraft(read(player)); setSaved(false) }, [player?.id, player?.nameColor, player?.nameBackground, player?.nameFont, player?.nameBold, player?.nameItalic, player?.nameDecoration, player?.nameAnimation, player?.cardDesign, player?.cardColor])
+  useEffect(() => {
+    if (loadedId.current === player?.id && dirty.current) return
+    setDraft(readProfileDraft(player))
+    setSaved(false)
+    setError('')
+    dirty.current = false
+    loadedId.current = player?.id
+  }, [player])
 
-  const set = (changes) => { setDraft((current) => ({ ...current, ...changes })); setSaved(false) }
-  const preview = { ...empty, ...(player ?? {}), ...draft, name: player?.name || 'Ton pseudo' }
+  const change = (changes) => {
+    dirty.current = true
+    setDraft((current) => ({ ...current, ...changes }))
+    setSaved(false)
+  }
+  const preview = { ...empty, ...(player ?? {}), ...draft, name: draft.name.trim() || 'Ton pseudo' }
   const customColor = isCustomNameColor(draft.nameColor)
   const pickerColor = customColor ? draft.nameColor : nameColors.find(({ id }) => id === draft.nameColor)?.hex ?? nameColors[0].hex
+  const background = isCustomNameColor(draft.nameBackground) ? draft.nameBackground : '#ffd200'
+  const background2 = isCustomNameColor(draft.nameBackground2) ? draft.nameBackground2 : '#ff7ac0'
+  const cardColor = isCustomNameColor(draft.cardColor) ? draft.cardColor : '#ffd200'
+  const cardSecondary = isCustomNameColor(draft.cardSecondary) ? draft.cardSecondary : '#ff7ac0'
+  const selectedBadges = Array.isArray(draft.badges) ? draft.badges : []
+  const selectedModes = Array.isArray(draft.modeBadges) ? draft.modeBadges : []
+  const previewPhoto = draft.photoPreview ?? draft.photo
+
+  async function pickPhoto(event) {
+    const file = event.currentTarget.files[0]
+    event.currentTarget.value = ''
+    if (!file) return
+    setError('')
+    setPhotoBusy(true)
+    try {
+      change(await preparePhoto(file))
+    } catch (problem) {
+      setError(problem instanceof DOMException ? 'Impossible de lire cette image.' : problem.message)
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  function toggleBadge(badge) {
+    const exists = selectedBadges.includes(badge)
+    if (!exists && selectedBadges.length >= 4) return
+    change({ badges: exists ? selectedBadges.filter((item) => item !== badge) : [...selectedBadges, badge] })
+  }
+
+  function addCustomBadge() {
+    const badge = customBadge.trim().slice(0, 16)
+    if (!badge || selectedBadges.includes(badge)) return
+    if (selectedBadges.length >= 4) { setError('Tu peux afficher 4 badges maximum.'); return }
+    setError('')
+    change({ badges: [...selectedBadges, badge] })
+    setCustomBadge('')
+  }
+
+  function toggleMode(mode) {
+    change({ modeBadges: selectedModes.includes(mode) ? selectedModes.filter((item) => item !== mode) : [...selectedModes, mode] })
+  }
+
+  function reset() {
+    setDraft(readProfileDraft(player))
+    dirty.current = false
+    setSaved(false)
+    setError('')
+  }
 
   async function save() {
     if (saving) return
+    const name = draft.name.trim().replace(/\s+/g, ' ').slice(0, 20)
+    if (!name) { setError('Choisis un pseudo.'); return }
     setSaving(true); setError('')
     try {
-      await account.updateProfile({ banner: draft })
+      const { name: _name, avatar, photo, ...banner } = draft
+      await account.updateProfile({ name, avatar, photo: photo ?? null, banner })
+      dirty.current = false
       setSaved(true)
       onSaved?.()
     } catch (problem) {
@@ -478,79 +778,183 @@ function BannerEditor({ account, player, onSaved }) {
     }
   }
 
-  return <details className="banner-editor">
-    <summary>
-      <span className="profile-summary"><span>Ma bannière</span><PlayerName player={preview} /></span>
-      <ChevronDown size={17} className="profile-chevron" />
-    </summary>
-    <div className="banner-editor-body">
-      <div className="banner-live" style={cardFrame({ ...preview, ...draft })}>
-        <RankedAvatar player={preview} />
-        <div className="banner-live-name"><PlayerName player={preview} /></div>
-        {(preview.role || preview.title) && <RoleTitle player={preview} />}
+  return <section className={'banner-editor profile-editor' + (className ? ' ' + className : '')}>
+    <div className="profile-editor-head">
+      <div className="profile-editor-title"><Sparkles size={18} aria-hidden="true" /><div><h3>Modifier mon profil</h3><p>Crée ta carte, ta pillule de pseudo et tes badges.</p></div></div>
+      <div className="profile-editor-actions">
+        <div className="editor-mode-switch" role="group" aria-label="Niveau de personnalisation">
+          <button type="button" className={!advanced ? 'active' : ''} aria-pressed={!advanced} onClick={() => setAdvanced(false)}>Simple</button>
+          <button type="button" className={advanced ? 'active' : ''} aria-pressed={advanced} onClick={() => setAdvanced(true)}>Avancé</button>
+        </div>
+        <button className="button secondary small" type="button" onClick={reset} disabled={saving}>Réinitialiser</button>
+        <button className="button primary small" type="button" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : saved ? 'Enregistré ✓' : 'Enregistrer'}</button>
+        {onClose && <button className="icon-button profile-editor-close" type="button" aria-label="Fermer l’éditeur" title="Fermer" onClick={onClose}><X size={17} /></button>}
       </div>
+    </div>
 
-      <section className="banner-section">
-        <div className="banner-section-head"><h4>Cadre du classement</h4><p>Le gros cadre autour de ta carte et de ta ligne.</p></div>
+    <div className="banner-live profile-live" style={cardFrame(draft)}>
+      {previewPhoto && <span className="lb-rank-photo profile-live-photo" aria-hidden="true"><img src={previewPhoto} alt="" /></span>}
+      <RankedAvatar player={preview} size="normal" showAvatar={!previewPhoto} />
+      <div className="profile-live-content">
+        <div className="banner-live-name">
+          <PlayerName player={preview} />
+          <RoleTitle player={preview} />
+          <PlayerBadges player={draft} />
+        </div>
+        <div className="profile-live-meta">
+          {cardDesignOptions.find((option) => option.id === draft.cardDesign)?.label ?? 'Aucun cadre'}
+          <span>·</span>
+          {draft.nameBackdrop === 'none' ? 'Pseudo simple' : `Fond ${draft.nameBackdrop === 'solid' ? 'plein' : draft.nameBackdrop === 'gradient' ? 'dégradé' : 'verre'}`}
+          {selectedModes.length > 0 && <><span>·</span>{selectedModes.map((mode) => modeMeta.find((item) => item.id === mode)?.label).filter(Boolean).join(', ')}</>}
+        </div>
+        <div className="profile-live-badges">
+          <span className="lb-rank-modes">{selectedModes.length ? selectedModes.map((mode) => <span key={mode}>{modeMeta.find((item) => item.id === mode)?.label}</span>) : <span>Aperçu des badges de modes</span>}</span>
+        </div>
+      </div>
+    </div>
+
+    <div className="profile-editor-grid">
+      <section className="banner-section profile-editor-card">
+        <div className="banner-section-head"><h4><UserRound size={14} aria-hidden="true" /> Identité</h4><p>Ton pseudo, ton avatar et ta photo.</p></div>
+        <label className="field-label">Pseudo<input value={draft.name} maxLength={20} placeholder="Ton pseudo" onChange={(event) => change({ name: event.target.value })} /></label>
+        <fieldset disabled={photoBusy}>
+          <div className="avatar-picker">
+            {avatars.map((avatar) => <button type="button" aria-label={avatar} aria-pressed={!draft.photo && draft.avatar === avatar} key={avatar} onClick={() => { setError(''); change({ avatar, photo: undefined, photoPreview: undefined }) }}>{avatar}</button>)}
+          </div>
+          <div className="photo-picker">
+            <input className="sr-only" type="file" id={photoInput} accept={photoFormats.join(',')} onChange={pickPhoto} />
+            <label htmlFor={photoInput} className="button secondary small"><Upload size={15} /> {draft.photo ? 'Changer la photo' : 'Importer une photo'}</label>
+            {draft.photo && <button className="button secondary small" type="button" onClick={() => change({ photo: undefined, photoPreview: undefined })}><Trash2 size={14} /> Retirer</button>}
+          </div>
+          {draft.photo && !draft.photoPreview && <p className="field-note">Réimporte ta photo originale pour une version haute qualité dans le classement.</p>}
+          {photoBusy && <p className="field-note" role="status">Préparation de la photo…</p>}
+        </fieldset>
+      </section>
+
+      <section className="banner-section profile-editor-card">
+        <div className="banner-section-head"><h4><Sparkles size={14} aria-hidden="true" /> Bannière & cadre</h4><p>Le cadre autour de ta carte dans le classement.</p></div>
         <div className="frame-gallery">
           {cardDesignOptions.map((option) => <button
             type="button"
             key={option.id}
             className={'frame-chip' + ((draft.cardDesign ?? 'none') === option.id ? ' active' : '')}
-            onClick={() => set({ cardDesign: option.id })}
+            onClick={() => change({ cardDesign: option.id })}
             aria-pressed={(draft.cardDesign ?? 'none') === option.id}
           >
-            <span className="frame-chip-preview" style={cardFrame({ cardDesign: option.id, cardColor: draft.cardColor })} />
+            <span className="frame-chip-preview" style={cardFrame({ ...draft, cardDesign: option.id })} />
             <span className="frame-chip-label">{option.label}</span>
           </button>)}
         </div>
-        <label className="banner-color-row"><span>Couleur du cadre</span><input type="color" value={/^#[0-9a-fA-F]{6}$/.test(draft.cardColor || '') ? draft.cardColor : '#ffd200'} onChange={(event) => set({ cardColor: event.target.value })} /></label>
+        <div className="color-grid">
+          <label className="banner-color-row"><span>Couleur principale</span><input type="color" value={cardColor} onChange={(event) => change({ cardColor: event.target.value })} /></label>
+          {advanced && <label className="banner-color-row"><span>Couleur secondaire</span><input type="color" value={cardSecondary} onChange={(event) => change({ cardSecondary: event.target.value })} /></label>}
+        </div>
+        {advanced && <div className="range-grid">
+          <RangeControl label="Intensité" value={draft.cardIntensity} min={0} max={100} suffix=" %" onChange={(value) => change({ cardIntensity: value })} />
+          <RangeControl label="Épaisseur du bord" value={draft.cardBorderWidth} min={0} max={4} suffix=" px" onChange={(value) => change({ cardBorderWidth: value })} />
+          <RangeControl label="Arrondi du cadre" value={draft.cardRadius} min={0} max={28} suffix=" px" onChange={(value) => change({ cardRadius: value })} />
+        </div>}
       </section>
 
-      <section className="banner-section">
-        <div className="banner-section-head"><h4>Pseudo</h4><p>Couleurs, police et effets du texte.</p></div>
+      <section className="banner-section profile-editor-card">
+        <div className="banner-section-head"><h4><Type size={14} aria-hidden="true" /> Pillule du pseudo</h4><p>Couleur, fond, marges, padding, bordure et effets.</p></div>
         <div className="name-colors">
           {nameColors.map(({ id, label, hex }) => <label className="name-color" key={id} title={label}>
-            <input className="sr-only" type="radio" name="banner-color" value={id} checked={(draft.nameColor ?? 'default') === id} onChange={() => set({ nameColor: id })} />
+            <input className="sr-only" type="radio" name={colorGroup} value={id} checked={(draft.nameColor ?? 'default') === id} onChange={() => change({ nameColor: id })} />
             <span className="name-swatch" style={{ '--swatch': hex }} aria-hidden="true" />
             <span className="sr-only">{label}</span>
           </label>)}
           <label className="name-color name-color-custom" data-selected={customColor} title="Couleur personnalisée">
-            <input className="sr-only" type="color" value={pickerColor} onChange={(event) => set({ nameColor: event.target.value })} />
+            <input className="sr-only" type="color" value={pickerColor} onChange={(event) => change({ nameColor: event.target.value })} />
             <span className="name-swatch" style={{ '--swatch': pickerColor }} aria-hidden="true" />
           </label>
         </div>
-        <div className="banner-grid">
-          <label className="field-label">Police<select value={draft.nameFont} onChange={(event) => set({ nameFont: event.target.value })}>
+        <div className="banner-segment" role="group" aria-label="Fond du pseudo">
+          {[['none', 'Aucun'], ['solid', 'Plein'], ['gradient', 'Dégradé'], ['glass', 'Verre']].map(([id, label]) => <button type="button" key={id} className={draft.nameBackdrop === id ? 'active' : ''} aria-pressed={draft.nameBackdrop === id} onClick={() => change({ nameBackdrop: id, nameBackground: draft.nameBackground ?? background, nameBackground2: draft.nameBackground2 ?? background2 })}>{label}</button>)}
+        </div>
+        {draft.nameBackdrop !== 'none' && <div className="color-grid">
+          <label className="banner-color-row"><span>Fond 1</span><input type="color" value={background} onChange={(event) => change({ nameBackground: event.target.value })} /></label>
+          {advanced && <label className="banner-color-row"><span>Fond 2</span><input type="color" value={background2} onChange={(event) => change({ nameBackground2: event.target.value })} /></label>}
+          {advanced && <label className="banner-color-row"><span>Bordure</span><input type="color" value={isCustomNameColor(draft.nameBorderColor) ? draft.nameBorderColor : background} onChange={(event) => change({ nameBorderColor: event.target.value })} /></label>}
+        </div>}
+        {advanced && <div className="banner-grid">
+          <label className="field-label">Police<select value={draft.nameFont} onChange={(event) => change({ nameFont: event.target.value })}>
             <option value="default">Par défaut</option>
             <option value="serif">Serif</option>
             <option value="mono">Monospace</option>
           </select></label>
-          <label className="field-label">Décoration<select value={draft.nameDecoration} onChange={(event) => set({ nameDecoration: event.target.value })}>
+          <label className="field-label">Décoration<select value={draft.nameDecoration} onChange={(event) => change({ nameDecoration: event.target.value })}>
             <option value="none">Aucune</option>
             <option value="underline">Souligné</option>
             <option value="boxed">Encadré</option>
           </select></label>
-          <label className="field-label">Animation<select value={draft.nameAnimation} onChange={(event) => set({ nameAnimation: event.target.value })}>
+          <label className="field-label">Animation<select value={draft.nameAnimation} onChange={(event) => change({ nameAnimation: event.target.value })}>
             <option value="none">Aucune</option>
             <option value="shimmer">Scintillement</option>
             <option value="pulse">Pulsation</option>
           </select></label>
+        </div>}
+        {advanced && <div className="name-style-toggles">
+          <ToggleRow label="Gras" hint="Pseudo plus épais." checked={draft.nameBold} onChange={(value) => change({ nameBold: value })} />
+          <ToggleRow label="Italique" hint="Pseudo penché." checked={draft.nameItalic} onChange={(value) => change({ nameItalic: value })} />
+          <ToggleRow label="Majuscules" hint="Tout en capitales." checked={draft.nameUppercase} onChange={(value) => change({ nameUppercase: value })} />
+        </div>}
+        <div className="range-grid">
+          <RangeControl label="Marge horizontale" value={draft.nameMarginX} min={0} max={24} suffix=" px" onChange={(value) => change({ nameMarginX: value })} />
+          <RangeControl label="Marge verticale" value={draft.nameMarginY} min={0} max={24} suffix=" px" onChange={(value) => change({ nameMarginY: value })} />
+          <RangeControl label="Padding horizontal" value={draft.namePaddingX} min={0} max={24} suffix=" px" onChange={(value) => change({ namePaddingX: value })} />
+          <RangeControl label="Padding vertical" value={draft.namePaddingY} min={0} max={16} suffix=" px" onChange={(value) => change({ namePaddingY: value })} />
+          <RangeControl label="Arrondi" value={Math.min(48, draft.nameRadius)} min={0} max={48} display={draft.nameRadius >= 48 ? 'Pilule' : `${draft.nameRadius} px`} onChange={(value) => change({ nameRadius: value })} />
         </div>
-        <div className="name-style-toggles">
-          <label className="name-style-toggle"><span><strong>Gras</strong></span><input type="checkbox" checked={draft.nameBold} onChange={(event) => set({ nameBold: event.target.checked })} /></label>
-          <label className="name-style-toggle"><span><strong>Italique</strong></span><input type="checkbox" checked={draft.nameItalic} onChange={(event) => set({ nameItalic: event.target.checked })} /></label>
+        {advanced && <div className="range-grid">
+          <RangeControl label="Taille" value={draft.nameSize} min={0.8} max={2} step={0.05} display={`${draft.nameSize}×`} onChange={(value) => change({ nameSize: value })} />
+          <RangeControl label="Espacement" value={draft.nameSpacing} min={-1} max={4} step={0.1} suffix=" px" onChange={(value) => change({ nameSpacing: value })} />
+          <RangeControl label="Bordure" value={draft.nameBorderWidth} min={0} max={4} suffix=" px" onChange={(value) => change({ nameBorderWidth: value })} />
+          <RangeControl label="Halo" value={draft.nameShadow} min={0} max={20} suffix=" px" onChange={(value) => change({ nameShadow: value })} />
+        </div>}
+        <div className="banner-quick-row">
+          <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 999, namePaddingX: 8, namePaddingY: 2, nameBackdrop: draft.nameBackdrop === 'none' ? 'solid' : draft.nameBackdrop, nameBackground: draft.nameBackground ?? background })}>Pillule</button>
+          <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 6 })}>Arrondi doux</button>
+          <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 0 })}>Carré</button>
         </div>
-        <label className="banner-color-row"><span>Fond du pseudo</span><input type="color" value={draft.nameBackground ?? '#ffd200'} onChange={(event) => set({ nameBackground: event.target.value })} /></label>
-        <button className="button secondary small name-background-toggle" type="button" onClick={() => set({ nameBackground: draft.nameBackground ? undefined : '#ffd200' })}>
-          {draft.nameBackground ? 'Retirer le fond' : 'Ajouter un fond'}
-        </button>
       </section>
 
-      {error && <p className="error-text" role="alert">{error}</p>}
-      <button className="button primary w-full justify-center" type="button" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : saved ? 'Enregistré ✓' : 'Enregistrer ma bannière'}</button>
+      <section className="banner-section profile-editor-card profile-editor-wide">
+        <div className="banner-section-head"><h4><Trophy size={14} aria-hidden="true" /> Badges</h4><p>Choisis les badges visibles sur ta carte et dans le classement.</p></div>
+        <div className="name-style-toggles badge-toggles">
+          <ToggleRow label="Emoji du rôle" hint="L'icône au-dessus de ton avatar." checked={draft.showRoleBadge} onChange={(value) => change({ showRoleBadge: value })} />
+          <ToggleRow label="Étiquette du rôle" hint="La pillule avec le nom de ton rôle." checked={draft.showRoleTitle} onChange={(value) => change({ showRoleTitle: value })} />
+          <ToggleRow label="Médaille de rang" hint="🥇 🥈 🥉 dans le classement." checked={draft.showRankMedal} onChange={(value) => change({ showRankMedal: value })} />
+          <ToggleRow label="Badge Leader" hint="Le tag du premier du classement." checked={draft.showLeaderTag} onChange={(value) => change({ showLeaderTag: value })} />
+          <ToggleRow label="Badge Actuel" hint="Le tag sur ta propre ligne." checked={draft.showCurrentTag} onChange={(value) => change({ showCurrentTag: value })} />
+          <ToggleRow label="Badges de modes" hint="Le détail des parties par mode." checked={draft.showModeBadges} onChange={(value) => change({ showModeBadges: value })} />
+        </div>
+        {advanced && <>
+          <div className="banner-section-head"><h4>Modes affichés</h4><p>Aucun mode sélectionné = tous les modes joués.</p></div>
+          <div className="mode-choice-row">
+            <button type="button" className={'mode-choice' + (!selectedModes.length ? ' active' : '')} onClick={() => change({ modeBadges: [] })}>Tous</button>
+            {modeMeta.map(({ id, label, Icon }) => <button type="button" key={id} className={'mode-choice' + (selectedModes.includes(id) ? ' active' : '')} aria-pressed={selectedModes.includes(id)} onClick={() => toggleMode(id)}><Icon size={14} aria-hidden="true" />{label}</button>)}
+          </div>
+        </>}
+        <div className="banner-section-head"><h4>Badges personnels</h4><p>4 badges maximum, affichés à côté de ton pseudo.</p></div>
+        <div className="badge-palette">
+          {profileBadgePalette.map((badge) => <button type="button" key={badge} className={'badge-choice' + (selectedBadges.includes(badge) ? ' active' : '')} aria-pressed={selectedBadges.includes(badge)} onClick={() => toggleBadge(badge)}>{badge}</button>)}
+        </div>
+        <div className="badge-custom-row">
+          <input value={customBadge} maxLength={16} placeholder="Autre emoji ou badge" aria-label="Badge personnalisé" onChange={(event) => setCustomBadge(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addCustomBadge() } }} />
+          <button type="button" className="button secondary small" onClick={addCustomBadge} disabled={!customBadge.trim() || selectedBadges.length >= 4}>Ajouter</button>
+          {selectedBadges.length > 0 && <button type="button" className="button secondary small" onClick={() => change({ badges: [] })}>Tout retirer</button>}
+        </div>
+        {selectedBadges.length > 0 && <div className="badge-selected"><span>Affichés :</span>{selectedBadges.map((badge) => <button type="button" key={badge} className="badge-selected-chip" onClick={() => toggleBadge(badge)} title="Retirer ce badge">{badge} <X size={11} /></button>)}</div>}
+      </section>
     </div>
-  </details>
+
+    {error && <p className="error-text" role="alert">{error}</p>}
+    <div className="profile-editor-footer">
+      <p className="field-note">Les changements sont visibles par tout le monde après enregistrement.</p>
+      <button className="button primary" type="button" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : saved ? 'Enregistré ✓' : 'Enregistrer mon profil'}</button>
+    </div>
+  </section>
 }
 
 function LoginMenu({ account, onError }) {
@@ -668,14 +1072,16 @@ export function AccountPanel({ account }) {
     {isGuest ? (
       <LoginMenu account={account} onError={setError} />
     ) : (
-      <section className="account-profile">
-        <PlayerStatsGrid stats={stats} />
-        {profile && <p className="account-rank">Classement : <strong>#{profile.rank}</strong> sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}.</p>}
-        <BannerEditor account={account} player={profile?.player ?? session.player} onSaved={() => {
+      <>
+        <ProfileEditor account={account} player={profile?.player ?? session.player} onSaved={() => {
           loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
           loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
         }} />
-      </section>
+        <section className="account-profile">
+          <PlayerStatsGrid stats={stats} />
+          {profile && <p className="account-rank">Classement : <strong>#{profile.rank}</strong> sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}.</p>}
+        </section>
+      </>
     )}
 
     {error && <p className="error-text" role="alert">{error}</p>}
@@ -862,6 +1268,7 @@ export function LeaderboardPage({ account, onClose }) {
   const [mode, setMode] = useState('global')
   const [error, setError] = useState('')
   const [backend, setBackend] = useState(null)
+  const [editorOpen, setEditorOpen] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -880,6 +1287,23 @@ export function LeaderboardPage({ account, onClose }) {
     return () => { cancelled = true }
   }, [session?.token, loadLeaderboard, loadProfile])
 
+  useEffect(() => {
+    if (!session) return
+    function refreshProfileData() {
+      loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+      loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+    }
+    window.addEventListener('qc-profile-updated', refreshProfileData)
+    return () => window.removeEventListener('qc-profile-updated', refreshProfileData)
+  }, [session?.token, loadProfile, loadLeaderboard])
+
+  useEffect(() => {
+    if (!editorOpen) return
+    function onKey(event) { if (event.key === 'Escape') setEditorOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [editorOpen])
+
   const totalGames = leaderboard.reduce((sum, row) => sum + (row.games ?? 0), 0)
   const modeTotals = leaderboard.reduce((sum, row) => {
     const modes = modeCounts(row)
@@ -895,6 +1319,7 @@ export function LeaderboardPage({ account, onClose }) {
   const playedModes = modeMeta.filter(({ id }) => modeTotals[id] > 0).map(({ label }) => label)
   const modesLabel = playedModes.length ? playedModes.join(', ') : 'Quiz, Blind test, Loyers, Arcade'
   const me = profile?.player ?? session?.player
+  const mePhoto = me?.photoPreview ?? me?.photo
 
   return <main className="page-width-wide game-page leaderboard-page lb-page">
     <header className="lb-page-head">
@@ -910,6 +1335,8 @@ export function LeaderboardPage({ account, onClose }) {
       <button className="button secondary" onClick={onClose}><ArrowLeft size={17} /> Retour au jeu</button>
     </header>
 
+    <LeaderboardHighlights players={leaderboard} />
+
     <div className="lb-grid">
       <section className="panel lb-me-card">
         <div className="lb-card-head">
@@ -917,8 +1344,9 @@ export function LeaderboardPage({ account, onClose }) {
           {session && <button type="button" className="lb-logout" onClick={logout} title="Déconnexion" aria-label="Déconnexion"><LogOut size={15} /></button>}
         </div>
         {session ? <>
-          <div className="lb-profile">
-            <RankedAvatar player={me} size="normal" />
+          <div className="lb-profile" style={cardFrame(me)}>
+            {mePhoto && <span className="lb-rank-photo lb-profile-photo" aria-hidden="true"><img src={mePhoto} alt="" /></span>}
+            <RankedAvatar player={me} size="normal" showAvatar={!mePhoto} />
             <div className="lb-profile-info">
               <strong><EditableName account={account} player={me} onSaved={() => {
                 loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
@@ -928,13 +1356,7 @@ export function LeaderboardPage({ account, onClose }) {
             </div>
             <div className="lb-profile-points"><Trophy size={19} aria-hidden="true" /><strong>{number.format(profile?.stats?.total_points ?? 0)}</strong><small>pts</small></div>
           </div>
-          <details className="lb-banner-edit">
-            <summary><span>Bannière : {me?.name ?? 'joueur'}</span><ChevronDown size={15} aria-hidden="true" /></summary>
-            <BannerEditor account={account} player={me} onSaved={() => {
-              loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
-              loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
-            }} />
-          </details>
+          <button className="button secondary small lb-edit-profile" type="button" onClick={() => setEditorOpen(true)}><Pencil size={14} aria-hidden="true" /> Modifier mon profil</button>
           {profile ? <StatsOverview stats={profile.stats} /> : <p className="field-note">Chargement…</p>}
         </> : <div className="lb-login"><LoginMenu account={account} onError={setError} /></div>}
         {error && <p className="error-text" role="alert">{error}</p>}
@@ -953,5 +1375,13 @@ export function LeaderboardPage({ account, onClose }) {
         <GlobalRankingList leaderboard={ranked} selfId={session?.player?.id} mode={mode} />
       </section>
     </div>
+    {editorOpen && <div className="stats-modal" role="dialog" aria-modal="true" aria-label="Modifier mon profil" onClick={() => setEditorOpen(false)}>
+      <div className="stats-modal-card profile-editor-modal" onClick={(event) => event.stopPropagation()}>
+        <ProfileEditor account={account} player={me} onClose={() => setEditorOpen(false)} onSaved={() => {
+          loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+          loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+        }} />
+      </div>
+    </div>}
   </main>
 }

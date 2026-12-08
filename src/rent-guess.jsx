@@ -137,7 +137,7 @@ function RentMiniRanking({ ranking, selfId }) {
       {ranking.map((player) => <li key={player.id} className={player.id === selfId ? 'self' : ''}>
         <span className="rent-rank-place">{player.place}</span>
         <PlayerAvatar player={player} />
-        <strong><PlayerName player={player} />{player.id === selfId && <small> (toi)</small>}</strong>
+        <strong><PlayerName player={player} plain />{player.id === selfId && <small> (toi)</small>}</strong>
         <span>{rate.format(player.score)} <small>pts</small></span>
       </li>)}
     </ol>
@@ -167,7 +167,7 @@ function HealthBars({ rents, players, selfId, showDamage = false }) {
           <PlayerAvatar player={player} />
           <div className="rent-health-main">
             <div className="rent-health-label">
-              <strong><PlayerName player={player} />{standing.wins > 0 && <span className="rent-health-wins" title={`${standing.wins} manche(s) gagnée(s)`}>★{standing.wins}</span>}</strong>
+              <strong><PlayerName player={player} plain />{standing.wins > 0 && <span className="rent-health-wins" title={`${standing.wins} manche(s) gagnée(s)`}>★{standing.wins}</span>}</strong>
               <span>{standing.eliminated ? 'Éliminé' : `${standing.hp} / ${rents.hpMax} PV`}</span>
             </div>
             <span className="rent-health-track"><i style={{ width: percentValue + '%' }} data-level={healthLevel(percentValue)} /></span>
@@ -207,7 +207,7 @@ function RentAnswersTable({ rents, players, selfId }) {
           result.eliminated ? 'out' : '',
         ].filter(Boolean).join(' ')}>
           <td className="rent-answers-rank">{index + 1}</td>
-          <td><span className="rent-answers-player"><PlayerAvatar player={result.player} /><span><PlayerName player={result.player} />{result.id === selfId && <small> (toi)</small>}{result.id === rents.winnerId && <span className="rent-health-wins" title="Le plus proche"><ShieldCheck size={12} /></span>}</span></span></td>
+          <td><span className="rent-answers-player"><PlayerAvatar player={result.player} /><span><PlayerName player={result.player} plain />{result.id === selfId && <small> (toi)</small>}{result.id === rents.winnerId && <span className="rent-health-wins" title="Le plus proche"><ShieldCheck size={12} /></span>}</span></span></td>
           <td className="rent-answers-value">{result.guess == null ? '—' : formatRent(result.guess, rents.market.id)}</td>
           <td className="rent-answers-gap">{result.error == null ? '—' : percent(result.error)}</td>
           <td className="rent-answers-score">{rents.battle
@@ -513,7 +513,7 @@ export function RentGuessResults({ state, action, leave, error }) {
               <span className="rank-number">{row.place}</span>
               <PlayerAvatar player={row.player} />
               <div className="rent-final-player">
-                <strong><PlayerName player={row.player} />{row.wins > 0 && <span className="rent-health-wins">★{row.wins}</span>}</strong>
+                <strong><PlayerName player={row.player} plain />{row.wins > 0 && <span className="rent-health-wins">★{row.wins}</span>}</strong>
                 <span className="rent-health-track"><i style={{ width: percentValue + '%' }} data-level={healthLevel(percentValue)} /></span>
               </div>
               <span className="rent-final-hp" data-out={row.eliminated}>{row.eliminated ? 'Éliminé' : `${row.hp} PV`}</span>
@@ -524,19 +524,19 @@ export function RentGuessResults({ state, action, leave, error }) {
           <section className="panel podium-panel" aria-label="Podium final">
             <div className="podium">
               {ranking.slice(0, 3).map((player) => <div className={'podium-player place-' + player.place} key={player.id}>
-                <div className="podium-person">{player.place === 1 && <Trophy size={24} />}<PlayerAvatar player={player} /><strong><PlayerName player={player} /></strong><small>{rate.format(player.score)} pts</small></div>
+                <div className="podium-person">{player.place === 1 && <Trophy size={24} />}<PlayerAvatar player={player} /><strong><PlayerName player={player} plain /></strong><small>{rate.format(player.score)} pts</small></div>
                 <div className="podium-step display">{player.place}</div>
               </div>)}
             </div>
           </section>
           <div className="final-stats">
-            <div className="panel stat"><Banknote size={24} /><span>Meilleure estimation<strong>{mostPrecise ? <>{mostPrecise.correctCount} dans la cible · <PlayerName player={mostPrecise} /></> : 'Aucune estimation dans les 10 %'}</strong></span></div>
+            <div className="panel stat"><Banknote size={24} /><span>Meilleure estimation<strong>{mostPrecise ? <>{mostPrecise.correctCount} dans la cible · <PlayerName player={mostPrecise} plain /></> : 'Aucune estimation dans les 10 %'}</strong></span></div>
             <div className="panel stat"><Trophy size={24} /><span>Ton résultat<strong>{self?.score ? rate.format(self.score) + ' pts' : '0 pt'}</strong></span></div>
             <div className="panel stat"><MapPin size={24} /><span>Annonces jouées<strong>{rents.total} · {rents.available} disponibles</strong></span></div>
           </div>
           <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement final</h2><Trophy size={23} /></div>
             <ol className="leaderboard">{ranking.map((player) => <li key={player.id} className={player.id === state.selfId ? 'self' : ''}>
-              <span className="rank-number">{player.place}</span><PlayerAvatar player={player} /><strong><PlayerName player={player} /></strong>
+              <span className="rank-number">{player.place}</span><PlayerAvatar player={player} /><strong><PlayerName player={player} plain /></strong>
               <span className="rank-score">{rate.format(player.score)} <small>pts</small></span>
             </li>)}</ol>
           </section>

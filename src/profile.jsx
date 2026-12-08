@@ -1,10 +1,10 @@
 import React, { useId, useState } from 'react'
 import { ChevronDown, Upload } from 'lucide-react'
-import { avatars, isAvatarPhoto, isCustomNameColor, maxAvatarPhotoLength, maxAvatarPreviewLength, nameColors } from '../shared/game.js'
+import { avatars, isAvatarPhoto, isCustomNameColor, maxAvatarPhotoLength, maxAvatarPreviewLength, nameBackdrops, nameColors } from '../shared/game.js'
 
-const photoFormats = ['image/jpeg', 'image/png', 'image/webp']
+export const photoFormats = ['image/jpeg', 'image/png', 'image/webp']
 
-async function preparePhoto(file) {
+export async function preparePhoto(file) {
   if (!photoFormats.includes(file.type) || file.size > 12 * 1024 * 1024) {
     throw new Error('Choisis une image JPG, PNG ou WebP de 12 Mo maximum.')
   }
@@ -31,7 +31,7 @@ async function preparePhoto(file) {
     }
     const photo = encode([[128, .65], [96, .78], [80, .68], [64, .62], [48, .55]], maxAvatarPhotoLength)
     if (!photo) throw new Error('Cette image est trop détaillée. Essaie une photo plus simple.')
-    const photoPreview = crop > 128 ? encode([[384, .84], [384, .68], [320, .67], [256, .6]], maxAvatarPreviewLength) : undefined
+    const photoPreview = crop > 128 ? encode([[512, .86], [512, .72], [448, .7], [384, .62], [320, .56]], maxAvatarPreviewLength) : undefined
     return { photo, photoPreview }
   } finally {
     URL.revokeObjectURL(url)
@@ -52,20 +52,30 @@ function luminance(hex) {
   return .2126 * red + .7152 * green + .0722 * blue
 }
 
-function colorBackdrop(hex) {
-  const light = luminance(hex)
-  if (light < .18) return '#fff'
-  if (light < .29) return '#000'
+function alphaColor(hex, alpha) {
+  if (!isCustomNameColor(hex)) return `#ffffff${Math.round(alpha * 255).toString(16).padStart(2, '0')}`
+  return hex + Math.round(Math.min(1, Math.max(0, alpha)) * 255).toString(16).padStart(2, '0')
 }
 
-export function PlayerName({ player }) {
+function clampValue(value, min, max) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return min
+  return Math.min(max, Math.max(min, number))
+}
+
+export function PlayerName({ player, plain = false }) {
+  if (plain) return <span className="player-name-plain">{player.name}</span>
   const custom = isCustomNameColor(player.nameColor)
   let color = custom ? player.nameColor : nameColors.find(({ id }) => id === player.nameColor)?.hex
-  const hasBackground = isCustomNameColor(player.nameBackground)
-  const backgroundColor = hasBackground ? player.nameBackground : custom ? colorBackdrop(color) : undefined
+  const background = isCustomNameColor(player.nameBackground) ? player.nameBackground : undefined
+  const background2 = isCustomNameColor(player.nameBackground2) ? player.nameBackground2 : background
+  const backdrop = nameBackdrops.includes(player.nameBackdrop)
+    ? player.nameBackdrop
+    : (background ? 'solid' : 'none')
+  const hasBackground = backdrop !== 'none' && Boolean(background)
   if (hasBackground) {
     color ??= nameColors[0].hex
-    const backgroundLight = luminance(backgroundColor)
+    const backgroundLight = luminance(background)
     const textLight = luminance(color)
     if ((Math.max(backgroundLight, textLight) + .05) / (Math.min(backgroundLight, textLight) + .05) < 4.5) {
       color = backgroundLight > .179 ? '#000' : '#fff'
@@ -73,17 +83,48 @@ export function PlayerName({ player }) {
   }
   const style = {}
   if (color) style.color = color
-  if (backgroundColor) style.backgroundColor = backgroundColor
+  if (hasBackground) {
+    if (backdrop === 'gradient') style.background = `linear-gradient(135deg, ${background}, ${background2})`
+    else if (backdrop === 'glass') {
+      style.background = `linear-gradient(135deg, ${alphaColor(background, .34)}, ${alphaColor(background2, .12)})`
+      style.backdropFilter = 'blur(6px)'
+    } else style.background = background
+    const paddingX = clampValue(player.namePaddingX ?? 6, 0, 24)
+    const paddingY = clampValue(player.namePaddingY ?? 2, 0, 16)
+    const marginX = clampValue(player.nameMarginX ?? 0, 0, 24)
+    const marginY = clampValue(player.nameMarginY ?? 0, 0, 24)
+    const radius = clampValue(player.nameRadius ?? 999, 0, 999)
+    const borderWidth = clampValue(player.nameBorderWidth ?? 0, 0, 4)
+    const shadow = clampValue(player.nameShadow ?? 0, 0, 20)
+    style.padding = `${paddingY}px ${paddingX}px`
+    style.margin = `${marginY}px ${marginX}px`
+    style.borderRadius = `${radius === 999 ? 999 : radius}px`
+    style.display = 'inline-block'
+    style.lineHeight = '1.35'
+    if (borderWidth > 0) style.border = `${borderWidth}px solid ${isCustomNameColor(player.nameBorderColor) ? player.nameBorderColor : (color ?? background)}`
+    if (shadow > 0) style.boxShadow = `0 0 ${shadow}px ${alphaColor(isCustomNameColor(player.nameBorderColor) ? player.nameBorderColor : (color ?? background), .45)}`
+  }
   if (player.nameFont === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
   else if (player.nameFont === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
   if (player.nameBold) style.fontWeight = 800
   if (player.nameItalic) style.fontStyle = 'italic'
+  if (player.nameUppercase) style.textTransform = 'uppercase'
+  if (player.nameSize != null && Number(player.nameSize) !== 1) style.fontSize = `${clampValue(player.nameSize, .8, 2)}em`
+  if (player.nameSpacing != null && Number(player.nameSpacing) !== 0) style.letterSpacing = `${clampValue(player.nameSpacing, -1, 4)}px`
   if (player.nameDecoration === 'underline') { style.textDecoration = 'underline'; style.textUnderlineOffset = '3px'; style.textDecorationColor = 'currentColor' }
-  else if (player.nameDecoration === 'boxed') { style.border = '1px solid currentColor'; style.padding = '1px 6px'; style.borderRadius = '5px' }
+  else if (player.nameDecoration === 'boxed' && !hasBackground) { style.border = '1px solid currentColor'; style.padding = '1px 6px'; style.borderRadius = '5px'; style.display = 'inline-block' }
   if (player.nameAnimation === 'shimmer') style.animation = 'name-shimmer 2.6s linear infinite'
   else if (player.nameAnimation === 'pulse') style.animation = 'name-pulse 1.8s ease-in-out infinite'
   const bannered = Boolean(player.role || player.title)
-  return <span className={'player-name' + (backgroundColor ? ' player-name-backed' : '') + (bannered ? ' player-name-bannered' : '')} style={Object.keys(style).length ? style : undefined}>{player.name}</span>
+  return <span className={'player-name' + (hasBackground ? ' player-name-backed' : '') + (bannered ? ' player-name-bannered' : '')} style={Object.keys(style).length ? style : undefined}>{player.name}</span>
+}
+
+export function PlayerBadges({ player, className = '' }) {
+  const badges = Array.isArray(player?.badges) ? player.badges.map((badge) => String(badge ?? '').trim()).filter(Boolean) : []
+  if (!badges.length) return null
+  return <span className={'player-badges' + (className ? ' ' + className : '')} aria-label="Badges de profil">
+    {badges.map((badge, index) => <span className="player-badge" key={index}>{badge}</span>)}
+  </span>
 }
 
 export function ProfileAppearance({ profile, setProfile, photoBusy, setPhotoBusy }) {
@@ -119,12 +160,12 @@ export function ProfileAppearance({ profile, setProfile, photoBusy, setPhotoBusy
       <fieldset disabled={photoBusy}>
         <legend className="field-label">Avatar</legend>
         <div className="avatar-picker">
-          {avatars.map((avatar) => <button type="button" aria-label={avatar} aria-pressed={!profile.photo && profile.avatar === avatar} key={avatar} onClick={() => { setError(''); change({ avatar, photo: undefined, photoPreview: undefined }) }}>{avatar}</button>)}
+          {avatars.map((avatar) => <button type="button" aria-label={avatar} aria-pressed={!profile.photo && profile.avatar === avatar} key={avatar} onClick={() => { setError(''); change({ avatar, photo: null, photoPreview: undefined }) }}>{avatar}</button>)}
         </div>
         <div className="photo-picker">
           <input className="sr-only" type="file" id={inputId} accept={photoFormats.join(',')} onChange={pickPhoto} />
           <label htmlFor={inputId} className="button secondary small"><Upload size={15} /> {profile.photo ? 'Changer la photo' : 'Importer une photo'}</label>
-          {profile.photo && <button className="button secondary small" type="button" onClick={() => change({ photo: undefined, photoPreview: undefined })}>Retirer</button>}
+          {profile.photo && <button className="button secondary small" type="button" onClick={() => change({ photo: null, photoPreview: undefined })}>Retirer</button>}
         </div>
         <p className="field-note">La photo est visible par les joueurs du salon.</p>
         {profile.photo && !profile.photoPreview && <p className="field-note">Pour un aperçu plus net, réimporte ta photo originale.</p>}

@@ -202,7 +202,7 @@ export function ArcadeRound({ state, frameRef, aim, reconnecting, error, paused 
     <div className="game-heading arcade-heading"><h1 className="display">Snake des potes</h1><span className="arcade-timer" aria-label="Temps restant">{seconds} s</span></div>
     <ul className="arcade-scores" aria-label="Scores">{hud.snakes.map((snake) => {
       const player = state.players.find(({ id }) => id === snake.id)
-      return player && <li key={snake.id} style={{ '--snake-color': arcadeColors[snake.slot] }}><ArcadeAvatar player={player} /><PlayerName player={player} /><strong>{snake.score}</strong></li>
+      return player && <li key={snake.id} style={{ '--snake-color': arcadeColors[snake.slot] }}><ArcadeAvatar player={player} /><PlayerName player={player} plain /><strong>{snake.score}</strong></li>
     })}</ul>
     <div className="arcade-board">
       <canvas ref={canvas} width={arcadeWidth} height={arcadeHeight} aria-label="Arène de Snake des potes"
@@ -227,7 +227,7 @@ export function ArcadeResults({ state, action, leave, error }) {
       <div className="section-head"><h2 className="display">Classement</h2><Trophy size={22} /></div>
       <ol className="player-list">{ranking.map((snake) => {
         const player = state.players.find(({ id }) => id === snake.id)
-        return <li key={snake.id}><ArcadeAvatar player={player} /><div><strong><PlayerName player={player} /></strong>{!snake.connected && <p>Déconnecté</p>}</div><strong className="arcade-points">{snake.score} pts</strong></li>
+        return <li key={snake.id}><ArcadeAvatar player={player} /><div><strong><PlayerName player={player} plain /></strong>{!snake.connected && <p>Déconnecté</p>}</div><strong className="arcade-points">{snake.score} pts</strong></li>
       })}</ol>
     </section>
     {error && <p className="error-text" role="alert">{error}</p>}

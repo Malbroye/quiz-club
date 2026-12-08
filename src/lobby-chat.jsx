@@ -47,7 +47,7 @@ export function LobbyChat({ messages, selfId, players, send, reconnecting, onClo
     }}>
       {!messages.length && <p className="lobby-chat-empty">Aucun message pour l’instant.</p>}
       {messages.map((message) => <article className="lobby-chat-message" data-own={message.playerId === selfId} key={message.id}>
-        <div><strong><PlayerName player={players.find(({ id }) => id === message.playerId) ?? message} /></strong><time dateTime={new Date(message.at).toISOString()}>{clock.format(message.at)}</time></div>
+        <div><strong><PlayerName player={players.find(({ id }) => id === message.playerId) ?? message} plain /></strong><time dateTime={new Date(message.at).toISOString()}>{clock.format(message.at)}</time></div>
         <p>{message.text}</p>
       </article>)}
     </div>

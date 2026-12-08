@@ -20,7 +20,7 @@ import { LobbyChat, RoomChatDock } from './lobby-chat.jsx'
 import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
-import { AccountButton, AccountPanel, LeaderboardPage, RoleTitle, RolesDesigner, useAccount } from './account.jsx'
+import { AccountButton, AccountPanel, LeaderboardPage, RolesDesigner, useAccount } from './account.jsx'
 import { useSettings, SettingsPanel } from './settings.jsx'
 import { heroLines, pickHomeItem } from './home-content.js'
 import './styles.css'
@@ -35,6 +35,13 @@ const speechKey = 'qc-speech'
 const whatsNewKey = 'qc-whats-new'
 const whatsNewVersion = '2026-12-loyers'
 const codeFromUrl = normalizeRoomCode(new URLSearchParams(location.search).get('room'))
+const accountStyleKeys = [
+  'nameColor', 'nameBackground', 'nameBackground2', 'nameBorderColor', 'nameFont', 'nameBold', 'nameItalic',
+  'nameUppercase', 'nameDecoration', 'nameAnimation', 'nameSize', 'nameSpacing', 'namePaddingX', 'namePaddingY',
+  'nameMarginX', 'nameMarginY', 'nameRadius', 'nameBorderWidth', 'nameShadow', 'nameBackdrop',
+  'cardDesign', 'cardColor', 'cardSecondary', 'cardIntensity', 'cardBorderWidth', 'cardRadius',
+  'badges', 'modeBadges', 'showRoleBadge', 'showRoleTitle', 'showRankMedal', 'showLeaderTag', 'showCurrentTag', 'showModeBadges',
+]
 
 function stored(key, fallback, storage = 'sessionStorage') {
   try { return JSON.parse(window[storage].getItem(key)) ?? fallback } catch { return fallback }
@@ -396,6 +403,17 @@ function HomeEgg() {
   const soundSrc = location.protocol === 'file:' ? './chalamet.mp3' : '/chalamet.mp3'
   const [open, setOpen] = useState(false)
   const [portraitSrc, setPortraitSrc] = useState(null)
+  const [spot] = useState(() => {
+    const side = Math.random() < .5
+    return {
+      x: side ? 12 + Math.random() * 18 : 70 + Math.random() * 18,
+      y: 10 + Math.random() * 80,
+      size: homeStickers[Math.floor(Math.random() * homeStickers.length)].size,
+      tilt: -22 + Math.random() * 44,
+      cycle: 12 + Math.random() * 7,
+      delay: -Math.random() * 16,
+    }
+  })
   const taps = useRef({ count: 0, last: 0 })
   const sound = useRef(null)
 
@@ -431,7 +449,13 @@ function HomeEgg() {
 
   return <>
     <audio ref={sound} src={soundSrc} preload="auto" hidden />
-    <button className="home-sticker home-egg" type="button" aria-label="Œuf" onClick={crackEgg}><span aria-hidden="true">🥚</span></button>
+    <button
+      className="home-sticker home-egg"
+      type="button"
+      aria-label="Œuf"
+      onClick={crackEgg}
+      style={{ left: `${spot.x}%`, top: `${spot.y}%`, '--size': `${spot.size}px`, '--tilt': `${spot.tilt}deg`, animationDuration: `${spot.cycle}s`, animationDelay: `${spot.delay}s` }}
+    ><span aria-hidden="true">🥚</span></button>
     {open && <Modal title="Timothée Chalamet" className="home-egg-reveal" closeOnBackdrop={false} close={() => setOpen(false)}>
       {portraitSrc && <img src={portraitSrc} alt="" />}
     </Modal>}
@@ -769,7 +793,7 @@ function RoomPlayers({ state, action, reconnecting, loadAvatarPreview }) {
         <button type="submit" className="room-rename-button" aria-label="Enregistrer le pseudo" title="Enregistrer" disabled={saving || reconnecting || !draft.trim()}><Check size={16} aria-hidden="true" /></button>
         <button type="button" className="room-rename-button" aria-label="Annuler" title="Annuler" disabled={saving} onClick={() => setEditing(null)}><X size={16} aria-hidden="true" /></button>
       </form> : <>
-        <strong>{player.badge && <span className="name-badge" aria-hidden="true">{player.badge}</span>}<PlayerName player={player} /><RoleTitle player={player} />{player.id === state.selfId && <small> (toi)</small>}</strong>
+        <strong><PlayerName player={player} plain />{player.id === state.selfId && <small> (toi)</small>}</strong>
         {player.id === state.hostId && <span className="host-tag"><Crown size={14} /> Hôte</span>}
         {player.bot && <span className="host-tag bot-tag">Bot</span>}
         {canRename && !player.bot && <button type="button" className="room-rename-button" aria-label={`Renommer ${player.name}`} title="Renommer" disabled={saving || reconnecting} onClick={() => { setEditing(player.id); setDraft(player.name) }}><Pencil size={15} aria-hidden="true" /></button>}
@@ -1018,16 +1042,16 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
       <aside className="quiz-side">
         <div className="panel quiz-rank" aria-labelledby="quiz-rank-title">
           <h2 id="quiz-rank-title"><Trophy size={18} aria-hidden="true" /> Classement</h2>
-          {state.ranking.length ? <Leaderboard ranking={state.ranking} self={state.selfId} /> : <p>Aucun score pour l’instant.</p>}
+          {state.ranking.length ? <Leaderboard ranking={state.ranking} self={state.selfId} showAvatar={false} /> : <p>Aucun score pour l'instant.</p>}
         </div>
       </aside>
     </div>
   </main>
 }
 
-function Leaderboard({ ranking, self }) {
+function Leaderboard({ ranking, self, showAvatar = true }) {
   return <ol className="leaderboard">{ranking.map((player) => <li key={player.id} className={player.id === self ? 'self' : ''}>
-    <span className="rank-number">{player.place}</span><PlayerAvatar player={player} /><strong>{player.badge && <span className="name-badge" aria-hidden="true">{player.badge}</span>}<PlayerName player={player} /><RoleTitle player={player} />{player.id === self && <small> (toi)</small>}</strong>
+    <span className="rank-number">{player.place}</span>{showAvatar && <PlayerAvatar player={player} />}<strong><PlayerName player={player} plain />{player.id === self && <small> (toi)</small>}</strong>
     <span className={'movement ' + (player.movement > 0 ? 'up' : player.movement < 0 ? 'down' : '')} aria-label={player.movement ? (player.movement > 0 ? 'Monte de ' : 'Descend de ') + Math.abs(player.movement) + ' place(s)' : 'Pas de changement de place'}>{player.movement > 0 ? <ArrowUpRight size={15} /> : player.movement < 0 ? <ArrowDownRight size={15} /> : '–'}{player.movement ? Math.abs(player.movement) : ''}</span>
     <span className="rank-score">{score.format(player.score)} <small>pts</small></span>
   </li>)}</ol>
@@ -1155,7 +1179,7 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
               <span className="rank-number">{player.place}</span>
               <PlayerAvatar player={player} />
               <div className="reveal-board-main">
-                <strong><PlayerName player={player} />{player.id === state.selfId && <small> (toi)</small>}{!player.bot && answered && <GuessBadge guessed={result.guessed[player.id]} />}</strong>
+                <strong><PlayerName player={player} plain />{player.id === state.selfId && <small> (toi)</small>}{!player.bot && answered && <GuessBadge guessed={result.guessed[player.id]} />}</strong>
                 <span className={'reveal-board-answer ' + (answered ? (ok ? 'ok' : 'no') : 'none')}>
                   {answered ? (ok ? <Check size={13} aria-hidden="true" /> : <X size={13} aria-hidden="true" />) : <Clock3 size={13} aria-hidden="true" />}
                   {answer}
@@ -1179,12 +1203,12 @@ function Final({ state, action, leave, error }) {
     <div className="game-heading"><h1 className="display">Le podium</h1></div>
     <section className="panel podium-panel" aria-label="Podium final">
       <div className="podium">
-        {state.ranking.slice(0, 3).map((player) => <div className={'podium-player place-' + player.place} key={player.id}><div className="podium-person">{player.place === 1 && <Crown size={24} />}<PlayerAvatar player={player} /><strong><PlayerName player={player} /></strong><small>{score.format(player.score)} pts</small></div><div className="podium-step display">{player.place}</div></div>)}
+        {state.ranking.slice(0, 3).map((player) => <div className={'podium-player place-' + player.place} key={player.id}><div className="podium-person">{player.place === 1 && <Crown size={24} />}<PlayerAvatar player={player} /><strong><PlayerName player={player} plain /></strong><small>{score.format(player.score)} pts</small></div><div className="podium-step display">{player.place}</div></div>)}
       </div>
     </section>
     <div className="final-stats">
-      <div className="panel stat"><Clock3 size={24}/><span>Réponse la plus rapide<strong>{fastest ? <>{(fastest.bestTime / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s · <PlayerName player={fastest} /></> : 'Aucune bonne réponse'}</strong></span></div>
-      <div className="panel stat"><Flame size={24}/><span>Meilleure série<strong>{streak.bestStreak ? <>{streak.bestStreak} · <PlayerName player={streak} /></> : '0 bonne réponse'}</strong></span></div>
+      <div className="panel stat"><Clock3 size={24}/><span>Réponse la plus rapide<strong>{fastest ? <>{(fastest.bestTime / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s · <PlayerName player={fastest} plain /></> : 'Aucune bonne réponse'}</strong></span></div>
+      <div className="panel stat"><Flame size={24}/><span>Meilleure série<strong>{streak.bestStreak ? <>{streak.bestStreak} · <PlayerName player={streak} plain /></> : '0 bonne réponse'}</strong></span></div>
       <div className="panel stat"><Trophy size={24}/><span>Ton résultat<strong>{self.correctCount} / {state.settings.total} bonnes réponses</strong></span></div>
     </div>
     <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement final</h2><Trophy size={23} /></div><Leaderboard ranking={state.ranking} self={state.selfId} /></section>
@@ -1257,8 +1281,19 @@ function App() {
     if (submittedSolo.current || !state.local || !account.session) return
     const mode = state.rents ? 'rent' : state.personality ? 'personality' : state.arcade ? 'arcade' : state.settings.blindGenres?.length ? 'blind' : 'quiz'
     const self = state.ranking.find((player) => player.id === state.selfId)
+    const arcadeRanking = state.arcade?.frame?.snakes
+      ? [...state.arcade.frame.snakes].sort((a, b) => Number(b.connected) - Number(a.connected) || b.score - a.score)
+      : []
+    const winnerId = mode === 'rent'
+      ? (state.rents?.battle ? state.rents.standings?.[0]?.id : state.ranking[0]?.id)
+      : mode === 'arcade' ? arcadeRanking[0]?.id : mode === 'personality' ? null : state.ranking[0]?.id
     submittedSolo.current = true
-    const stats = { mode }
+    const stats = {
+      mode,
+      won: Boolean(winnerId && winnerId === state.selfId),
+      themes: mode === 'quiz' ? (Array.isArray(state.settings?.themes) ? state.settings.themes : []) : [],
+      blindGenres: mode === 'blind' ? (Array.isArray(state.settings?.blindGenres) ? state.settings.blindGenres : []) : [],
+    }
     if ((mode === 'quiz' || mode === 'blind') && self) {
       Object.assign(stats, {
         points: self.score ?? 0,
@@ -1271,23 +1306,57 @@ function App() {
         bestScore: self.score ?? 0,
       })
     } else if (mode === 'rent') {
-      const winnerId = state.rents?.battle ? state.rents.standings?.[0]?.id : state.ranking[0]?.id
       stats.points = (self?.score ?? 0) + (winnerId === state.selfId ? rentWinBonus : 0)
       stats.bestScore = self?.score ?? 0
+    } else if (mode === 'arcade') {
+      const selfSnake = arcadeRanking.find((snake) => snake.id === state.selfId)
+      stats.points = selfSnake?.score ?? 0
+      stats.bestScore = selfSnake?.score ?? 0
     }
     account.submitStats(stats)
   }, [state?.phase, state?.local, account.session])
+  const accountPlayer = account.session?.player
+  const accountStyleSignature = accountPlayer
+    ? accountStyleKeys.map((key) => JSON.stringify(accountPlayer[key] ?? null)).join('|')
+    : ''
   useEffect(() => {
-    if (account.session && !profile.name.trim()) {
-      setProfile((current) => ({ ...current, name: account.session.player.name }))
-    }
-  }, [account.session?.token])
+    if (!account.session) return
+    const player = account.session.player
+    setProfile((current) => {
+      const next = { ...current }
+      if (!current.name.trim()) next.name = player.name
+      if (player.avatar) next.avatar = player.avatar
+      if (player.photo) {
+        next.photo = player.photo
+        next.photoPreview = player.photoPreview
+      } else {
+        // Le compte est la source de vérité : une photo retirée ne doit pas revenir.
+        next.photo = null
+        next.photoPreview = undefined
+      }
+      return next
+    })
+  }, [account.session?.token, account.session?.player?.avatar, account.session?.player?.photo])
+  useEffect(() => {
+    if (!accountPlayer) return
+    setProfile((current) => {
+      const next = { ...current }
+      for (const key of accountStyleKeys) {
+        if (accountPlayer[key] !== undefined) next[key] = accountPlayer[key]
+      }
+      return next
+    })
+  }, [accountStyleSignature, account.session?.token])
   const profileSync = useRef(null)
   useEffect(() => {
     if (!account.session?.token) return
     clearTimeout(profileSync.current)
     profileSync.current = setTimeout(() => {
-      account.updateProfile({ name: profile.name, avatar: profile.avatar, photo: profile.photo ?? null }).catch(() => {})
+      const changes = { name: profile.name, avatar: profile.avatar }
+      // Ne pas effacer la photo du compte avec un profil local qui n'en a jamais eu.
+      if ('photo' in profile) changes.photo = profile.photo ?? null
+      if ('photoPreview' in profile) changes.photoPreview = profile.photoPreview ?? null
+      account.updateProfile(changes).catch(() => {})
     }, 900)
     return () => clearTimeout(profileSync.current)
   }, [profile, account.session?.token])
@@ -1417,7 +1486,7 @@ function App() {
         <AccountButton session={account.session} onOpen={() => setModal('account')} />
         <button className="header-help leaderboard-button" onClick={() => { setLeaderboardOpen(true); window.scrollTo(0, 0) }} aria-label="Classement" title="Classement"><Trophy size={17} /><span>Classement</span></button>
         {account.session?.player?.role === 'admin' && <button className="header-help roles-button" onClick={() => setModal('roles')} aria-label="Design des rôles" title="Design des rôles"><Sparkles size={17} /><span>Rôles</span></button>}
-        {self && <div className="header-player"><PlayerAvatar player={self} /><span><PlayerName player={self} /><small>{state.local ? 'Solo' : 'En ligne'}</small></span></div>}
+        {self && <div className="header-player"><PlayerAvatar player={self} /><span><PlayerName player={self} plain /><small>{state.local ? 'Solo' : 'En ligne'}</small></span></div>}
         <button type="button" className="header-help speech-button" data-enabled={speech.preferences.enabled && speech.supported} aria-haspopup="dialog" aria-label="Réglages de lecture vocale" title="Réglages de lecture vocale" onClick={() => setModal('speech')}><Volume2 size={17} /><span>Lecture vocale</span></button>
         <button type="button" className="header-help settings-button" aria-haspopup="dialog" aria-label="Options" title="Options" onClick={() => setModal('settings')}><SettingsIcon size={17} /><span>Options</span></button>
         {online && !showingHome && <button className="header-help group-navigation" aria-label="Accueil du groupe" onClick={goHome}><ArrowLeft size={17} /> <span>Accueil</span></button>}
@@ -1484,7 +1553,7 @@ function App() {
       <ErrorText>{game.error}</ErrorText>
       <div className="flex flex-wrap gap-3"><button className="button secondary" onClick={close} disabled={game.leaving}>Rester</button><button className="button primary" onClick={leave} disabled={game.leaving}>{onlineHost ? 'Fermer le salon' : 'Quitter'}</button></div>
     </Modal>}
-    {modal === 'account' && <Modal close={close} title="Compte & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
+    {modal === 'account' && <Modal close={close} title="Mon profil & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
     {modal === 'roles' && <Modal close={close} title="Design des rôles" className="roles-modal"><RolesDesigner account={account} /></Modal>}
     {modal === 'rooms' && <Modal close={close} title="Salons ouverts"><OpenRooms game={game} profile={profile} onClose={() => setModal('')} /></Modal>}
     {whatsNew && <Modal close={closeWhatsNew} title="Nouveautés" className="whats-new-modal">

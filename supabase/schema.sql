@@ -27,6 +27,14 @@ create table if not exists public.stats (
   rent_games int not null default 0,        -- parties de Devine le Loyer
   personality_games int not null default 0, -- questionnaires de personnalité
   arcade_games int not null default 0,      -- parties d'arcade
+  wins int not null default 0,              -- parties gagnées (toutes catégories)
+  quiz_wins int not null default 0,
+  blind_wins int not null default 0,
+  rent_wins int not null default 0,
+  personality_wins int not null default 0,
+  arcade_wins int not null default 0,
+  quiz_theme_stats jsonb not null default '{}'::jsonb,
+  blind_genre_stats jsonb not null default '{}'::jsonb,
   correct int not null default 0,
   wrong int not null default 0,
   timeouts int not null default 0,
@@ -48,6 +56,14 @@ alter table public.stats add column if not exists quiz_games int not null defaul
 alter table public.stats add column if not exists rent_games int not null default 0;
 alter table public.stats add column if not exists personality_games int not null default 0;
 alter table public.stats add column if not exists arcade_games int not null default 0;
+alter table public.stats add column if not exists wins int not null default 0;
+alter table public.stats add column if not exists quiz_wins int not null default 0;
+alter table public.stats add column if not exists blind_wins int not null default 0;
+alter table public.stats add column if not exists rent_wins int not null default 0;
+alter table public.stats add column if not exists personality_wins int not null default 0;
+alter table public.stats add column if not exists arcade_wins int not null default 0;
+alter table public.stats add column if not exists quiz_theme_stats jsonb not null default '{}'::jsonb;
+alter table public.stats add column if not exists blind_genre_stats jsonb not null default '{}'::jsonb;
 alter table public.stats add column if not exists quiz_points bigint not null default 0;
 alter table public.stats add column if not exists blind_points bigint not null default 0;
 alter table public.stats add column if not exists rent_points bigint not null default 0;
@@ -75,6 +91,8 @@ create table if not exists public.settings (
 -- paramètres historiques utilisent les nouveaux paramètres par défaut.
 drop function if exists public.record_stats(text, int, int, int, int, bigint, int, int, int, int);
 drop function if exists public.record_stats(text, int, int, int, int, bigint, int, int, int, int, int, int, int, int);
+drop function if exists public.record_stats(text, int, int, int, int, bigint, int, int, int, int, int, int, int, int, int, int, int, int, int);
+drop function if exists public.record_stats(text, int, int, int, int, bigint, int, int, int, int, int, int, int, int, int, int, int, int, int, int);
 
 create or replace function public.record_stats(
   p_player_id text,
@@ -87,6 +105,7 @@ create or replace function public.record_stats(
   p_best_streak int,
   p_best_score int,
   p_total_points int,
+  p_win int default 0,
   p_quiz int default 0,
   p_rent int default 0,
   p_personality int default 0,
@@ -95,15 +114,26 @@ create or replace function public.record_stats(
   p_blind_points int default 0,
   p_rent_points int default 0,
   p_personality_points int default 0,
-  p_arcade_points int default 0
+  p_arcade_points int default 0,
+  p_quiz_theme_stats jsonb default '{}'::jsonb,
+  p_blind_genre_stats jsonb default '{}'::jsonb
 ) returns void language plpgsql as $$
 begin
   insert into public.stats (
     player_id, games, blind_tests, quiz_games, rent_games, personality_games, arcade_games,
+    wins, quiz_wins, blind_wins, rent_wins, personality_wins, arcade_wins,
+    quiz_theme_stats, blind_genre_stats,
     correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points,
     quiz_points, blind_points, rent_points, personality_points, arcade_points, last_seen
   ) values (
     p_player_id, 1, p_blind, p_quiz, p_rent, p_personality, p_arcade,
+    case when p_win = 1 then 1 else 0 end,
+    case when p_win = 1 and p_quiz = 1 then 1 else 0 end,
+    case when p_win = 1 and p_blind = 1 then 1 else 0 end,
+    case when p_win = 1 and p_rent = 1 then 1 else 0 end,
+    case when p_win = 1 and p_personality = 1 then 1 else 0 end,
+    case when p_win = 1 and p_arcade = 1 then 1 else 0 end,
+    p_quiz_theme_stats, p_blind_genre_stats,
     p_correct, p_wrong, p_timeouts, p_response_ms, p_timed_correct, p_best_streak, p_best_score, p_total_points,
     p_quiz_points, p_blind_points, p_rent_points, p_personality_points, p_arcade_points,
     (extract(epoch from now()) * 1000)::bigint
@@ -115,6 +145,14 @@ begin
     rent_games = stats.rent_games + excluded.rent_games,
     personality_games = stats.personality_games + excluded.personality_games,
     arcade_games = stats.arcade_games + excluded.arcade_games,
+    wins = stats.wins + excluded.wins,
+    quiz_wins = stats.quiz_wins + excluded.quiz_wins,
+    blind_wins = stats.blind_wins + excluded.blind_wins,
+    rent_wins = stats.rent_wins + excluded.rent_wins,
+    personality_wins = stats.personality_wins + excluded.personality_wins,
+    arcade_wins = stats.arcade_wins + excluded.arcade_wins,
+    quiz_theme_stats = excluded.quiz_theme_stats,
+    blind_genre_stats = excluded.blind_genre_stats,
     correct = stats.correct + excluded.correct,
     wrong = stats.wrong + excluded.wrong,
     timeouts = stats.timeouts + excluded.timeouts,

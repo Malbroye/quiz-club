@@ -45,7 +45,7 @@ function PersonalityPoll({ question, step, votes, players, selfId }) {
   }
   const total = votes.length - missing.length
   const names = (members) => <div className="personality-voter-names">{members.map((player) => <span className="personality-voter" key={player.id}>
-    <PlayerName player={player} />{player.id === selfId && <small> (toi)</small>}
+    <PlayerName player={player} plain />{player.id === selfId && <small> (toi)</small>}
   </span>)}</div>
   return <section className="personality-poll">
     <h3>{question[0]}</h3>
@@ -122,7 +122,7 @@ export function PersonalityResults({ state, action, leave, error }) {
         <div className="section-head"><h2 className="display">Les profils de la bande</h2><Users size={21} /></div>
         <ul className="player-list">{profiles.map((profile) => {
           const player = state.players.find(({ id }) => id === profile.id)
-          return <li key={profile.id}><PlayerAvatar player={player} /><div><strong><PlayerName player={player} />{player.id === state.selfId && <small> (toi)</small>}</strong><p>{profile.title}{profile.answered < total && <small> · {profile.answered}/{total} réponses</small>}</p></div></li>
+          return <li key={profile.id}><PlayerAvatar player={player} /><div><strong><PlayerName player={player} plain />{player.id === state.selfId && <small> (toi)</small>}</strong><p>{profile.title}{profile.answered < total && <small> · {profile.answered}/{total} réponses</small>}</p></div></li>
         })}</ul>
       </section>
       <details className="panel personality-votes">

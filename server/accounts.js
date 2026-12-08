@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { sanitizeNameStyle } from '../shared/game.js'
+import { themeOptions, blindGenres } from '../shared/questions.js'
 
 // Vérifie un jeton d'identité Google (JWT) via l'API tokeninfo, sans dépendance.
 export async function verifyGoogleIdToken(idToken, clientId) {
@@ -22,6 +23,35 @@ const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().sl
 
 const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
 const gameModes = ['quiz', 'blind', 'rent', 'personality', 'arcade']
+const quizThemeIds = new Set(themeOptions.map(({ id }) => id))
+const blindGenreIds = new Set(blindGenres.map(({ id }) => id))
+
+function parseBreakdown(value) {
+  let data = value
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data) } catch { return {} }
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
+  const out = {}
+  for (const [id, entry] of Object.entries(data)) {
+    if (!entry || typeof entry !== 'object') continue
+    const games = Math.max(0, Math.floor(Number(entry.games) || 0))
+    const wins = Math.max(0, Math.min(games, Math.floor(Number(entry.wins) || 0)))
+    if (games > 0) out[id] = { games, wins }
+  }
+  return out
+}
+
+function mergeBreakdown(current, ids, won, allowed) {
+  const out = parseBreakdown(current)
+  const unique = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => typeof id === 'string' && allowed.has(id)))]
+  for (const id of unique) {
+    const entry = out[id] ?? { games: 0, wins: 0 }
+    out[id] = { games: entry.games + 1, wins: entry.wins + (won ? 1 : 0) }
+  }
+  return out
+}
+
 
 // Un enregistrement de stats correspond à une partie terminée. Le mode détermine
 // la colonne à incrémenter ; sans mode explicite, on retombe sur l'ancien champ blind.
@@ -79,6 +109,14 @@ export function openAccounts(filename) {
       rent_games INTEGER NOT NULL DEFAULT 0,
       personality_games INTEGER NOT NULL DEFAULT 0,
       arcade_games INTEGER NOT NULL DEFAULT 0,
+      wins INTEGER NOT NULL DEFAULT 0,
+      quiz_wins INTEGER NOT NULL DEFAULT 0,
+      blind_wins INTEGER NOT NULL DEFAULT 0,
+      rent_wins INTEGER NOT NULL DEFAULT 0,
+      personality_wins INTEGER NOT NULL DEFAULT 0,
+      arcade_wins INTEGER NOT NULL DEFAULT 0,
+      quiz_theme_stats TEXT NOT NULL DEFAULT '{}',
+      blind_genre_stats TEXT NOT NULL DEFAULT '{}',
       correct INTEGER NOT NULL DEFAULT 0,
       wrong INTEGER NOT NULL DEFAULT 0,
       timeouts INTEGER NOT NULL DEFAULT 0,
@@ -127,6 +165,18 @@ export function openAccounts(filename) {
     // Avant le détail par mode, total_points mélangeait quiz et blind : on l'attribue au quiz.
     db.exec(`UPDATE stats SET quiz_points = total_points`)
   }
+  // Migration des victoires (total et par mode).
+  for (const column of ['wins', 'quiz_wins', 'blind_wins', 'rent_wins', 'personality_wins', 'arcade_wins']) {
+    const existing = db.prepare('PRAGMA table_info(stats)').all().some((col) => col.name === column)
+    if (existing) continue
+    db.exec(`ALTER TABLE stats ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`)
+  }
+  // Migration des détails par thème / genre musical.
+  for (const column of ['quiz_theme_stats', 'blind_genre_stats']) {
+    const existing = db.prepare('PRAGMA table_info(stats)').all().some((col) => col.name === column)
+    if (existing) continue
+    db.exec(`ALTER TABLE stats ADD COLUMN ${column} TEXT NOT NULL DEFAULT '{}'`)
+  }
 
   const selectPlayer = db.prepare('SELECT id, name, avatar, email, picture, photo, role, title, badge, banner_data, created_at FROM players WHERE id = ?')
   const insertPlayer = db.prepare('INSERT INTO players (id, name, avatar, email, picture, photo, role, title, badge, banner_data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -138,8 +188,8 @@ export function openAccounts(filename) {
   const selectSession = db.prepare('SELECT player_id FROM sessions WHERE token = ?')
   const selectStats = db.prepare('SELECT * FROM stats WHERE player_id = ?')
   const upsertStats = db.prepare(`
-    INSERT INTO stats (player_id, games, blind_tests, quiz_games, rent_games, personality_games, arcade_games, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, rent_points, personality_points, arcade_points, last_seen)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO stats (player_id, games, blind_tests, quiz_games, rent_games, personality_games, arcade_games, wins, quiz_wins, blind_wins, rent_wins, personality_wins, arcade_wins, quiz_theme_stats, blind_genre_stats, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, rent_points, personality_points, arcade_points, last_seen)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (player_id) DO UPDATE SET
       games = stats.games + excluded.games,
       blind_tests = stats.blind_tests + excluded.blind_tests,
@@ -147,6 +197,14 @@ export function openAccounts(filename) {
       rent_games = stats.rent_games + excluded.rent_games,
       personality_games = stats.personality_games + excluded.personality_games,
       arcade_games = stats.arcade_games + excluded.arcade_games,
+      wins = stats.wins + excluded.wins,
+      quiz_wins = stats.quiz_wins + excluded.quiz_wins,
+      blind_wins = stats.blind_wins + excluded.blind_wins,
+      rent_wins = stats.rent_wins + excluded.rent_wins,
+      personality_wins = stats.personality_wins + excluded.personality_wins,
+      arcade_wins = stats.arcade_wins + excluded.arcade_wins,
+      quiz_theme_stats = excluded.quiz_theme_stats,
+      blind_genre_stats = excluded.blind_genre_stats,
       correct = stats.correct + excluded.correct,
       wrong = stats.wrong + excluded.wrong,
       timeouts = stats.timeouts + excluded.timeouts,
@@ -166,7 +224,11 @@ export function openAccounts(filename) {
     SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
            COALESCE(s.games, 0) AS games, COALESCE(s.blind_tests, 0) AS blind_tests, COALESCE(s.quiz_games, 0) AS quiz_games,
            COALESCE(s.rent_games, 0) AS rent_games, COALESCE(s.personality_games, 0) AS personality_games,
-           COALESCE(s.arcade_games, 0) AS arcade_games, COALESCE(s.correct, 0) AS correct,
+           COALESCE(s.arcade_games, 0) AS arcade_games, COALESCE(s.wins, 0) AS wins,
+           COALESCE(s.quiz_wins, 0) AS quiz_wins, COALESCE(s.blind_wins, 0) AS blind_wins,
+           COALESCE(s.rent_wins, 0) AS rent_wins, COALESCE(s.personality_wins, 0) AS personality_wins,
+           COALESCE(s.arcade_wins, 0) AS arcade_wins, COALESCE(s.quiz_theme_stats, '{}') AS quiz_theme_stats,
+           COALESCE(s.blind_genre_stats, '{}') AS blind_genre_stats, COALESCE(s.correct, 0) AS correct,
            COALESCE(s.wrong, 0) AS wrong, COALESCE(s.timeouts, 0) AS timeouts, COALESCE(s.response_ms, 0) AS response_ms,
            COALESCE(s.timed_correct, 0) AS timed_correct, COALESCE(s.best_streak, 0) AS best_streak, COALESCE(s.best_score, 0) AS best_score,
            COALESCE(s.total_points, 0) AS total_points, COALESCE(s.quiz_points, 0) AS quiz_points,
@@ -192,7 +254,7 @@ export function openAccounts(filename) {
   }
 
   function statsRow(id) {
-    return selectStats.get(id) ?? { player_id: id, games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0 }
+    return selectStats.get(id) ?? { player_id: id, games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, wins: 0, quiz_wins: 0, blind_wins: 0, rent_wins: 0, personality_wins: 0, arcade_wins: 0, quiz_theme_stats: '{}', blind_genre_stats: '{}', correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0 }
   }
 
   function rolesList() {
@@ -220,7 +282,7 @@ export function openAccounts(filename) {
     const totalPlayers = db.prepare('SELECT COUNT(*) AS n FROM players').get().n
     const rank = db.prepare('SELECT COUNT(*) AS n FROM players p LEFT JOIN stats s ON s.player_id = p.id WHERE COALESCE(s.total_points, 0) > ?').get(stats.total_points).n + 1
     const avgMs = stats.timed_correct ? Math.round(stats.response_ms / stats.timed_correct) : null
-    return { player: decorate(player), stats: { ...stats, avgResponseMs: avgMs }, rank, totalPlayers }
+    return { player: decorate(player), stats: { ...stats, quiz_theme_stats: parseBreakdown(stats.quiz_theme_stats), blind_genre_stats: parseBreakdown(stats.blind_genre_stats), avgResponseMs: avgMs }, rank, totalPlayers }
   }
 
   return {
@@ -274,12 +336,20 @@ export function openAccounts(filename) {
         ? changes.photo
         : (changes?.photo === null || changes?.photo === '') ? null : player.photo
       updatePlayerProfile.run(name, avatar, photo, player.id)
-      if (changes?.banner !== undefined) updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle(changes.banner)), player.id)
+      const bannerSource = changes?.banner !== undefined
+        ? changes.banner
+        : changes?.photoPreview !== undefined ? { ...player, photoPreview: changes.photoPreview } : undefined
+      if (bannerSource !== undefined) updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle(bannerSource)), player.id)
       return decorate(playerRow(player.id))
     },
     recordStats(playerId, input = {}) {
       const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
       const modes = modeIncrements(input)
+      const won = input.won === true ? 1 : 0
+      const wins = Object.fromEntries(gameModes.map((mode) => [mode, won && modes[mode] ? 1 : 0]))
+      const current = statsRow(playerId)
+      const themeStats = mergeBreakdown(current.quiz_theme_stats, input.themes, won === 1, quizThemeIds)
+      const genreStats = mergeBreakdown(current.blind_genre_stats, input.blindGenres, won === 1, blindGenreIds)
       const points = int(input.points ?? input.totalPoints)
       const modePoints = Object.fromEntries(gameModes.map((mode) => [mode, modes[mode] * points]))
       upsertStats.run(
@@ -290,6 +360,14 @@ export function openAccounts(filename) {
         modes.rent,
         modes.personality,
         modes.arcade,
+        won,
+        wins.quiz,
+        wins.blind,
+        wins.rent,
+        wins.personality,
+        wins.arcade,
+        JSON.stringify(themeStats),
+        JSON.stringify(genreStats),
         int(input.correct),
         int(input.wrong),
         int(input.timeouts),
@@ -309,7 +387,7 @@ export function openAccounts(filename) {
     leaderboard(limit = 100) {
       return selectLeaderboard.all(limit).map((row, index) => {
         const avgMs = row.timed_correct ? Math.round(row.response_ms / row.timed_correct) : null
-        return { ...decorate(row), rank: index + 1, avgResponseMs: avgMs }
+        return { ...decorate(row), quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats), rank: index + 1, avgResponseMs: avgMs }
       })
     },
     listPlayers(adminToken) {
@@ -429,7 +507,8 @@ export function openSupabaseAccounts({ url, key }) {
   }
   async function statsRow(id) {
     const rows = await req(`stats?player_id=eq.${encodeURIComponent(id)}&select=*`)
-    return rows?.[0] ?? { player_id: id, games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0 }
+    const row = rows?.[0] ?? { player_id: id, games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, wins: 0, quiz_wins: 0, blind_wins: 0, rent_wins: 0, personality_wins: 0, arcade_wins: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0 }
+    return { ...row, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
   }
   async function meView(player) {
     const stats = await statsRow(player.id)
@@ -492,7 +571,10 @@ export function openSupabaseAccounts({ url, key }) {
         ? changes.photo
         : (changes?.photo === null || changes?.photo === '') ? null : player.photo
       const patch = { name, avatar, photo }
-      if (changes?.banner !== undefined) patch.banner_data = JSON.stringify(sanitizeNameStyle(changes.banner))
+      const bannerSource = changes?.banner !== undefined
+        ? changes.banner
+        : changes?.photoPreview !== undefined ? { ...player, photoPreview: changes.photoPreview } : undefined
+      if (bannerSource !== undefined) patch.banner_data = JSON.stringify(sanitizeNameStyle(bannerSource))
       await patchPlayer(player.id, patch)
       return decorate(await getPlayer(player.id))
     },
@@ -500,6 +582,9 @@ export function openSupabaseAccounts({ url, key }) {
       const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
       const modes = modeIncrements(input)
       const points = int(input.points ?? input.totalPoints)
+      const current = await statsRow(playerId)
+      const themeStats = mergeBreakdown(current.quiz_theme_stats, input.themes, input.won === true, quizThemeIds)
+      const genreStats = mergeBreakdown(current.blind_genre_stats, input.blindGenres, input.won === true, blindGenreIds)
       await req('rpc/record_stats', { method: 'POST', body: JSON.stringify({
         p_player_id: playerId,
         p_blind: modes.blind,
@@ -511,6 +596,7 @@ export function openSupabaseAccounts({ url, key }) {
         p_best_streak: int(input.bestStreak),
         p_best_score: int(input.bestScore),
         p_total_points: points,
+        p_win: input.won === true ? 1 : 0,
         p_quiz: modes.quiz,
         p_rent: modes.rent,
         p_personality: modes.personality,
@@ -520,6 +606,8 @@ export function openSupabaseAccounts({ url, key }) {
         p_rent_points: modes.rent ? points : 0,
         p_personality_points: modes.personality ? points : 0,
         p_arcade_points: modes.arcade ? points : 0,
+        p_quiz_theme_stats: themeStats,
+        p_blind_genre_stats: genreStats,
       }) })
     },
     async leaderboard(limit = 100) {
@@ -530,18 +618,31 @@ export function openSupabaseAccounts({ url, key }) {
         rolesList(),
       ])
       const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
-      const empty = { games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, personality_points: 0, arcade_points: 0 }
+      const empty = { games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, wins: 0, quiz_wins: 0, blind_wins: 0, rent_wins: 0, personality_wins: 0, arcade_wins: 0, quiz_theme_stats: {}, blind_genre_stats: {}, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, personality_points: 0, arcade_points: 0 }
       const rows = players.map((raw) => {
         const player = parseBanner(raw)
         const s = statsMap.get(player.id) ?? empty
         const design = list.find((item) => item.id === player.role) ?? null
         return {
-          id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, role: player.role,
-          nameColor: player.nameColor, nameBackground: player.nameBackground, nameFont: player.nameFont, nameBold: player.nameBold, nameItalic: player.nameItalic, nameDecoration: player.nameDecoration, nameAnimation: player.nameAnimation,
-          cardDesign: player.cardDesign, cardColor: player.cardColor,
+          id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, photoPreview: player.photoPreview, role: player.role,
+          nameColor: player.nameColor, nameBackground: player.nameBackground, nameBackground2: player.nameBackground2,
+          nameBorderColor: player.nameBorderColor, nameFont: player.nameFont, nameBold: player.nameBold, nameItalic: player.nameItalic,
+          nameUppercase: player.nameUppercase, nameDecoration: player.nameDecoration, nameAnimation: player.nameAnimation,
+          nameSize: player.nameSize, nameSpacing: player.nameSpacing, namePaddingX: player.namePaddingX, namePaddingY: player.namePaddingY,
+          nameMarginX: player.nameMarginX, nameMarginY: player.nameMarginY, nameRadius: player.nameRadius,
+          nameBorderWidth: player.nameBorderWidth, nameShadow: player.nameShadow, nameBackdrop: player.nameBackdrop,
+          cardDesign: player.cardDesign, cardColor: player.cardColor, cardSecondary: player.cardSecondary,
+          cardIntensity: player.cardIntensity, cardBorderWidth: player.cardBorderWidth, cardRadius: player.cardRadius,
+          showRoleBadge: player.showRoleBadge, showRoleTitle: player.showRoleTitle, showRankMedal: player.showRankMedal,
+          showLeaderTag: player.showLeaderTag, showCurrentTag: player.showCurrentTag, showModeBadges: player.showModeBadges,
+          badges: player.badges, modeBadges: player.modeBadges,
           badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
           games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games ?? 0, rent_games: s.rent_games ?? 0,
-          personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0, correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
+          personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0,
+          wins: s.wins ?? 0, quiz_wins: s.quiz_wins ?? 0, blind_wins: s.blind_wins ?? 0, rent_wins: s.rent_wins ?? 0,
+          personality_wins: s.personality_wins ?? 0, arcade_wins: s.arcade_wins ?? 0,
+          quiz_theme_stats: parseBreakdown(s.quiz_theme_stats), blind_genre_stats: parseBreakdown(s.blind_genre_stats),
+          correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
           response_ms: s.response_ms, timed_correct: s.timed_correct, best_streak: s.best_streak, best_score: s.best_score, total_points: s.total_points,
           quiz_points: s.quiz_points ?? 0, blind_points: s.blind_points ?? 0, rent_points: s.rent_points ?? 0,
           personality_points: s.personality_points ?? 0, arcade_points: s.arcade_points ?? 0,
