@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, LogOut, Plus, ShieldCheck, Sparkles, Trophy, Type, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Trophy, Type, UserRound, X } from 'lucide-react'
 import { PlayerName } from './profile.jsx'
 import { isCustomNameColor, nameColors } from '../shared/game.js'
 
@@ -421,13 +421,60 @@ function LoginMenu({ account, onError }) {
   </div>
 }
 
+function EditableName({ account, player, onSaved }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(player?.name ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => { setValue(player?.name ?? ''); setEditing(false) }, [player?.id])
+
+  async function save() {
+    const name = value.trim().replace(/\s+/g, ' ').slice(0, 20)
+    if (!name || name === player?.name) { setEditing(false); return }
+    setSaving(true); setError('')
+    try {
+      await account.updateProfile({ name })
+      setEditing(false)
+      onSaved?.()
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (editing) return <span className="editable-name editing">
+    <input
+      className="editable-name-input"
+      value={value}
+      maxLength={20}
+      autoFocus
+      placeholder="Ton pseudo"
+      onChange={(event) => setValue(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') { event.preventDefault(); save() }
+        if (event.key === 'Escape') { event.preventDefault(); setEditing(false) }
+      }}
+    />
+    <button type="button" className="button primary small" onClick={save} disabled={saving}>{saving ? '…' : 'OK'}</button>
+    <button type="button" className="button secondary small" onClick={() => setEditing(false)} disabled={saving}>Annuler</button>
+    {error && <span className="error-text editable-name-error">{error}</span>}
+  </span>
+
+  return <span className="editable-name">
+    <PlayerName player={player} />
+    <button type="button" className="icon-button edit-name-button" aria-label="Modifier mon pseudo" title="Modifier mon pseudo" onClick={() => { setValue(player?.name ?? ''); setEditing(true) }}>
+      <Pencil size={14} />
+    </button>
+  </span>
+}
+
 export function AccountPanel({ account }) {
   const { session, googleClientId, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard } = account
   const [profile, setProfile] = useState(null)
   const [leaderboard, setLeaderboard] = useState([])
   const [error, setError] = useState('')
-  const [draft, setDraft] = useState(session?.player?.name ?? '')
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -436,26 +483,11 @@ export function AccountPanel({ account }) {
       .catch((problem) => { if (!cancelled) setError(problem.message) })
     if (session) {
       loadProfile()
-        .then((data) => { if (!cancelled && data) { setProfile(data); setDraft(data.player.name) } })
+        .then((data) => { if (!cancelled && data) setProfile(data) })
         .catch(() => {})
     }
     return () => { cancelled = true }
   }, [session?.token, loadLeaderboard, loadProfile, session])
-
-  async function saveProfile(event) {
-    event.preventDefault()
-    if (saving || !draft.trim()) return
-    setSaving(true)
-    setError('')
-    try {
-      const player = await updateProfile({ name: draft })
-      setProfile((current) => current && { ...current, player })
-    } catch (problem) {
-      setError(problem.message)
-    } finally {
-      setSaving(false)
-    }
-  }
 
   const stats = profile?.stats
   const isGuest = !session
@@ -465,7 +497,10 @@ export function AccountPanel({ account }) {
       {session ? <>
         <RankedAvatar player={session.player} size="normal" />
         <div className="account-identity">
-          <strong>{session.player.name}<RoleTitle player={session.player} /></strong>
+          <strong><EditableName account={account} player={session.player} onSaved={() => {
+            loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+            loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+          }} /><RoleTitle player={session.player} /></strong>
           {session.player.email && <small>{session.player.email}</small>}
         </div>
         <button className="button secondary small" onClick={logout}><LogOut size={15} /> Déconnexion</button>
@@ -481,10 +516,6 @@ export function AccountPanel({ account }) {
       <LoginMenu account={account} onError={setError} />
     ) : (
       <section className="account-profile">
-        <form className="account-rename" onSubmit={saveProfile}>
-          <label className="field-label">Ton pseudo<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={20} placeholder="Ton pseudo" /></label>
-          <button className="button primary small" type="submit" disabled={saving || !draft.trim() || draft.trim() === session.player.name}>{saving ? '…' : 'Enregistrer'}</button>
-        </form>
         <PlayerStatsGrid stats={stats} />
         {profile && <p className="account-rank">Classement : <strong>#{profile.rank}</strong> sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}.</p>}
         <BannerEditor account={account} player={profile?.player ?? session.player} onSaved={() => {
@@ -672,7 +703,7 @@ function RoleEditor({ role, canRemove, onChange, onRemove }) {
 }
 
 export function LeaderboardPage({ account, onClose }) {
-  const { session, googleClientId, loginWithGoogle, loadProfile, loadLeaderboard } = account
+  const { session, googleClientId, loginWithGoogle, logout, loadProfile, loadLeaderboard } = account
   const [profile, setProfile] = useState(null)
   const [leaderboard, setLeaderboard] = useState([])
   const [error, setError] = useState('')
@@ -701,7 +732,14 @@ export function LeaderboardPage({ account, onClose }) {
         {session ? <>
           <div className="account-head">
             <RankedAvatar player={session.player} size="normal" />
-            <div className="account-identity"><strong>{session.player.name}<RoleTitle player={session.player} /></strong>{session.player.email && <small>{session.player.email}</small>}</div>
+            <div className="account-identity">
+              <strong><EditableName account={account} player={session.player} onSaved={() => {
+                loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+                loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+              }} /><RoleTitle player={session.player} /></strong>
+              {session.player.email && <small>{session.player.email}</small>}
+            </div>
+            <button className="button secondary small" onClick={logout}><LogOut size={15} /> Déconnexion</button>
           </div>
           {profile ? <>
             <div className="lb-me-topline">

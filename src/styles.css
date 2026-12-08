@@ -726,6 +726,11 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .lb-me-topline { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; }
 .lb-rank-pill { display: inline-grid; place-items: center; min-width: 44px; padding: 3px 10px; border-radius: 999px; background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--gold); font-weight: 800; font-variant-numeric: tabular-nums; }
 .lb-me-of { color: var(--muted); font-size: 12.5px; }
+.editable-name { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.edit-name-button { opacity: .45; transition: opacity .15s; }
+.editable-name:hover .edit-name-button, .editable-name:focus-within .edit-name-button { opacity: 1; }
+.editable-name-input { width: 150px; max-width: 46vw; min-height: 32px; padding: 4px 8px; }
+.editable-name-error { font-size: 11px; flex-basis: 100%; }
 .banner-editor-body { display: grid; gap: 14px; padding: 12px; border-top: 1px solid var(--line); }
 .banner-live { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .banner-live-name { flex: 1; min-width: 0; font-size: 16px; }
