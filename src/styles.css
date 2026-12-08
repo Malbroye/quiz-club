@@ -1013,7 +1013,6 @@ input:focus, select:focus { border-color: var(--neon); box-shadow: 0 0 0 3px #2e
   .quiz-joker { grid-template-columns: auto auto; justify-content: center; gap: 5px; min-height: 40px; padding: 4px 6px; }
   .quiz-joker > span:not(.quiz-joker-icon) { display: none; }
   .result-grid { grid-template-columns: minmax(0, 1fr); }
-  .ranking-panel { display: none; }
 }
 @media (max-width: 645px) {
   .question-page { padding-block: 10px 16px; }
@@ -1025,3 +1024,14 @@ input:focus, select:focus { border-color: var(--neon); box-shadow: 0 0 0 3px #2e
   .reveal-verdict { padding: 12px; }
   .reveal-verdict h1 { font-size: 24px; }
 }
+
+/* Classement de correction : réponse de chacun affichée à droite */
+.reveal-board { display: grid; gap: 6px; }
+.reveal-board > li { align-items: flex-start; }
+.reveal-board-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.reveal-board-main strong { font-size: 13px; }
+.reveal-board-answer { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.reveal-board-answer.ok { color: #83f7b0; }
+.reveal-board-answer.no { color: #ff9a9f; }
+.reveal-board .host-verdict { justify-self: start; }
+.reveal-board .confidence-badge { margin-left: 6px; }

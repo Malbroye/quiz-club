@@ -32,6 +32,9 @@ const accounts = useSupabase
   ? openSupabaseAccounts({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY })
   : openAccounts(process.env.QUIZ_ACCOUNTS_DB || 'data/quiz-accounts.sqlite')
 console.log(`Comptes : ${useSupabase ? `Supabase (${process.env.SUPABASE_URL})` : 'SQLite local (data/quiz-accounts.sqlite)'}`)
+if (process.env.RENDER && !useSupabase) {
+  console.warn('⚠️ Render détecté SANS SUPABASE_SERVICE_KEY : les données SQLite seront perdues à chaque déploiement. Ajoute SUPABASE_SERVICE_KEY dans Environment.')
+}
 // L'ID client Google n'est pas un secret : il est embarqué dans le code côté client.
 // Valeur par défaut pour que la connexion fonctionne sans variable d'environnement,
 // y compris sur Render.

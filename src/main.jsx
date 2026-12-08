@@ -1149,19 +1149,6 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
           </button> : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={reconnecting} note={seconds > 0 ? `Encore ${seconds} s` : undefined} />}
         </div>
 
-        {others.length > 0 && <details className="reveal-more">
-          <summary>{state.local ? 'Réponses des bots' : 'Réponses des autres joueurs'} ({others.length})</summary>
-          <ul className="player-list">{others.map((player) => <li className="reveal-player" key={player.id}>
-            <PlayerAvatar player={player} />
-            <div>
-              <strong><PlayerName player={player} />{!player.bot && <GuessBadge guessed={result.guessed[player.id]} />}</strong>
-              {result.typed[player.id] ? <ResponseText text={result.typed[player.id].text} correct={result.correct[player.id]} /> : <ResponseChoices selected={result.responses[player.id]} question={question} answer={result.answer} />}
-              <ResponseScore breakdown={result.scores?.[player.id]} speedEnabled={state.settings.speedBonus !== false} showTotal />
-              {isHost && !player.bot && <HostVerdict correct={result.correct[player.id]} override={result.overrides[player.id]} disabled={reconnecting} onToggle={() => override(player.id)} />}
-            </div>
-          </li>)}</ul>
-        </details>}
-
         {(question.explanation || question.media || question.source || result.voters > 0) && <details className="reveal-more">
           <summary>En savoir plus</summary>
           {question.explanation && <p className="answer-explanation">{question.explanation}</p>}
@@ -1172,7 +1159,31 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
           {question.source && <a className="question-source" href={question.source} target="_blank" rel="noreferrer">Source de la réponse <ArrowUpRight size={13} /></a>}
         </details>}
       </section>
-      <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement</h2><Trophy size={23} /></div><Leaderboard ranking={state.ranking} self={state.selfId} /></section>
+      <section className="panel ranking-panel">
+        <div className="section-head"><h2 className="display">Classement</h2><Trophy size={23} /></div>
+        <ol className="leaderboard reveal-board">
+          {state.ranking.map((player) => {
+            const typed = result.typed[player.id]
+            const picks = result.responses[player.id] ?? []
+            const answered = Boolean(typed) || picks.length > 0
+            const ok = result.correct[player.id]
+            const answer = typed ? typed.text : picks.length ? picks.map((index) => question.choices[index]).join(' · ') : 'Pas de réponse'
+            return <li key={player.id} className={player.id === state.selfId ? 'self' : ''}>
+              <span className="rank-number">{player.place}</span>
+              <PlayerAvatar player={player} />
+              <div className="reveal-board-main">
+                <strong><PlayerName player={player} />{player.id === state.selfId && <small> (toi)</small>}{!player.bot && answered && <GuessBadge guessed={result.guessed[player.id]} />}</strong>
+                <span className={'reveal-board-answer ' + (answered ? (ok ? 'ok' : 'no') : 'none')}>
+                  {answered ? (ok ? <Check size={13} aria-hidden="true" /> : <X size={13} aria-hidden="true" />) : <Clock3 size={13} aria-hidden="true" />}
+                  {answer}
+                </span>
+                {isHost && !player.bot && answered && <HostVerdict correct={result.correct[player.id]} override={result.overrides[player.id]} disabled={reconnecting} onToggle={() => override(player.id)} />}
+              </div>
+              <span className="rank-score">{score.format(player.score)} <small>pts</small></span>
+            </li>
+          })}
+        </ol>
+      </section>
     </div>
   </main>
 }
