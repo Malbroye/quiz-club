@@ -147,7 +147,6 @@ export const defaultSettings = {
   duration: 15,
   speedBonus: true,
   typedAnswer: false,
-  autoReady: true,
   jokers: Object.fromEntries(jokers.map(({ id }) => [id, 1])),
 }
 
@@ -365,7 +364,6 @@ function settingsFrom(input) {
     duration: durations.includes(input?.duration) ? input.duration : defaultSettings.duration,
     speedBonus: typeof input?.speedBonus === 'boolean' ? input.speedBonus : defaultSettings.speedBonus,
     typedAnswer: typeof input?.typedAnswer === 'boolean' ? input.typedAnswer : defaultSettings.typedAnswer,
-    autoReady: typeof input?.autoReady === 'boolean' ? input.autoReady : defaultSettings.autoReady,
     jokers: Object.fromEntries(jokers.map(({ id }) => {
       const value = input?.jokers?.[id]
       return [id, Number.isInteger(value) && value >= 0 && value <= 3 ? value : defaultSettings.jokers[id]]
@@ -439,6 +437,17 @@ export function setConnected(room, id, connected) {
 export function removePlayer(room, id) {
   setConnected(room, id, false)
   if (room.phase === 'lobby') room.players.delete(id)
+}
+
+// À la fin d'une partie, le rôle d'hôte passe au joueur humain suivant,
+// pour que chacun choisisse le thème à son tour.
+function rotateHost(room) {
+  if (room.local) return
+  const humans = [...room.players.values()].filter((player) => !player.bot && player.connected)
+  if (humans.length < 2) return
+  const index = humans.findIndex((player) => player.id === room.hostId)
+  const next = humans[(index + 1) % humans.length]
+  if (next?.id) room.hostId = next.id
 }
 
 function rank(room) {
@@ -690,7 +699,7 @@ function resetReady(room) {
 function readyPlayers(room, gate) {
   const active = [...room.players.values()].filter((player) => player.connected && !player.bot)
   const votes = room.readiness?.key === gate.key ? room.readiness.votes : {}
-  const isReady = (id) => votes[id] ?? (id === room.hostId)
+  const isReady = (id) => votes[id] === true
   const count = active.filter(({ id }) => isReady(id)).length
   return { active, isReady, count }
 }
@@ -708,13 +717,6 @@ export function tick(room, now = Date.now()) {
   if (tickReady(room, now)) return true
   if (room.rents) return tickRents(room, now)
   if (room.phase === 'personality') return tickPersonality(room)
-  // Auto « prêt » : en ligne, avance tout seul après la correction si activé.
-  if (room.phase === 'reveal' && !room.local && room.settings.autoReady && now >= room.round.nextAt) {
-    resetReady(room)
-    if (room.index + 1 === room.deck.length) room.phase = 'final'
-    else openRound(room, now)
-    return true
-  }
   if (room.phase !== 'question') return false
   const { entries, question } = room.round
   let changed = false
@@ -758,13 +760,8 @@ export function act(room, id, action, now = Date.now()) {
     tickReady(room, now)
     return
   }
-  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player', 'override', 'auto-ready', 'kick', 'set-open'].includes(type) && id !== room.hostId) {
+  if (['settings', 'start', 'next', 'rematch', 'finish-personality', 'group-home', 'prepare', 'rename-player', 'override', 'kick', 'set-open'].includes(type) && id !== room.hostId) {
     throw new Error('Cette action est réservée à l’hôte.')
-  }
-  if (type === 'auto-ready' && !room.local) {
-    room.settings.autoReady = action.enabled === true
-    room.touched = now
-    return
   }
   if (type === 'rename-player') {
     if (room.local || room.phase !== 'lobby') throw new Error('Les pseudos se modifient dans le salon d’attente.')
@@ -897,7 +894,7 @@ export function act(room, id, action, now = Date.now()) {
     if (action.round !== room.index) throw new Error('Cette manche est déjà terminée.')
     if (now < room.round.nextAt) throw new Error('Laisse quelques secondes aux joueurs pour lire les réponses.')
     resetReady(room)
-    if (room.index + 1 === room.deck.length) room.phase = 'final'
+    if (room.index + 1 === room.deck.length) { room.phase = 'final'; rotateHost(room) }
     else openRound(room, now)
   } else if (type === 'override' && room.phase === 'reveal') {
     if (action.round !== room.index) throw new Error('Cette manche est déjà terminée.')
@@ -992,9 +989,13 @@ export function view(room, id, now = Date.now()) {
     role: role ?? null, badge: badge ?? null, title: title ?? null, color: color ?? null,
     pillFont: pillFont ?? null, pillSolid: pillSolid === true,
   })
+  // Joueurs ayant répondu juste à toutes les questions (sans faute), hors bots.
+  const perfect = phase === 'final' && room.settings.total > 0
+    ? [...room.players.values()].filter((player) => !player.bot && player.correctCount === room.settings.total).map(publicPlayer)
+    : []
   return {
     code: room.code, phase, local: room.local, hostId: room.hostId, selfId: id, groupHome: room.groupHome, open: room.open !== false,
-    now, settings: room.settings, index: room.index, questionCounts, blindCounts,
+    now, settings: room.settings, index: room.index, questionCounts, blindCounts, perfect,
     ready: readiness && { key: gate.key, selected: readiness.isReady(id), count: readiness.count, total: readiness.active.length },
     personality: room.personality && personalityView(room, id),
     arcade: room.arcade && { frame: arcadeFrame(room, now) },

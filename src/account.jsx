@@ -3,6 +3,7 @@ import { ArrowLeft, Banknote, ChevronLeft, ChevronRight, CircleHelp, Disc3, Flam
 import { PlayerBadges, PlayerName, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, isCustomNameColor, nameColors, profileBadgePalette } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
+import { Backdrop } from './backdrop.jsx'
 
 const sessionKey = 'qc-account'
 const number = new Intl.NumberFormat('fr-FR')
@@ -451,8 +452,7 @@ function PlayerStatsModal({ player, onClose }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
-  return <div className="stats-modal" role="dialog" aria-modal="true" aria-label={`Statistiques de ${player.name}`} onClick={onClose}>
-    <div className="stats-modal-card lb-stats-modal" onClick={(event) => event.stopPropagation()}>
+  return <Backdrop onClose={onClose} label={`Statistiques de ${player.name}`} cardClassName="lb-stats-modal">
       <div className="stats-modal-head">
         <div className="lb-modal-profile">
           <RankedAvatar player={player} size="normal" />
@@ -464,8 +464,7 @@ function PlayerStatsModal({ player, onClose }) {
         <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer"><X size={20} /></button>
       </div>
       <StatsOverview stats={player} />
-    </div>
-  </div>
+  </Backdrop>
 }
 
 function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
@@ -1533,13 +1532,11 @@ export function LeaderboardPage({ account, onClose }) {
         <GlobalRankingList leaderboard={ranked} selfId={session?.player?.id} mode={mode} />
       </section>
     </div>
-    {editorOpen && <div className="stats-modal" role="dialog" aria-modal="true" aria-label="Modifier mon profil" onClick={() => setEditorOpen(false)}>
-      <div className="stats-modal-card profile-editor-modal" onClick={(event) => event.stopPropagation()}>
-        <ProfileEditor account={account} player={me} onClose={() => setEditorOpen(false)} onSaved={() => {
-          loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
-          loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
-        }} />
-      </div>
-    </div>}
+    {editorOpen && <Backdrop onClose={() => setEditorOpen(false)} label="Modifier mon profil" cardClassName="profile-editor-modal">
+      <ProfileEditor account={account} player={me} onClose={() => setEditorOpen(false)} onSaved={() => {
+        loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
+        loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+      }} />
+    </Backdrop>}
   </main>
 }

@@ -22,6 +22,7 @@ import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetu
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
 import { AccountButton, AccountPanel, LeaderboardPage, ProfileEditor, RolesDesigner, useAccount } from './account.jsx'
 import { useSettings, SettingsPanel } from './settings.jsx'
+import { Backdrop } from './backdrop.jsx'
 import { heroLines, pickHomeItem } from './home-content.js'
 import './styles.css'
 
@@ -657,11 +658,6 @@ function Settings({ state, action, host, onChangeGame }) {
             <span><strong>Réponse libre</strong><small>Écrire la réponse avant le QCM. Tolère les fautes de frappe et les accents.</small></span>
             <input type="checkbox" checked={settings.typedAnswer ?? false} disabled={!host} onChange={(event) => update({ typedAnswer: event.target.checked })} />
           </label>
-          <label className="speed-setting">
-            <Zap size={19} aria-hidden="true" />
-            <span><strong>Prêt automatique</strong><small>Avance à la question suivante tout seul après la correction. Décoche pour lire les réponses avant de valider.</small></span>
-            <input type="checkbox" checked={settings.autoReady ?? true} disabled={!host} onChange={(event) => update({ autoReady: event.target.checked })} />
-          </label>
         </div>
       </details>
       {adultSelected && <details className="panel settings-card settings-card-countries">
@@ -1147,10 +1143,6 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
         <ErrorText>{error}</ErrorText>
 
         <div className="reveal-next">
-          {isHost && <label className="auto-ready-toggle">
-            <input type="checkbox" checked={state.settings.autoReady ?? true} disabled={reconnecting} onChange={(event) => action({ type: 'auto-ready', enabled: event.target.checked })} />
-            <span>Prêt automatique</span>
-          </label>}
           {state.local ? <button className="button primary w-full justify-center" onClick={() => action({ type: 'next', round: state.index })}>
             {last ? 'Voir le podium' : 'Question suivante'} <ChevronRight size={21} />
           </button> : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={reconnecting} note={seconds > 0 ? `Encore ${seconds} s` : undefined} />}
@@ -1195,10 +1187,33 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
   </main>
 }
 
+function PerfectPopup({ players, onClose }) {
+  useEffect(() => {
+    function onKey(event) { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  const single = players.length === 1
+  return <div className="perfect-overlay" role="dialog" aria-modal="true" aria-label="Sans faute !">
+    <div className="perfect-card">
+      <div className="perfect-burst" aria-hidden="true">🎉</div>
+      <h2 className="perfect-title">SANS FAUTE&nbsp;!</h2>
+      <p className="perfect-wow" aria-hidden="true">W&nbsp;O&nbsp;A&nbsp;W</p>
+      <ul className="perfect-names">
+        {players.map((player) => <li key={player.id}><PlayerAvatar player={player} /><strong><PlayerName player={player} plain /></strong></li>)}
+      </ul>
+      <p className="perfect-copy">{single ? 'a répondu à tout juste !' : 'ont répondu à tout juste !'}</p>
+      <button className="button primary" type="button" onClick={onClose}>Incroyable !</button>
+    </div>
+  </div>
+}
+
 function Final({ state, action, leave, error }) {
   const fastest = state.ranking.filter((player) => player.bestTime !== null).sort((a, b) => a.bestTime - b.bestTime)[0]
   const streak = [...state.ranking].sort((a, b) => b.bestStreak - a.bestStreak)[0]
   const self = state.ranking.find((player) => player.id === state.selfId)
+  const nextHost = state.players.find((player) => player.id === state.hostId)
+  const [celebration, setCelebration] = useState(Boolean(state.perfect?.length))
   return <main className="page-width game-page final-page">
     <div className="game-heading"><h1 className="display">Le podium</h1></div>
     <section className="panel podium-panel" aria-label="Podium final">
@@ -1214,6 +1229,8 @@ function Final({ state, action, leave, error }) {
     <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement final</h2><Trophy size={23} /></div><Leaderboard ranking={state.ranking} self={state.selfId} /></section>
     <ErrorText>{error}</ErrorText>
     <div className="flex flex-wrap justify-center gap-3 mt-6">{state.selfId === state.hostId && <button className="button primary" onClick={() => action({ type: 'rematch' })}><TimerReset size={20} /> Rejouer</button>}<button className="button secondary" onClick={leave}><ArrowLeft size={19} /> Accueil</button></div>
+    {!state.local && nextHost && <p className="final-next-host">{state.selfId === state.hostId ? <>C’est ton tour&nbsp;: choisis le thème de la prochaine partie.</> : <>Prochaine partie&nbsp;: <strong><PlayerName player={nextHost} plain /></strong> choisit le thème.</>}</p>}
+    {state.perfect?.length > 0 && celebration && <PerfectPopup players={state.perfect} onClose={() => setCelebration(false)} />}
   </main>
 }
 
@@ -1583,11 +1600,9 @@ function App() {
       <div className="flex flex-wrap gap-3"><button className="button secondary" onClick={close} disabled={game.leaving}>Rester</button><button className="button primary" onClick={leave} disabled={game.leaving}>{onlineHost ? 'Fermer le salon' : 'Quitter'}</button></div>
     </Modal>}
     {modal === 'account' && <Modal close={close} title="Mon profil & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
-    {modal === 'profile' && account.session && <div className="stats-modal" role="dialog" aria-modal="true" aria-label="Personnaliser mon profil" onClick={close}>
-      <div className="stats-modal-card profile-editor-modal" onClick={(event) => event.stopPropagation()}>
-        <ProfileEditor account={account} player={account.session.player} onClose={close} onSaved={() => {}} />
-      </div>
-    </div>}
+    {modal === 'profile' && account.session && <Backdrop onClose={close} label="Personnaliser mon profil" cardClassName="profile-editor-modal">
+      <ProfileEditor account={account} player={account.session.player} onClose={close} onSaved={() => {}} />
+    </Backdrop>}
     {modal === 'roles' && <Modal close={close} title="Design des rôles" className="roles-modal"><RolesDesigner account={account} /></Modal>}
     {modal === 'rooms' && <Modal close={close} title="Salons ouverts"><OpenRooms game={game} profile={profile} onClose={() => setModal('')} /></Modal>}
     {whatsNew && <Modal close={closeWhatsNew} title="Nouveautés" className="whats-new-modal">
