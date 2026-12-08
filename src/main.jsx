@@ -964,7 +964,6 @@ function TypedAnswer({ play, locked, reconnecting, guessed, inputRef }) {
 function Question({ state, action, clockOffset, error, reconnecting, speech }) {
   const { question, personal, settings } = state
   const isBinary = question.choices.length === 2
-  const sideMedia = question.media?.type === 'image'
   const heading = useRef(null)
   const category = homeThemes.find(({ id }) => id === (question.screen ?? question.category)) ?? blindGenres.find(({ id }) => id === question.category)
   const countryName = question.country ? adultCountries.find(({ id }) => id === question.country)?.name : null
@@ -977,10 +976,6 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
   const play = (input) => action({ ...input, round: state.index })
   useEffect(() => { (choicesHidden ? typedInputRef.current : heading.current)?.focus({ preventScroll: true }) }, [state.index])
   return <main className="page-width game-page question-page">
-    <header className="quiz-round-heading">
-      <p className="eyebrow">{state.local ? 'Partie solo' : 'Partie ' + state.code}</p>
-      <p className="display">{settings.speedBonus === false ? 'À toi de jouer' : 'Réponds vite pour plus de points'}</p>
-    </header>
     <div className="quiz-round-grid" data-jokers={activeJokers.length > 0}>
       {activeJokers.length > 0 && <aside className="quiz-jokers" aria-label="Tes jokers">
         <h2 className="eyebrow">Jokers</h2>
@@ -1016,7 +1011,7 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
         {speech.error && <p className="field-note" role="status">{speech.error}</p>}
         {question.media?.type === 'blind-audio'
           ? <div className="quiz-clue"><BlindPlayer key={question.id} media={question.media} clip={settings.blindClip} clipSeconds={settings.blindClipSeconds} midStart={settings.blindMidStart} /></div>
-          : (question.media && !sideMedia) && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
+          : question.media && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
         {personal.poll && <div className="poll-panel"><h2 className="field-label">{personal.poll.simulated ? 'Sondage simulé' : 'Votes des autres joueurs'}</h2><VoteBars percentages={personal.poll.percentages} choices={isBinary ? question.choices : undefined} /></div>}
         {choicesHidden
           ? (isBinary
@@ -1038,7 +1033,6 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
         <ErrorText>{error}</ErrorText>
       </section>
       <aside className="quiz-side">
-        {sideMedia && <div className="quiz-clue quiz-clue-side"><QuestionMedia key={question.id} media={question.media} /></div>}
         <div className="panel quiz-rank" aria-labelledby="quiz-rank-title">
           <h2 id="quiz-rank-title"><Trophy size={18} aria-hidden="true" /> Classement</h2>
           {state.ranking.length ? <Leaderboard ranking={state.ranking} self={state.selfId} /> : <p>Aucun score pour l’instant.</p>}
@@ -1126,41 +1120,57 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
     </header>
     <div className="lobby-grid result-grid">
       <section className="panel result-panel">
-        <div className="section-head"><div><div className="field-label">La bonne réponse</div><h2 className="display">{question.choices[result.answer]}</h2></div><span className="good-icon"><Check size={26} aria-hidden="true" /></span></div>
+        <div className="reveal-answer">
+          <span className="good-icon"><Check size={24} aria-hidden="true" /></span>
+          <div>
+            <p className="field-label">La bonne réponse</p>
+            <h2 className="display">{question.choices[result.answer]}</h2>
+          </div>
+        </div>
         <p className="result-question">{question.prompt}</p>
-        {question.explanation && <p className="answer-explanation">{question.explanation}</p>}
-        <div className="reveal-responses">
+
+        <div className="reveal-you">
           <h3 className="field-label">{personal.choices.length > 1 ? 'Tes réponses' : 'Ta réponse'}</h3>
           {personal.text ? <ResponseText text={personal.text} correct={correct} /> : <ResponseChoices selected={personal.choices} question={question} answer={result.answer} />}
           <ResponseScore breakdown={result.scores?.[state.selfId]} speedEnabled={state.settings.speedBonus !== false} />
           {(personal.choices.length > 0 || personal.text) && <GuessBadge guessed={personal.guessed} />}
           {isHost && (personal.choices.length > 0 || personal.text) && <HostVerdict correct={result.correct[state.selfId]} override={result.overrides[state.selfId]} disabled={reconnecting} onToggle={() => override(state.selfId)} />}
-          {others.length > 0 && <>
-            <h3 className="field-label">{state.local ? 'Réponses des bots' : 'Réponses des autres joueurs'}</h3>
-            <ul className="player-list">{others.map((player) => <li className="reveal-player" key={player.id}>
-              <PlayerAvatar player={player} />
-              <div>
-                <strong><PlayerName player={player} />{!player.bot && <GuessBadge guessed={result.guessed[player.id]} />}</strong>
-                {result.typed[player.id] ? <ResponseText text={result.typed[player.id].text} correct={result.correct[player.id]} /> : <ResponseChoices selected={result.responses[player.id]} question={question} answer={result.answer} />}
-                <ResponseScore breakdown={result.scores?.[player.id]} speedEnabled={state.settings.speedBonus !== false} showTotal />
-                {isHost && !player.bot && <HostVerdict correct={result.correct[player.id]} override={result.overrides[player.id]} disabled={reconnecting} onToggle={() => override(player.id)} />}
-              </div>
-            </li>)}</ul>
-          </>}
         </div>
+
         <ErrorText>{error}</ErrorText>
-        {isHost && <label className="auto-ready-toggle">
-          <input type="checkbox" checked={state.settings.autoReady ?? true} disabled={reconnecting} onChange={(event) => action({ type: 'auto-ready', enabled: event.target.checked })} />
-          <span>Prêt automatique</span>
-        </label>}
-        {state.local ? <button className="button primary w-full justify-center mb-5" onClick={() => action({ type: 'next', round: state.index })}>
-          {last ? 'Voir le podium' : 'Question suivante'} <ChevronRight size={21} />
-        </button> : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={reconnecting} note={seconds > 0 ? `Correction visible encore au moins ${seconds} s` : undefined} />}
-        {question.media?.type === 'blind-audio'
-          ? <BlindReveal media={question.media} blind={question.blind} />
-          : <RevealMedia key={question.id} media={question.media} followUp={question.followUp} />}
-        {question.source && <a className="question-source" href={question.source} target="_blank" rel="noreferrer">Source de la réponse <ArrowUpRight size={13} /></a>}
-        {result.voters > 0 && <><h3 className="field-label">Répartition des votes · {result.voters}</h3><VoteBars percentages={result.percentages} choices={question.choices} correct={result.answer} /></>}
+
+        <div className="reveal-next">
+          {isHost && <label className="auto-ready-toggle">
+            <input type="checkbox" checked={state.settings.autoReady ?? true} disabled={reconnecting} onChange={(event) => action({ type: 'auto-ready', enabled: event.target.checked })} />
+            <span>Prêt automatique</span>
+          </label>}
+          {state.local ? <button className="button primary w-full justify-center" onClick={() => action({ type: 'next', round: state.index })}>
+            {last ? 'Voir le podium' : 'Question suivante'} <ChevronRight size={21} />
+          </button> : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={reconnecting} note={seconds > 0 ? `Encore ${seconds} s` : undefined} />}
+        </div>
+
+        {others.length > 0 && <details className="reveal-more">
+          <summary>{state.local ? 'Réponses des bots' : 'Réponses des autres joueurs'} ({others.length})</summary>
+          <ul className="player-list">{others.map((player) => <li className="reveal-player" key={player.id}>
+            <PlayerAvatar player={player} />
+            <div>
+              <strong><PlayerName player={player} />{!player.bot && <GuessBadge guessed={result.guessed[player.id]} />}</strong>
+              {result.typed[player.id] ? <ResponseText text={result.typed[player.id].text} correct={result.correct[player.id]} /> : <ResponseChoices selected={result.responses[player.id]} question={question} answer={result.answer} />}
+              <ResponseScore breakdown={result.scores?.[player.id]} speedEnabled={state.settings.speedBonus !== false} showTotal />
+              {isHost && !player.bot && <HostVerdict correct={result.correct[player.id]} override={result.overrides[player.id]} disabled={reconnecting} onToggle={() => override(player.id)} />}
+            </div>
+          </li>)}</ul>
+        </details>}
+
+        {(question.explanation || question.media || question.source || result.voters > 0) && <details className="reveal-more">
+          <summary>En savoir plus</summary>
+          {question.explanation && <p className="answer-explanation">{question.explanation}</p>}
+          {result.voters > 0 && <><h3 className="field-label">Répartition des votes · {result.voters}</h3><VoteBars percentages={result.percentages} choices={question.choices} correct={result.answer} /></>}
+          {question.media && (question.media.type === 'blind-audio'
+            ? <BlindReveal media={question.media} blind={question.blind} />
+            : <RevealMedia key={question.id} media={question.media} followUp={question.followUp} />)}
+          {question.source && <a className="question-source" href={question.source} target="_blank" rel="noreferrer">Source de la réponse <ArrowUpRight size={13} /></a>}
+        </details>}
       </section>
       <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement</h2><Trophy size={23} /></div><Leaderboard ranking={state.ranking} self={state.selfId} /></section>
     </div>
