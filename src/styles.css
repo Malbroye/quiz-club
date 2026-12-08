@@ -906,10 +906,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
-  border-bottom: 1px solid var(--line-strong);
-  box-shadow: 0 1px 0 #2ee6ff33, 0 14px 40px #0008;
+  background: var(--bg);
 }
 .header-inner { height: 76px; }
 .logo-mark {
@@ -1039,3 +1036,125 @@ input:focus, select:focus { border-color: var(--neon); box-shadow: 0 0 0 3px #2e
 .reveal-board-answer.no { color: #ff9a9f; }
 .reveal-board .host-verdict { justify-self: start; }
 .reveal-board .confidence-badge { margin-left: 6px; }
+
+/* ==========================================================================
+   PREMIUM GAME LAUNCHER — thème final (sombre neutre, 1 accent, sobre)
+   Remplace le look néon / glassmorphism / dégradés.
+   ========================================================================== */
+:root {
+  --bg: #0a0b0d;
+  --panel: #141619;
+  --panel-dark: #0e1013;
+  --panel-raised: #1b1e22;
+  --line: #24272c;
+  --line-strong: #343a42;
+  --text: #f1f3f5;
+  --muted: #98a1ab;
+  --gold: #ffcf00;
+  --gold-soft: color-mix(in srgb, var(--gold) 14%, var(--panel));
+  --gold-line: color-mix(in srgb, var(--gold) 46%, var(--line));
+  --neon: #ffcf00;
+  --magenta: #ffcf00;
+  --radius: 10px;
+  --shadow: 0 12px 34px #0007;
+}
+
+body { background: var(--bg); background-image: none; }
+#root::before { display: none; }
+::selection { background: var(--gold); color: #170b03; }
+
+/* Header sobre */
+.site-header {
+  background: color-mix(in srgb, var(--bg) 94%, #000) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+.header-inner { height: 68px; }
+.logo-mark { background: var(--gold); color: #170b03; border-radius: 8px; box-shadow: none; }
+.logo-wordmark > span:last-child { color: var(--gold); }
+.header-help { background: transparent; border-color: var(--line); border-radius: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+.header-help:hover { background: var(--panel); border-color: var(--line-strong); color: var(--text); box-shadow: none; }
+
+/* Boutons : sobres, sans glow ni majuscules */
+.button {
+  border-radius: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 650;
+  transition: background .15s ease, border-color .15s ease;
+}
+.button:not(:disabled):hover { transform: none; }
+.button.primary { background: var(--gold); color: #170b03; border-color: var(--gold); box-shadow: none; }
+.button.primary:not(:disabled):hover { background: color-mix(in srgb, var(--gold) 86%, #fff); box-shadow: none; }
+.button.secondary { background: var(--panel); border-color: var(--line-strong); color: var(--text); }
+.button.secondary:not(:disabled):hover { background: var(--panel-raised); border-color: var(--line-strong); }
+.button.outlined { color: var(--gold); border-color: var(--gold-line); background: transparent; box-shadow: none; }
+.button.outlined:not(:disabled):hover { background: var(--gold-soft); border-color: var(--gold); box-shadow: none; }
+
+/* Surfaces pleines (plus de verre ni de dégradé) */
+.panel, .join-panel, .illustrated-card, .personality-entry, .modal, .account-stats .stat-tile, .banner-live, .role-editor, .open-rooms-list > li, .reveal-more {
+  background: var(--panel);
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.quiz-question-card, .result-panel, .ranking-panel, .leaderboard-me { background: var(--panel); background-image: none; }
+
+/* Hero sobre */
+.hero { padding: clamp(32px, 4vw, 62px) 0 clamp(28px, 3.5vw, 52px); }
+.hero-title { font-size: clamp(34px, 4.6vw, 68px); letter-spacing: -.04em; margin-bottom: 14px; }
+.hero-title em { color: var(--gold); text-shadow: none; }
+.eyebrow { color: var(--muted); letter-spacing: .02em; text-transform: none; font-weight: 650; font-size: 13px; }
+.hide-stickers .home-sticker-faces, .hide-stickers .home-egg { display: none !important; }
+
+/* Classement / stats */
+.global-ranking > li { background: var(--panel); background-image: none; border-color: var(--line); }
+.global-ranking > li.clickable:hover { border-color: var(--line-strong); box-shadow: none; }
+.stat-tile { background: var(--panel-dark); background-image: none; border-color: var(--line); }
+.stat-tile.accent strong { color: var(--gold); text-shadow: none; }
+.rank-score { color: var(--gold); }
+.rank-medal { background: var(--panel-dark); border-color: var(--line); }
+
+/* Modales & champs */
+.modal { box-shadow: 0 24px 70px #000a; }
+input, select { background: var(--panel-dark); border-color: var(--line-strong); }
+input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
+.profile-appearance, .banner-editor { background: var(--panel-dark); background-image: none; }
+
+/* Footer */
+.site-footer { border-top: 1px solid var(--line); }
+.site-footer a:hover { color: var(--gold); }
+
+/* ==========================================================================
+   Options joueur (couleur dominante + confort)
+   ========================================================================== */
+.settings-panel { display: grid; gap: 18px; }
+.settings-group { display: grid; gap: 12px; }
+.settings-group-head h3 { font-size: 15px; margin: 0 0 2px; }
+.settings-group-head p { color: var(--muted); font-size: 12.5px; margin: 0; }
+.accent-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.accent-swatch { width: 38px; height: 38px; border-radius: 10px; border: 2px solid transparent; background: var(--sw); color: #16110a; display: grid; place-items: center; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.accent-swatch:hover { transform: translateY(-1px); }
+.accent-swatch.active { border-color: var(--text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sw) 35%, transparent); }
+.settings-color-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-weight: 650; }
+.settings-color-row[data-selected="true"] { border-color: var(--gold-line); }
+.settings-color-row input[type="color"] { width: 40px; min-height: 30px; height: 30px; padding: 3px; }
+.settings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-dark); cursor: pointer; }
+.settings-toggle strong, .settings-toggle small { display: block; }
+.settings-toggle strong { font-size: 13.5px; }
+.settings-toggle small { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.settings-toggle input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--gold); }
+.settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.settings-footer .field-note { margin: 0; }
+
+/* Utilitaires pilotés par les options */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; animation-iteration-count: 1 !important; }
+.density-compact .panel { padding: 14px; }
+.density-compact .global-ranking > li { min-height: 42px; padding: 4px 9px; }
+.density-compact .stat-tile { padding: 8px; }
+.density-compact .account-stats { gap: 6px; }
+.density-compact .game-page { padding-block: 16px 24px; }
+.density-compact .leaderboard-global .global-ranking { max-height: 74vh; }

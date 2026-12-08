@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Brain, Check,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Copy, Crown, Disc3, Film, Flame, Gamepad2, Globe2, Music, PawPrint, Pencil,
-  HeartHandshake, Image, Maximize2, Play, Plus, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
+  HeartHandshake, Image, Maximize2, Play, Plus, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
 import { act, avatars, blindClipDurations, blindCounts, blindDecades, counts, createRoom, defaultSettings, durations, jokerFitsQuestion, jokers, maxSpeedBonus, mergeQuestionHistory, normalizeRoomCode, questionCounts, questionPool, revealDuration, roomCodeLength, tick, view } from '../shared/game.js'
@@ -19,6 +19,7 @@ import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
 import { AccountButton, AccountPanel, LeaderboardPage, RoleTitle, RolesDesigner, useAccount } from './account.jsx'
+import { useSettings, SettingsPanel } from './settings.jsx'
 import { heroLines, illustratedCovers, pickHomeItem, themeCovers } from './home-content.js'
 import './styles.css'
 
@@ -1212,6 +1213,7 @@ function Final({ state, action, leave, error }) {
 
 function App() {
   const account = useAccount()
+  const settingsState = useSettings()
   const game = useGame(account.session?.token)
   const { state } = game
   const [profile, setProfile] = useState(() => stored('qc-profile', stored('qc-profile', { name: '', avatar: avatars[0] }), 'localStorage'))
@@ -1385,6 +1387,7 @@ function App() {
         {account.session?.player?.role === 'admin' && <button className="header-help roles-button" onClick={() => setModal('roles')} aria-label="Design des rôles" title="Design des rôles"><Sparkles size={17} /><span>Rôles</span></button>}
         {self && <div className="header-player"><PlayerAvatar player={self} /><span><PlayerName player={self} /><small>{state.local ? 'Solo' : 'En ligne'}</small></span></div>}
         <button type="button" className="header-help speech-button" data-enabled={speech.preferences.enabled && speech.supported} aria-haspopup="dialog" aria-label="Réglages de lecture vocale" title="Réglages de lecture vocale" onClick={() => setModal('speech')}><Volume2 size={17} /><span>Lecture vocale</span></button>
+        <button type="button" className="header-help settings-button" aria-haspopup="dialog" aria-label="Options" title="Options" onClick={() => setModal('settings')}><SettingsIcon size={17} /><span>Options</span></button>
         {online && !showingHome && <button className="header-help group-navigation" aria-label="Accueil du groupe" onClick={goHome}><ArrowLeft size={17} /> <span>Accueil</span></button>}
         {state ? <button className={`header-help quit-button${online ? ' group-navigation' : ''}`} aria-label={online ? 'Quitter le groupe' : 'Quitter la partie'} onClick={() => setModal('leave')}><X size={17} /> <span>{online ? 'Quitter le groupe' : 'Quitter'}</span></button> : <button className="header-help" onClick={() => setModal('rules')}><CircleHelp size={17} /> Comment jouer</button>}
       </div>
@@ -1418,6 +1421,7 @@ function App() {
       <ErrorText>{game.error}</ErrorText><button className="button primary w-full justify-center" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length)}>{isBlindTestSetup ? <Disc3 size={19} /> : modal === 'solo' ? <Gamepad2 size={19} /> : <Globe2 size={19} />} {game.busy ? 'Connexion…' : state?.groupHome ? 'Jouer avec le groupe' : isPersonalitySetup && personalityMode === 'local' ? 'Lancer le test' : isBlindTestSetup ? 'Lancer le Blind Test' : modal === 'solo' ? (isIllustrated ? 'Lancer le quiz' : 'Continuer') : modal === 'create' ? 'Créer le groupe' : 'Créer le salon'} <ArrowRight size={18} /></button>
     </form></Modal>}
     {modal === 'speech' && <Modal close={close} title="Lecture vocale"><SpeechSettings speech={speech} /></Modal>}
+    {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}
     {modal === 'rules' && <Modal close={close} title="Comment jouer"><ol className="rules-list"><li><Users size={22} /><div><strong>Forme ton salon</strong><p>Partage le code avec tes amis ou lance une partie solo avec trois bots.</p></div></li><li><Zap size={22} /><div><strong>Marque des points</strong><p>Enchaîne les bonnes réponses pour gagner un bonus de série. Si l’hôte active le bonus de rapidité, les bonnes réponses les plus rapides rapportent davantage.</p></div></li><li><Sparkles size={22} /><div><strong>Utilise tes jokers</strong><p>Retire des choix, consulte le sondage, tente une deuxième réponse ou prends dix secondes de plus.</p></div></li></ol><button className="button outlined w-full justify-center" onClick={close}>Compris <Check size={18}/></button></Modal>}
     {modal === 'leave' && <Modal close={close} title={onlineHost ? 'Fermer le salon ?' : 'Quitter la partie ?'}>
       <p className="modal-message">{onlineHost ? 'Tous les joueurs seront renvoyés à l’accueil.' : 'Tu vas retourner à l’accueil.'}</p>
