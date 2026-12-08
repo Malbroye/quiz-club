@@ -711,7 +711,7 @@ export function LeaderboardPage({ account, onClose }) {
 
   useEffect(() => {
     let alive = true
-    fetch('/health').then((response) => response.json()).then((data) => {
+    fetch('/api/config').then((response) => response.json()).then((data) => {
       if (!alive) return
       setBackend(data)
       console.info('[Debug classement] Backend comptes :', data)
@@ -734,9 +734,9 @@ export function LeaderboardPage({ account, onClose }) {
         <p className="lb-eyebrow">Classement général</p>
         <h1 className="display">La Bande de Quiz</h1>
         <p className="lb-sub">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} jouée{totalGames > 1 ? 's' : ''}</p>
-        {backend && <p className={'db-badge ' + (backend.comptes === 'supabase' ? 'ok' : 'warn')}>
-          {backend.comptes === 'supabase' ? '🟢 Données : Supabase (persistant)' : '🔴 Données : SQLite local (non persistant)'}
-          {backend.comptes !== 'supabase' && <small> · URL:{String(backend.supabaseUrl)} · clé:{String(backend.supabaseKey)}</small>}
+        {backend && <p className={'db-badge ' + (backend.comptes === 'supabase' ? 'ok' : backend.comptes === 'sqlite' ? 'warn' : '')}>
+          {backend.comptes === 'supabase' ? '🟢 Données : Supabase (persistant)' : backend.comptes === 'sqlite' ? '🔴 Données : SQLite local (non persistant)' : '❓ Statut inconnu'}
+          {backend.comptes === 'sqlite' && <small> · URL:{String(backend.supabaseUrl)} · clé:{String(backend.supabaseKey)}</small>}
         </p>}
       </div>
       <button className="button secondary" onClick={onClose}><ArrowLeft size={17} /> Retour</button>

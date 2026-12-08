@@ -28,8 +28,11 @@ const rooms = new Map((storage?.load() ?? []).map((record) => {
 // Historique global des questions déjà posées (survit au redémarrage via SQLite).
 const globalHistory = new Set(storage?.loadHistory?.() ?? [])
 // On accepte plusieurs noms de variables (souvent mal nommées sur Render).
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+// L'URL Supabase est PUBLIQUE (pas un secret) : on la met en secours si elle manque,
+// pour que la présence de la clé suffise à activer Supabase.
+const DEFAULT_SUPABASE_URL = 'https://yyogfphldaibighftane.supabase.co'
 const supabaseKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY
+const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || (supabaseKey ? DEFAULT_SUPABASE_URL : undefined)
 const useSupabase = Boolean(supabaseUrl && supabaseKey)
 const accounts = useSupabase
   ? openSupabaseAccounts({ url: supabaseUrl, key: supabaseKey })
@@ -53,7 +56,12 @@ if (!io) app.use('/socket.io', (_request, response) => response.sendStatus(503))
 
 const bearerToken = (request) => /^Bearer\s+(\S+)$/i.exec(request.headers.authorization || '')?.[1] ?? ''
 
-app.get('/api/config', (_request, response) => response.json({ googleClientId: GOOGLE_CLIENT_ID }))
+app.get('/api/config', (_request, response) => response.json({
+  googleClientId: GOOGLE_CLIENT_ID,
+  comptes: useSupabase ? 'supabase' : 'sqlite',
+  supabaseUrl: Boolean(supabaseUrl),
+  supabaseKey: Boolean(supabaseKey),
+}))
 
 app.post('/api/auth/google', async (request, response) => {
   try {
