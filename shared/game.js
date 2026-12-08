@@ -1,6 +1,7 @@
 import { illustratedCategory, adultCategory, questions, themeOptions, blindGenreIds, adultCountryIds, adultFamousMinPopularity } from './questions.js'
 import { actPersonality, getPersonalityTest, personalityView, tickPersonality } from './personality.js'
 import { actArcade, arcadeFrame, arcadeLimit } from './arcade.js'
+import { actRents, createRentsState, rentsView, tickRents } from './rents.js'
 
 export const avatars = ['👾', '🦊', '🐸', '🤖', '🐙', '🦄', '👻', '🐼', '🐱', '👽', '🦖', '🐝']
 export const nameColors = [
@@ -356,9 +357,10 @@ export function addPlayer(room, profile, id = Array.from(crypto.getRandomValues(
   return player
 }
 
-export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), personalityTest, arcade = false, groupHome = false } = {}) {
+export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, groupHome = false } = {}) {
   if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
   if (arcade && (local || personalityTest)) throw new Error('L’arène se joue dans son propre salon en ligne.')
+  if (rentGuess && (arcade || personalityTest !== undefined)) throw new Error('Choisis un seul jeu.')
   const room = {
     code, local, players: new Map(), hostId: null, phase: 'lobby', settings: settingsFrom(defaultSettings),
     deck: [], questionHistory: [], round: null, index: -1, ranking: [], touched: now, groupHome: !local && groupHome,
@@ -366,6 +368,7 @@ export function createRoom(profile, { local = false, code = makeCode(), now = Da
   }
   if (personalityTest) room.personality = { testId: personalityTest, answers: {}, run: 0 }
   if (arcade) room.arcade = {}
+  if (rentGuess) room.rents = createRentsState({ total: rentTotal, duration: rentDuration, market: rentMarket, battle: rentBattle })
   const player = addPlayer(room, profile)
   if (local && !room.personality) {
     botNames.forEach((name, index) => addPlayer(room, {
@@ -655,6 +658,7 @@ function tickReady(room, now) {
 
 export function tick(room, now = Date.now()) {
   if (tickReady(room, now)) return true
+  if (room.rents) return tickRents(room, now)
   if (room.phase === 'personality') return tickPersonality(room)
   // Auto « prêt » : en ligne, avance tout seul après la correction si activé.
   if (room.phase === 'reveal' && !room.local && room.settings.autoReady && now >= room.round.nextAt) {
@@ -740,17 +744,19 @@ export function act(room, id, action, now = Date.now()) {
     Object.assign(room, { phase: 'lobby', groupHome: true, round: null, index: -1, deck: [], ranking: [], touched: now })
     room.personality = undefined
     room.arcade = undefined
+    room.rents = undefined
     return
   }
   if (type === 'prepare' && room.groupHome) {
-    const { personalityTest, arcade, theme, history } = action
+    const { personalityTest, arcade, rentGuess, theme, history, rentTotal, rentDuration, rentMarket, rentBattle } = action
     if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
-    if (arcade === true && personalityTest) throw new Error('Choisis un seul jeu.')
+    if ([arcade === true, personalityTest !== undefined, rentGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
     if (arcade === true && room.players.size > arcadeLimit) throw new Error('L’arcade accueille trois joueurs maximum.')
     resetReady(room)
     room.personality = personalityTest ? { testId: personalityTest, answers: {}, run: 0 } : undefined
     room.arcade = arcade === true ? {} : undefined
-    if (!room.personality && !room.arcade) room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
+    room.rents = rentGuess === true ? createRentsState({ total: rentTotal, duration: rentDuration, market: rentMarket, battle: rentBattle }) : undefined
+    if (!room.personality && !room.arcade && !room.rents) room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
     if (theme) room.settings = settingsFrom({ ...room.settings, themes: [theme] })
     room.groupHome = false
     room.touched = now
@@ -766,6 +772,12 @@ export function act(room, id, action, now = Date.now()) {
   if (room.arcade) {
     actArcade(room, action, now)
     if (type === 'start' || type === 'rematch') resetReady(room)
+    room.touched = now
+    return
+  }
+  if (room.rents) {
+    actRents(room, id, action, now)
+    if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
     room.touched = now
     return
   }
@@ -926,6 +938,7 @@ export function view(room, id, now = Date.now()) {
     ready: readiness && { key: gate.key, selected: readiness.isReady(id), count: readiness.count, total: readiness.active.length },
     personality: room.personality && personalityView(room, id),
     arcade: room.arcade && { frame: arcadeFrame(room, now) },
+    rents: room.rents ? rentsView(room, id, now) : undefined,
     players: [...room.players.values()].filter((player) => phase !== 'lobby' || player.connected).map(publicPlayer),
     stock: phase === 'lobby' ? room.settings.jokers : self.stock,
     question: round && {
@@ -964,7 +977,7 @@ export function view(room, id, now = Date.now()) {
       scores: Object.fromEntries([...round.entries].map(([playerId, playerEntry]) => [playerId, roundScore(playerEntry, round.openedAt)])),
     } : null,
     ranking: room.ranking.map((player, index) => {
-      const previous = round.previous.indexOf(player.id)
+      const previous = round ? round.previous.indexOf(player.id) : -1
       return {
         ...publicPlayer(player), place: index + 1, movement: previous < 0 ? null : previous - index,
         score: player.score, streak: player.streak, bestStreak: player.bestStreak, bestTime: player.bestTime, correctCount: player.correctCount,

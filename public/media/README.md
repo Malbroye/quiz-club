@@ -2,6 +2,8 @@
 
 Les images sont classées dans `public/media/cinema/<sujet>/` ou `public/media/memes/<sujet>/`. Dépose ta photo dans le dossier du sujet, remplace le nom indiqué si nécessaire, puis recharge [localhost:3000](http://localhost:3000/).
 
+Le mode **Devine le Loyer** utilise son propre dossier, `public/media/rents/<annonce>/`. Lance `npm run rents:scrape` pour importer les annonces et leurs photos ; le catalogue est écrit dans `data/rent-guess.json` et `shared/banque/rents.js`. Les fichiers déjà présents sont conservés.
+
 Tu peux remplir ce dossier avec les images web manquantes en lançant `npm run media:scrape` depuis le dossier du projet. Le [README du projet](../../README.md#importer-les-images-originales) explique comment installer Scrapling. L’import garde tous les fichiers que tu as personnalisés.
 
 ## Images déjà reliées à une question

@@ -65,6 +65,7 @@ Si Socket.IO manque et que les autres dépendances sont déjà installées, le s
 - Le sondage utilise les réponses des autres joueurs humains dès que deux d’entre eux ont voté. Les pourcentages simulés sont signalés. Le bilan de manche compte le dernier choix de chaque participant qui a répondu, bots compris.
 - Après chaque question, l’hôte fait avancer la partie. S’il perd la connexion, un autre joueur connecté récupère la main. Le mode en ligne permet une reconnexion depuis le même onglet.
 - En solo, le résultat s’affiche dès que ta réponse est validée ou que ton chrono expire. Les bots reçoivent leurs résultats simulés immédiatement. La manche suivante attend ton clic. Le joker Double chance te laisse tenter une seconde réponse après un premier choix incorrect.
+- **Devine le Loyer** se joue en solo contre trois bots ou entre potes. Une annonce réelle s’affiche avec ses photos, sa surface et sa position sur Google Maps. Chaque joueur estime le loyer au curseur, puis la correction révèle le loyer réel et classe les estimations. La précision rapporte jusqu’à 1000 points, la rapidité jusqu’à 200, et un écart inférieur à 10 % compte comme une bonne estimation. En **Battle**, chacun démarre avec 100 PV : le plus proche ne perd rien, les autres perdent leur écart en PV (80 max par manche) jusqu’à l’élimination.
 
 ## Questions avec images et vidéos
 
@@ -106,18 +107,53 @@ python scripts/scrape_x_category.py --limit 1000 --download-images
 
 Les deux scripts interrogent Wikidata, ne conservent que le nom et le portrait public, puis écrivent `data/quiz_x_category.json` et régénèrent `shared/banque/adult/persons.js`. L’option de téléchargement enregistre les portraits dans `public/quiz-assets/x-category/` pour le hors-ligne.
 
+## Devine le Loyer
+
+Le mode **Devine le Loyer** affiche les photos d’une annonce de location, son nombre de pièces, sa surface et sa position sur une carte Google Maps. Chaque joueur estime le loyer mensuel avec un curseur, puis découvre le loyer réel et l’écart de son estimation. Les points récompensent la précision (jusqu’à 1000 points, nulle au-delà de 50 % d’écart) et la rapidité (jusqu’à 200 points). Un loyer à moins de 10 % du réel compte comme une bonne estimation.
+
+Deux variantes sont disponibles dans les réglages : **Classique** et **Battle**. En Battle, chaque joueur commence avec 100 PV. À chaque manche, le joueur le plus proche du loyer réel ne perd rien ; les autres perdent des PV proportionnels à leur écart, dans la limite de 80 PV par manche. Le dernier survivant gagne, ou le joueur avec la meilleure réserve de PV si la partie se termine avant. Le mode est jouable en solo contre les bots ou entre potes, avec les barres de vie affichées à droite.
+
+À la correction, le loyer réel s’affiche en grand au-dessus du bouton de manche suivante, avec ta réponse et ton écart juste à côté. Un tableau réunit ensuite toutes les réponses des joueurs (loyer proposé, écart, points ou PV perdus), triées du plus proche au plus éloigné.
+
+L’interface utilise toute la largeur de l’écran : les photos et la carte sont côte à côte, et la carte zoome au survol. La carte s’ouvre sur une vue France/région et affiche la ville, le département et la région dans la ligne « Localisation » ; la correction passe en vue rue. Sur mobile, la carte passe sous les photos et le formulaire d’estimation s’empile.
+
+Les annonces viennent de l’API publique utilisée par [rentguessr](https://www.rentguessr.fun/game), alimentée par SeLoger. L’import télécharge les photos dans `public/media/rents/` et écrit le catalogue `data/rent-guess.json` ainsi que la banque `shared/banque/rents.js`. Il conserve les annonces et les fichiers déjà présents, et supprime uniquement les dossiers d’annonces devenus inutiles.
+
+Avec Python 3.10 ou plus récent et [Scrapling](https://github.com/d4vinci/Scrapling) :
+
+```sh
+py -m pip install "scrapling[fetchers]==0.4.8"
+npm run rents:scrape
+```
+
+Sans option, la commande conserve le catalogue existant et importe au moins 30 annonces françaises (4 photos maximum par annonce). Le dépôt en contient déjà 300, avec 3 photos par annonce (environ 52 Mo). Pour changer la quantité ou vider le catalogue :
+
+```sh
+npm run rents:scrape -- --count=50
+npm run rents:scrape -- --count=50 --photos=6
+npm run rents:scrape -- --fresh
+npm run rents:scrape -- --enrich
+```
+
+`--enrich` complète uniquement les villes et régions manquantes (géocodage inverse) sans importer de nouvelles annonces. L’import normal le fait aussi automatiquement pour les nouvelles annonces.
+
+Le script interroge aussi les marchés suisse, belge et britannique avec `--market=ch`, `--market=be` ou `--market=uk` ; l’interface les affichera automatiquement s’ils sont importés. Sans Python, les fichiers déjà générés restent utilisables. La carte est un iframe Google Maps (`output=embed`) qui ne demande pas de clé API ; pour un usage public à fort trafic, prévois une clé et l’API Embed autorisée par Google. Les photos appartiennent à leurs agences et à SeLoger : elles sont conservées ici pour un usage privé et sont créditées « Annonce SeLoger » dans le jeu. Pour publier le projet, vérifie les conditions d’utilisation de ces sources ou remplace les annonces par tes propres photos.
+
 ## Organisation du code
 
 | Emplacement | Contenu |
 | --- | --- |
 | `src/` | Écrans React et styles Tailwind CSS |
 | `shared/game.js` | Règles utilisées par le serveur et la simulation |
+| `shared/rents.js` | Règles du mode Devine le Loyer (score, manches, vues) |
+| `shared/banque/rents.js` | Catalogue d’annonces généré par l’import |
 | `shared/questions.js` | Assemble les questions et les images par sujet |
 | `shared/banque/` | Lots de questions, un fichier par thème ou sujet |
 | `shared/web-questions.js` | Questions ajoutées, sources et crédits des médias |
 | `shared/mes-questions.js` | Tes questions et images personnalisées |
 | `server/index.js` | Salons, sessions et diffusion des états personnalisés par Socket.IO |
 | `server/storage.js` | Sauvegarde SQLite facultative |
+| `scripts/scrape-rents.py` | Import Scrapling des annonces et des photos |
 
 Le serveur valide les actions, fixe les délais et calcule les scores. Il transmet à chaque joueur ses propres jokers et ses réponses. La bonne réponse est incluse dans l’état partagé à partir du bilan de la question. L’aperçu solo exécute le même moteur dans le navigateur.
 

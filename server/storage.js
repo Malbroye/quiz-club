@@ -24,6 +24,7 @@ export function openStorage(filename) {
         room.players = new Map(room.players)
         room.ranking = room.ranking.map((id) => room.players.get(id))
         if (room.round) room.round.entries = new Map(room.round.entries)
+        if (room.rents?.round) room.rents.round.entries = new Map(room.rents.round.entries)
         const disconnected = new Map(away)
         for (const player of room.players.values()) {
           player.connected = false
@@ -45,6 +46,10 @@ export function openStorage(filename) {
           players: [...room.players],
           ranking: room.ranking.map(({ id }) => id),
           round: room.round && { ...room.round, entries: [...room.round.entries] },
+          rents: room.rents && {
+            ...room.rents,
+            round: room.rents.round && { ...room.rents.round, entries: [...room.rents.round.entries] },
+          },
         },
         tokens: [...tokens],
         away: [...away],

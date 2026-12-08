@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env
+__pycache__/
 *.log
 *.sqlite*
 /Quiz-Club.zip

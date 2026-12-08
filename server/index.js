@@ -143,6 +143,7 @@ app.get('/api/open-rooms', (_request, response) => {
     hostName: record.room.players.get(record.room.hostId)?.name ?? '',
     players: record.room.players.size,
     personality: Boolean(record.room.personality),
+    rents: Boolean(record.room.rents),
     blind: record.room.settings.blindGenres.length > 0,
     groupHome: record.room.groupHome,
   }))
@@ -298,7 +299,17 @@ io?.on('connection', (socket) => {
       if (rooms.size >= 500) throw new Error('Le serveur est plein. Réessaie dans quelques minutes.')
       let code
       do { code = makeCode() } while (rooms.has(code))
-      const created = createRoom(payload.profile, { code, now, personalityTest: payload.personalityTest, arcade: payload.arcade === true, groupHome: payload.groupHome === true })
+      const created = createRoom(payload.profile, {
+        code, now,
+        personalityTest: payload.personalityTest,
+        arcade: payload.arcade === true,
+        rentGuess: payload.rentGuess === true,
+        rentTotal: payload.rentTotal,
+        rentDuration: payload.rentDuration,
+        rentMarket: payload.rentMarket,
+        rentBattle: payload.rentBattle === true,
+        groupHome: payload.groupHome === true,
+      })
       player = created.player
       record = { room: created.room, tokens: new Map(), sockets: new Map(), away: new Map() }
       rooms.set(code, record)
