@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { act, addPlayer, createRoom, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
 import { aimArcade, arcadeFrame, arcadeStep, tickArcade } from '../shared/arcade.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
-import { openAccounts, verifyGoogleIdToken } from './accounts.js'
+import { openAccounts, openSupabaseAccounts, verifyGoogleIdToken } from './accounts.js'
 
 try { process.loadEnvFile?.() } catch { /* Pas de fichier .env */ }
 
@@ -27,7 +27,11 @@ const rooms = new Map((storage?.load() ?? []).map((record) => {
 }))
 // Historique global des questions déjà posées (survit au redémarrage via SQLite).
 const globalHistory = new Set(storage?.loadHistory?.() ?? [])
-const accounts = openAccounts(process.env.QUIZ_ACCOUNTS_DB || 'data/quiz-accounts.sqlite')
+const useSupabase = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY)
+const accounts = useSupabase
+  ? openSupabaseAccounts({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY })
+  : openAccounts(process.env.QUIZ_ACCOUNTS_DB || 'data/quiz-accounts.sqlite')
+console.log(`Comptes : ${useSupabase ? `Supabase (${process.env.SUPABASE_URL})` : 'SQLite local (data/quiz-accounts.sqlite)'}`)
 // L'ID client Google n'est pas un secret : il est embarqué dans le code côté client.
 // Valeur par défaut pour que la connexion fonctionne sans variable d'environnement,
 // y compris sur Render.
@@ -43,70 +47,70 @@ app.get('/api/config', (_request, response) => response.json({ googleClientId: G
 app.post('/api/auth/google', async (request, response) => {
   try {
     const profile = await verifyGoogleIdToken(request.body?.idToken, GOOGLE_CLIENT_ID)
-    const player = accounts.upsertPlayer(profile)
-    const token = accounts.createSession(player.id)
+    const player = await accounts.upsertPlayer(profile)
+    const token = await accounts.createSession(player.id)
     response.json({ ok: true, token, player })
   } catch (error) {
     response.status(401).json({ ok: false, error: error.message })
   }
 })
 
-app.get('/api/me', (request, response) => {
-  const me = accounts.me(bearerToken(request))
+app.get('/api/me', async (request, response) => {
+  const me = await accounts.me(bearerToken(request))
   if (!me) return response.status(401).json({ ok: false, error: 'Non connecté.' })
   response.json({ ok: true, ...me })
 })
 
-app.post('/api/me', (request, response) => {
+app.post('/api/me', async (request, response) => {
   const token = bearerToken(request)
-  const player = accounts.updateProfile(token, request.body ?? {})
+  const player = await accounts.updateProfile(token, request.body ?? {})
   if (!player) return response.status(401).json({ ok: false, error: 'Non connecté.' })
   response.json({ ok: true, player })
 })
 
-app.get('/api/leaderboard', (_request, response) => {
-  response.json({ ok: true, players: accounts.leaderboard(100) })
+app.get('/api/leaderboard', async (_request, response) => {
+  response.json({ ok: true, players: await accounts.leaderboard(100) })
 })
 
-app.post('/api/stats', (request, response) => {
-  const me = accounts.me(bearerToken(request))
+app.post('/api/stats', async (request, response) => {
+  const me = await accounts.me(bearerToken(request))
   if (!me) return response.status(401).json({ ok: false, error: 'Connecte-toi pour enregistrer tes scores.' })
-  accounts.recordStats(me.player.id, request.body ?? {})
+  await accounts.recordStats(me.player.id, request.body ?? {})
   response.json({ ok: true })
 })
 
-app.get('/api/admin/players', (request, response) => {
+app.get('/api/admin/players', async (request, response) => {
   try {
-    response.json({ ok: true, players: accounts.listPlayers(bearerToken(request)) })
+    response.json({ ok: true, players: await accounts.listPlayers(bearerToken(request)) })
   } catch (error) {
     response.status(403).json({ ok: false, error: error.message })
   }
 })
 
-app.post('/api/admin/player', (request, response) => {
+app.post('/api/admin/player', async (request, response) => {
   try {
-    const player = accounts.setPlayerRole(bearerToken(request), request.body?.id, request.body ?? {})
+    const player = await accounts.setPlayerRole(bearerToken(request), request.body?.id, request.body ?? {})
     response.json({ ok: true, player })
   } catch (error) {
     response.status(403).json({ ok: false, error: error.message })
   }
 })
 
-app.get('/api/style', (_request, response) => response.json({ ok: true, style: accounts.getStyle() }))
+app.get('/api/style', async (_request, response) => response.json({ ok: true, style: await accounts.getStyle() }))
 
-app.post('/api/style', (request, response) => {
+app.post('/api/style', async (request, response) => {
   try {
-    response.json({ ok: true, style: accounts.setStyle(bearerToken(request), request.body ?? {}) })
+    response.json({ ok: true, style: await accounts.setStyle(bearerToken(request), request.body ?? {}) })
   } catch (error) {
     response.status(403).json({ ok: false, error: error.message })
   }
 })
 
-app.get('/api/roles', (_request, response) => response.json({ ok: true, roles: accounts.getRoles() }))
+app.get('/api/roles', async (_request, response) => response.json({ ok: true, roles: await accounts.getRoles() }))
 
-app.post('/api/roles', (request, response) => {
+app.post('/api/roles', async (request, response) => {
   try {
-    response.json({ ok: true, roles: accounts.setRoles(bearerToken(request), request.body?.roles) })
+    response.json({ ok: true, roles: await accounts.setRoles(bearerToken(request), request.body?.roles) })
   } catch (error) {
     response.status(403).json({ ok: false, error: error.message })
   }
@@ -141,11 +145,11 @@ if (isDevelopment) {
   app.get('/', (_request, response) => response.sendFile('index.html', { root: dist }))
 }
 
-function recordFinalStats(record) {
+async function recordFinalStats(record) {
   const blind = record.room.settings.blindGenres.length > 0 ? 1 : 0
   for (const player of record.room.players.values()) {
     if (player.bot || !player.accountId) continue
-    accounts.recordStats(player.accountId, {
+    await accounts.recordStats(player.accountId, {
       blind,
       correct: player.correctCount ?? 0,
       wrong: player.wrongCount ?? 0,
@@ -162,7 +166,7 @@ function recordFinalStats(record) {
 function publish(record, now = Date.now()) {
   const previousPhase = record.lastPhase
   record.lastPhase = record.room.phase
-  if (record.room.phase === 'final' && previousPhase !== 'final') recordFinalStats(record)
+  if (record.room.phase === 'final' && previousPhase !== 'final') recordFinalStats(record).catch(() => {})
   for (const [token, playerId] of record.tokens) {
     if (!record.room.players.has(playerId)) {
       record.tokens.delete(token)
@@ -227,7 +231,7 @@ io?.on('connection', (socket) => {
   let events = 0
 
   function handle(event, callback) {
-    socket.on(event, (payload, reply) => {
+    socket.on(event, async (payload, reply) => {
       if (typeof reply !== 'function') return
       const now = Date.now()
       if (now - windowStart > 1000) {
@@ -236,7 +240,7 @@ io?.on('connection', (socket) => {
       }
       if (++events > 30) return reply({ ok: false, error: 'Réessaie dans un instant.' })
       try {
-        const result = callback(payload, now)
+        const result = await callback(payload, now)
         reply({ ok: true, ...result })
       } catch (error) {
         reply({ ok: false, error: error.message })
@@ -244,7 +248,7 @@ io?.on('connection', (socket) => {
     })
   }
 
-  handle('enter', (payload, now) => {
+  handle('enter', async (payload, now) => {
     if (socket.data.session) {
       const { record, id, token } = socket.data.session
       return { state: view(record.room, id, now), token, chat: record.chat ?? [] }
@@ -277,7 +281,7 @@ io?.on('connection', (socket) => {
     } else {
       throw new Error('Action inconnue.')
     }
-    const account = payload?.auth ? accounts.playerByToken(payload.auth) : null
+    const account = payload?.auth ? await accounts.playerByToken(payload.auth) : null
     const accountId = account?.id ?? null
     if (accountId) {
       player.accountId = accountId

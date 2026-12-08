@@ -19,7 +19,7 @@ export async function verifyGoogleIdToken(idToken, clientId) {
 const cleanName = (value) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 20) : '')
 const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 
-const adminEmails = () => (process.env.ADMIN_EMAIL || 'diart.florian@gmail.com').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
+const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
 const defaultNameStyle = { font: 'default', bold: false, italic: false, decoration: 'none', animation: 'none' }
 const defaultRoles = [
   { id: 'admin', label: 'Admin', badge: '👑', title: 'Admin', color: '#ffd200' },
@@ -280,6 +280,223 @@ export function openAccounts(filename) {
         animation: ['none', 'shimmer', 'pulse'].includes(style.animation) ? style.animation : 'none',
       }
       upsertSetting.run('name-style', JSON.stringify(next))
+      return next
+    },
+  }
+}
+
+// Stockage Supabase (PostgreSQL via REST). Même interface que openAccounts, mais
+// asynchrone et persistant. Utilisé quand SUPABASE_URL + SUPABASE_SERVICE_KEY sont définis.
+export function openSupabaseAccounts({ url, key }) {
+  const base = `${url.replace(/\/$/, '')}/rest/v1`
+
+  async function req(path, options = {}) {
+    const response = await fetch(`${base}/${path}`, {
+      ...options,
+      headers: {
+        apikey: key,
+        authorization: `Bearer ${key}`,
+        'content-type': 'application/json',
+        ...options.headers,
+      },
+    })
+    const text = await response.text()
+    let data = null
+    if (text) { try { data = JSON.parse(text) } catch { data = null } }
+    if (!response.ok) throw new Error(data?.message || data?.error || `Erreur Supabase (${response.status})`)
+    return data
+  }
+
+  async function getPlayer(id) {
+    const rows = await req(`players?id=eq.${encodeURIComponent(id)}&select=*`)
+    return rows?.[0] ?? null
+  }
+  async function patchPlayer(id, patch) {
+    await req(`players?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) })
+  }
+  async function postPlayer(player) {
+    await req('players', { method: 'POST', body: JSON.stringify(player) })
+  }
+  async function setSetting(name, value) {
+    await req('settings?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ key: name, value }) })
+  }
+
+  let rolesCache = null
+  async function rolesList() {
+    if (rolesCache) return rolesCache
+    try {
+      const rows = await req('settings?key=eq.roles&select=value')
+      const parsed = JSON.parse(rows?.[0]?.value ?? 'null')
+      if (Array.isArray(parsed) && parsed.length) rolesCache = parsed
+    } catch { /* fallthrough */ }
+    return rolesCache ?? defaultRoles
+  }
+  async function roleDesign(role) {
+    if (!role) return null
+    const list = await rolesList()
+    return list.find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff' }
+  }
+  async function decorate(player) {
+    if (!player) return player
+    const design = await roleDesign(player.role)
+    return { ...player, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null }
+  }
+  async function statsRow(id) {
+    const rows = await req(`stats?player_id=eq.${encodeURIComponent(id)}&select=*`)
+    return rows?.[0] ?? { player_id: id, games: 0, blind_tests: 0, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, last_seen: 0 }
+  }
+  async function meView(player) {
+    const stats = await statsRow(player.id)
+    const all = await req('stats?select=player_id,total_points&order=total_points.desc')
+    const rank = all.findIndex((row) => row.player_id === player.id) + 1
+    const avgMs = stats.timed_correct ? Math.round(stats.response_ms / stats.timed_correct) : null
+    return { player: await decorate(player), stats: { ...stats, avgResponseMs: avgMs }, rank: rank || 1, totalPlayers: all.length }
+  }
+
+  return {
+    async upsertPlayer({ id, name, email, picture }) {
+      const existing = await getPlayer(id)
+      if (existing) {
+        await patchPlayer(id, { email: email ?? null, picture: picture ?? null })
+        if (email && adminEmails().includes(email.toLowerCase()) && existing.role !== 'admin') {
+          await patchPlayer(id, { role: 'admin' })
+        }
+        return getPlayer(id)
+      }
+      const isAdmin = email && adminEmails().includes(email.toLowerCase())
+      const player = { id, name: cleanName(name) || 'Joueur', avatar: '👾', email: email ?? null, picture: picture ?? null, photo: null, role: isAdmin ? 'admin' : null, created_at: Date.now() }
+      await postPlayer(player)
+      return player
+    },
+    async createSession(playerId) {
+      const token = randomUUID()
+      await req('sessions', { method: 'POST', body: JSON.stringify({ token, player_id: playerId, created_at: Date.now() }) })
+      return token
+    },
+    async playerByToken(token) {
+      if (typeof token !== 'string' || !token) return null
+      const rows = await req(`sessions?token=eq.${encodeURIComponent(token)}&select=player_id,players(*)`)
+      const player = rows?.[0]?.players
+      if (!player) return null
+      return this.ensureAdminRole(player)
+    },
+    async ensureAdminRole(player) {
+      if (!player) return null
+      if (player.email && adminEmails().includes(player.email.toLowerCase()) && player.role !== 'admin') {
+        await patchPlayer(player.id, { role: 'admin' })
+        return getPlayer(player.id)
+      }
+      return player
+    },
+    async me(token) {
+      const player = await this.playerByToken(token)
+      return player ? meView(player) : null
+    },
+    async updateProfile(token, changes) {
+      const player = await this.playerByToken(token)
+      if (!player) return null
+      const name = cleanName(changes?.name) || player.name
+      const avatar = typeof changes?.avatar === 'string' && changes.avatar.length <= 8 ? changes.avatar : player.avatar
+      const photo = typeof changes?.photo === 'string' && changes.photo.length > 0 && changes.photo.length <= 20000
+        ? changes.photo
+        : (changes?.photo === null || changes?.photo === '') ? null : player.photo
+      await patchPlayer(player.id, { name, avatar, photo })
+      return getPlayer(player.id)
+    },
+    async recordStats(playerId, input = {}) {
+      const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
+      await req('rpc/record_stats', { method: 'POST', body: JSON.stringify({
+        p_player_id: playerId,
+        p_blind: int(input.blind),
+        p_correct: int(input.correct),
+        p_wrong: int(input.wrong),
+        p_timeouts: int(input.timeouts),
+        p_response_ms: int(input.responseMs),
+        p_timed_correct: int(input.timedCorrect),
+        p_best_streak: int(input.bestStreak),
+        p_best_score: int(input.bestScore),
+        p_total_points: int(input.totalPoints),
+      }) })
+    },
+    async leaderboard(limit = 100) {
+      const rows = await req(`stats?select=*,players(id,name,avatar,picture,photo,role)&order=total_points.desc&limit=${limit}`)
+      const list = await rolesList()
+      return rows.map((row, index) => {
+        const player = row.players ?? {}
+        const design = list.find((item) => item.id === player.role) ?? null
+        return {
+          id: row.player_id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, role: player.role,
+          badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null,
+          games: row.games, blind_tests: row.blind_tests, correct: row.correct, wrong: row.wrong, timeouts: row.timeouts,
+          response_ms: row.response_ms, timed_correct: row.timed_correct, best_streak: row.best_streak, best_score: row.best_score, total_points: row.total_points,
+          rank: index + 1, avgResponseMs: row.timed_correct ? Math.round(row.response_ms / row.timed_correct) : null,
+        }
+      })
+    },
+    async listPlayers(adminToken) {
+      const admin = await this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const players = await req('players?select=*&order=created_at.asc')
+      const statsRows = await req('stats?select=*')
+      const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
+      const list = await rolesList()
+      return players.map((player) => {
+        const stats = statsMap.get(player.id) ?? { games: 0, total_points: 0 }
+        const design = list.find((item) => item.id === player.role) ?? null
+        return { ...player, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, total_points: stats.total_points, games: stats.games }
+      })
+    },
+    async setPlayerRole(adminToken, targetId, changes = {}) {
+      const admin = await this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const list = await rolesList()
+      const validIds = list.map((item) => item.id)
+      const target = await getPlayer(targetId)
+      if (!target) throw new Error('Joueur introuvable.')
+      const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
+      await patchPlayer(targetId, { role })
+      return getPlayer(targetId)
+    },
+    async getRoles() {
+      return rolesList()
+    },
+    async setRoles(adminToken, roles) {
+      const admin = await this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const clean = Array.isArray(roles) ? roles.map((item) => ({
+        id: cleanText(item.id, 24),
+        label: cleanText(item.label, 24) || item.id,
+        badge: cleanText(item.badge, 8) || '⭐',
+        title: cleanText(item.title, 32) || item.label,
+        color: /^#[0-9a-fA-F]{6}$/.test(item.color) ? item.color : '#ffffff',
+      })).filter((item) => item.id && item.label) : defaultRoles
+      const finalRoles = clean.length ? clean : defaultRoles
+      await setSetting('roles', JSON.stringify(finalRoles))
+      rolesCache = finalRoles
+      const validIds = new Set(finalRoles.map((item) => item.id))
+      const players = await req('players?select=id,role')
+      for (const player of players) {
+        if (player.role && !validIds.has(player.role)) await patchPlayer(player.id, { role: null })
+      }
+      return finalRoles
+    },
+    async getStyle() {
+      try {
+        const rows = await req('settings?key=eq.name-style&select=value')
+        return { ...defaultNameStyle, ...JSON.parse(rows?.[0]?.value ?? '{}') }
+      } catch { return { ...defaultNameStyle } }
+    },
+    async setStyle(adminToken, style = {}) {
+      const admin = await this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const next = {
+        font: ['default', 'serif', 'mono'].includes(style.font) ? style.font : 'default',
+        bold: style.bold === true,
+        italic: style.italic === true,
+        decoration: ['none', 'underline', 'boxed'].includes(style.decoration) ? style.decoration : 'none',
+        animation: ['none', 'shimmer', 'pulse'].includes(style.animation) ? style.animation : 'none',
+      }
+      await setSetting('name-style', JSON.stringify(next))
       return next
     },
   }

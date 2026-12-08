@@ -7,8 +7,18 @@ services:
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
+    disk:
+      name: quiz-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: GOOGLE_CLIENT_ID
         value: 713606297228-uh797ncooqu9jmu8kg0j4n8p92oqj5i5.apps.googleusercontent.com
       - key: ADMIN_EMAIL
-        value: diart.florian@gmail.com
+        sync: false
+      - key: SUPABASE_URL
+        value: https://yyogfphldaibighftane.supabase.co
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: QUIZ_DB
+        value: /var/data/quiz.sqlite
