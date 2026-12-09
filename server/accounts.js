@@ -22,7 +22,8 @@ const cleanName = (value) => (typeof value === 'string' ? value.trim().replace(/
 const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 
 const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
-const gameModes = ['quiz', 'blind', 'rent', 'geo', 'personality', 'arcade']
+const gameModes = ['quiz', 'blind', 'bac', 'intrus', 'pixel', 'price', 'rent', 'geo', 'personality', 'arcade']
+const extraModes = ['bac', 'intrus', 'pixel', 'price']
 const quizThemeIds = new Set(themeOptions.map(({ id }) => id))
 const blindGenreIds = new Set(blindGenres.map(({ id }) => id))
 
@@ -57,11 +58,11 @@ const normalizeScope = (scope) => (scope === 'solo' ? 'solo' : 'multi')
 
 function emptyStatsRow(playerId = '') {
   return {
-    player_id: playerId, games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, geo_games: 0, personality_games: 0, arcade_games: 0,
-    wins: 0, quiz_wins: 0, blind_wins: 0, rent_wins: 0, geo_wins: 0, personality_wins: 0, arcade_wins: 0,
+    player_id: playerId, games: 0, blind_tests: 0, quiz_games: 0, bac_games: 0, intrus_games: 0, pixel_games: 0, price_games: 0, rent_games: 0, geo_games: 0, personality_games: 0, arcade_games: 0,
+    wins: 0, quiz_wins: 0, blind_wins: 0, bac_wins: 0, intrus_wins: 0, pixel_wins: 0, price_wins: 0, rent_wins: 0, geo_wins: 0, personality_wins: 0, arcade_wins: 0,
     quiz_theme_stats: {}, blind_genre_stats: {},
     correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0,
-    total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, geo_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0,
+    total_points: 0, quiz_points: 0, blind_points: 0, bac_points: 0, intrus_points: 0, pixel_points: 0, price_points: 0, rent_points: 0, geo_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0,
   }
 }
 
@@ -77,6 +78,10 @@ function mergeStatsEntry(current, input = {}) {
     games: (base.games ?? 0) + gamesAdd,
     blind_tests: (base.blind_tests ?? 0) + modes.blind,
     quiz_games: (base.quiz_games ?? 0) + modes.quiz,
+    bac_games: (base.bac_games ?? 0) + modes.bac,
+    intrus_games: (base.intrus_games ?? 0) + modes.intrus,
+    pixel_games: (base.pixel_games ?? 0) + modes.pixel,
+    price_games: (base.price_games ?? 0) + modes.price,
     rent_games: (base.rent_games ?? 0) + modes.rent,
     geo_games: (base.geo_games ?? 0) + modes.geo,
     personality_games: (base.personality_games ?? 0) + modes.personality,
@@ -84,6 +89,10 @@ function mergeStatsEntry(current, input = {}) {
     wins: (base.wins ?? 0) + won,
     quiz_wins: (base.quiz_wins ?? 0) + (won && modes.quiz ? 1 : 0),
     blind_wins: (base.blind_wins ?? 0) + (won && modes.blind ? 1 : 0),
+    bac_wins: (base.bac_wins ?? 0) + (won && modes.bac ? 1 : 0),
+    intrus_wins: (base.intrus_wins ?? 0) + (won && modes.intrus ? 1 : 0),
+    pixel_wins: (base.pixel_wins ?? 0) + (won && modes.pixel ? 1 : 0),
+    price_wins: (base.price_wins ?? 0) + (won && modes.price ? 1 : 0),
     rent_wins: (base.rent_wins ?? 0) + (won && modes.rent ? 1 : 0),
     geo_wins: (base.geo_wins ?? 0) + (won && modes.geo ? 1 : 0),
     personality_wins: (base.personality_wins ?? 0) + (won && modes.personality ? 1 : 0),
@@ -100,6 +109,10 @@ function mergeStatsEntry(current, input = {}) {
     total_points: (base.total_points ?? 0) + points,
     quiz_points: (base.quiz_points ?? 0) + (modes.quiz ? points : 0),
     blind_points: (base.blind_points ?? 0) + (modes.blind ? points : 0),
+    bac_points: (base.bac_points ?? 0) + (modes.bac ? points : 0),
+    intrus_points: (base.intrus_points ?? 0) + (modes.intrus ? points : 0),
+    pixel_points: (base.pixel_points ?? 0) + (modes.pixel ? points : 0),
+    price_points: (base.price_points ?? 0) + (modes.price ? points : 0),
     rent_points: (base.rent_points ?? 0) + (modes.rent ? points : 0),
     geo_points: (base.geo_points ?? 0) + (modes.geo ? points : 0),
     personality_points: (base.personality_points ?? 0) + (modes.personality ? points : 0),
@@ -280,9 +293,15 @@ export function openAccounts(filename) {
     if (existing) continue
     db.exec(`ALTER TABLE stats ADD COLUMN ${column} TEXT NOT NULL DEFAULT '{}'`)
   }
-  // Migration du mode « Où suis-je ? » (Geo) sur stats et stats_solo.
+  // Migration du mode « Où suis-je ? » (Geo) et des nouveaux modes sur stats et stats_solo.
   for (const table of ['stats', 'stats_solo']) {
-    for (const column of ['geo_games', 'geo_wins', 'geo_points']) {
+    for (const column of [
+      'geo_games', 'geo_wins', 'geo_points',
+      'bac_games', 'bac_wins', 'bac_points',
+      'intrus_games', 'intrus_wins', 'intrus_points',
+      'pixel_games', 'pixel_wins', 'pixel_points',
+      'price_games', 'price_wins', 'price_points',
+    ]) {
       const existing = db.prepare(`PRAGMA table_info(${table})`).all().some((col) => col.name === column)
       if (!existing) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`)
     }
@@ -299,12 +318,16 @@ export function openAccounts(filename) {
   const selectStats = db.prepare('SELECT * FROM stats WHERE player_id = ?')
   const selectSoloStats = db.prepare('SELECT * FROM stats_solo WHERE player_id = ?')
   const makeStatsUpsert = (table) => db.prepare(`
-    INSERT INTO ${table} (player_id, games, blind_tests, quiz_games, rent_games, geo_games, personality_games, arcade_games, wins, quiz_wins, blind_wins, rent_wins, geo_wins, personality_wins, arcade_wins, quiz_theme_stats, blind_genre_stats, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, rent_points, geo_points, personality_points, arcade_points, last_seen)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO ${table} (player_id, games, blind_tests, quiz_games, bac_games, intrus_games, pixel_games, price_games, rent_games, geo_games, personality_games, arcade_games, wins, quiz_wins, blind_wins, bac_wins, intrus_wins, pixel_wins, price_wins, rent_wins, geo_wins, personality_wins, arcade_wins, quiz_theme_stats, blind_genre_stats, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, bac_points, intrus_points, pixel_points, price_points, rent_points, geo_points, personality_points, arcade_points, last_seen)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (player_id) DO UPDATE SET
       games = ${table}.games + excluded.games,
       blind_tests = ${table}.blind_tests + excluded.blind_tests,
       quiz_games = ${table}.quiz_games + excluded.quiz_games,
+      bac_games = ${table}.bac_games + excluded.bac_games,
+      intrus_games = ${table}.intrus_games + excluded.intrus_games,
+      pixel_games = ${table}.pixel_games + excluded.pixel_games,
+      price_games = ${table}.price_games + excluded.price_games,
       rent_games = ${table}.rent_games + excluded.rent_games,
       geo_games = ${table}.geo_games + excluded.geo_games,
       personality_games = ${table}.personality_games + excluded.personality_games,
@@ -312,6 +335,10 @@ export function openAccounts(filename) {
       wins = ${table}.wins + excluded.wins,
       quiz_wins = ${table}.quiz_wins + excluded.quiz_wins,
       blind_wins = ${table}.blind_wins + excluded.blind_wins,
+      bac_wins = ${table}.bac_wins + excluded.bac_wins,
+      intrus_wins = ${table}.intrus_wins + excluded.intrus_wins,
+      pixel_wins = ${table}.pixel_wins + excluded.pixel_wins,
+      price_wins = ${table}.price_wins + excluded.price_wins,
       rent_wins = ${table}.rent_wins + excluded.rent_wins,
       geo_wins = ${table}.geo_wins + excluded.geo_wins,
       personality_wins = ${table}.personality_wins + excluded.personality_wins,
@@ -328,6 +355,10 @@ export function openAccounts(filename) {
       total_points = ${table}.total_points + excluded.total_points,
       quiz_points = ${table}.quiz_points + excluded.quiz_points,
       blind_points = ${table}.blind_points + excluded.blind_points,
+      bac_points = ${table}.bac_points + excluded.bac_points,
+      intrus_points = ${table}.intrus_points + excluded.intrus_points,
+      pixel_points = ${table}.pixel_points + excluded.pixel_points,
+      price_points = ${table}.price_points + excluded.price_points,
       rent_points = ${table}.rent_points + excluded.rent_points,
       geo_points = ${table}.geo_points + excluded.geo_points,
       personality_points = ${table}.personality_points + excluded.personality_points,
@@ -339,16 +370,18 @@ export function openAccounts(filename) {
   const makeLeaderboardQuery = (table) => db.prepare(`
     SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
            COALESCE(s.games, 0) AS games, COALESCE(s.blind_tests, 0) AS blind_tests, COALESCE(s.quiz_games, 0) AS quiz_games,
+           COALESCE(s.bac_games, 0) AS bac_games, COALESCE(s.intrus_games, 0) AS intrus_games, COALESCE(s.pixel_games, 0) AS pixel_games, COALESCE(s.price_games, 0) AS price_games,
            COALESCE(s.rent_games, 0) AS rent_games, COALESCE(s.geo_games, 0) AS geo_games, COALESCE(s.personality_games, 0) AS personality_games,
            COALESCE(s.arcade_games, 0) AS arcade_games, COALESCE(s.wins, 0) AS wins,
            COALESCE(s.quiz_wins, 0) AS quiz_wins, COALESCE(s.blind_wins, 0) AS blind_wins,
+           COALESCE(s.bac_wins, 0) AS bac_wins, COALESCE(s.intrus_wins, 0) AS intrus_wins, COALESCE(s.pixel_wins, 0) AS pixel_wins, COALESCE(s.price_wins, 0) AS price_wins,
            COALESCE(s.rent_wins, 0) AS rent_wins, COALESCE(s.geo_wins, 0) AS geo_wins, COALESCE(s.personality_wins, 0) AS personality_wins,
            COALESCE(s.arcade_wins, 0) AS arcade_wins, COALESCE(s.quiz_theme_stats, '{}') AS quiz_theme_stats,
            COALESCE(s.blind_genre_stats, '{}') AS blind_genre_stats, COALESCE(s.correct, 0) AS correct,
            COALESCE(s.wrong, 0) AS wrong, COALESCE(s.timeouts, 0) AS timeouts, COALESCE(s.response_ms, 0) AS response_ms,
            COALESCE(s.timed_correct, 0) AS timed_correct, COALESCE(s.best_streak, 0) AS best_streak, COALESCE(s.best_score, 0) AS best_score,
            COALESCE(s.total_points, 0) AS total_points, COALESCE(s.quiz_points, 0) AS quiz_points,
-           COALESCE(s.blind_points, 0) AS blind_points, COALESCE(s.rent_points, 0) AS rent_points,
+           COALESCE(s.blind_points, 0) AS blind_points, COALESCE(s.bac_points, 0) AS bac_points, COALESCE(s.intrus_points, 0) AS intrus_points, COALESCE(s.pixel_points, 0) AS pixel_points, COALESCE(s.price_points, 0) AS price_points, COALESCE(s.rent_points, 0) AS rent_points,
            COALESCE(s.geo_points, 0) AS geo_points, COALESCE(s.personality_points, 0) AS personality_points, COALESCE(s.arcade_points, 0) AS arcade_points
     FROM players p LEFT JOIN ${table} s ON s.player_id = p.id
     ORDER BY total_points DESC, correct DESC
@@ -488,6 +521,10 @@ export function openAccounts(filename) {
         int(input.games, 1),
         modes.blind,
         modes.quiz,
+        modes.bac,
+        modes.intrus,
+        modes.pixel,
+        modes.price,
         modes.rent,
         modes.geo,
         modes.personality,
@@ -495,6 +532,10 @@ export function openAccounts(filename) {
         won,
         wins.quiz,
         wins.blind,
+        wins.bac,
+        wins.intrus,
+        wins.pixel,
+        wins.price,
         wins.rent,
         wins.geo,
         wins.personality,
@@ -511,6 +552,10 @@ export function openAccounts(filename) {
         points,
         modePoints.quiz,
         modePoints.blind,
+        modePoints.bac,
+        modePoints.intrus,
+        modePoints.pixel,
+        modePoints.price,
         modePoints.rent,
         modePoints.geo,
         modePoints.personality,
@@ -692,14 +737,43 @@ export function openSupabaseAccounts({ url, key }) {
       return []
     }
   }
+  const extraModeSettingKey = (id, scope = 'multi') => `mode-stats:${normalizeScope(scope)}:${id}`
+  function parseExtraModeSetting(row) {
+    if (!row?.value) return null
+    try {
+      const parsed = JSON.parse(row.value)
+      return parsed && typeof parsed === 'object' ? parsed : null
+    } catch { return null }
+  }
+  async function readExtraModes(id, scope = 'multi') {
+    try {
+      const rows = await req(`settings?key=eq.${encodeURIComponent(extraModeSettingKey(id, scope))}&select=value`)
+      return parseExtraModeSetting(rows?.[0]) ?? {}
+    } catch { return {} }
+  }
+  async function readAllExtraModes(scope = 'multi') {
+    try {
+      const prefix = `mode-stats:${normalizeScope(scope)}:`
+      const rows = await req(`settings?key=like.${encodeURIComponent(prefix)}*&select=key,value`)
+      const map = new Map()
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const id = String(row.key || '').slice(prefix.length)
+        const parsed = parseExtraModeSetting(row)
+        if (id && parsed) map.set(id, parsed)
+      }
+      return map
+    } catch { return new Map() }
+  }
   async function statsRow(id, scope = 'multi') {
-    if (normalizeScope(scope) === 'solo') {
+    const normalized = normalizeScope(scope)
+    if (normalized === 'solo') {
+      const extra = await readExtraModes(id, 'solo')
       if (soloTableAvailable !== false) {
         try {
           const rows = await req(`stats_solo?player_id=eq.${encodeURIComponent(id)}&select=*`)
           soloTableAvailable = true
           const row = rows?.[0] ?? emptyStatsRow(id)
-          return { ...row, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
+          return { ...row, ...extra, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
         } catch {
           soloTableAvailable = false
         }
@@ -707,14 +781,17 @@ export function openSupabaseAccounts({ url, key }) {
       try {
         const rows = await req(`settings?key=eq.${encodeURIComponent(soloSettingKey(id))}&select=key,value`)
         const row = parseSoloSetting(rows?.[0]) ?? emptyStatsRow(id)
-        return { ...row, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
+        return { ...row, ...extra, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
       } catch {
-        return emptyStatsRow(id)
+        return { ...emptyStatsRow(id), ...extra }
       }
     }
-    const rows = await req(`stats?player_id=eq.${encodeURIComponent(id)}&select=*`)
+    const [rows, extra] = await Promise.all([
+      req(`stats?player_id=eq.${encodeURIComponent(id)}&select=*`),
+      readExtraModes(id, 'multi'),
+    ])
     const row = rows?.[0] ?? emptyStatsRow(id)
-    return { ...row, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
+    return { ...row, ...extra, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
   }
   async function meView(player) {
     const [stats, solo, players, statsRows, soloRows] = await Promise.all([
@@ -830,17 +907,31 @@ export function openSupabaseAccounts({ url, key }) {
         p_blind_genre_stats: genreStats,
       })
       if (scope === 'solo') {
+        let recordedViaTable = false
         if (soloTableAvailable !== false) {
           try {
             await req('rpc/record_solo_stats', { method: 'POST', body: rpcBody })
             soloTableAvailable = true
-            return
+            recordedViaTable = true
           } catch {
             soloTableAvailable = false
           }
         }
-        const merged = mergeStatsEntry(current, input)
-        await setSetting(soloSettingKey(playerId), JSON.stringify(merged))
+        if (!recordedViaTable) {
+          const merged = mergeStatsEntry(current, input)
+          await setSetting(soloSettingKey(playerId), JSON.stringify(merged))
+        }
+        const activeExtra = extraModes.find((name) => modes[name] > 0)
+        if (activeExtra) {
+          const prevExtra = await readExtraModes(playerId, 'solo')
+          const nextExtra = {
+            ...prevExtra,
+            [`${activeExtra}_games`]: (prevExtra[`${activeExtra}_games`] ?? current[`${activeExtra}_games`] ?? 0) + 1,
+            [`${activeExtra}_wins`]: (prevExtra[`${activeExtra}_wins`] ?? current[`${activeExtra}_wins`] ?? 0) + (input.won === true ? 1 : 0),
+            [`${activeExtra}_points`]: (prevExtra[`${activeExtra}_points`] ?? current[`${activeExtra}_points`] ?? 0) + points,
+          }
+          await setSetting(extraModeSettingKey(playerId, 'solo'), JSON.stringify(nextExtra))
+        }
         return
       }
       await req('rpc/record_stats', { method: 'POST', body: rpcBody })
@@ -856,20 +947,37 @@ export function openSupabaseAccounts({ url, key }) {
           })
         } catch { /* Colonnes geo optionnelles tant que schema.sql n'est pas ré-exécuté */ }
       }
+      const activeExtra = extraModes.find((name) => modes[name] > 0)
+      if (activeExtra) {
+        const prevExtra = await readExtraModes(playerId, 'multi')
+        const nextGames = (prevExtra[`${activeExtra}_games`] ?? current[`${activeExtra}_games`] ?? 0) + 1
+        const nextWins = (prevExtra[`${activeExtra}_wins`] ?? current[`${activeExtra}_wins`] ?? 0) + (input.won === true ? 1 : 0)
+        const nextPoints = (prevExtra[`${activeExtra}_points`] ?? current[`${activeExtra}_points`] ?? 0) + points
+        const patch = {
+          [`${activeExtra}_games`]: nextGames,
+          [`${activeExtra}_wins`]: nextWins,
+          [`${activeExtra}_points`]: nextPoints,
+        }
+        try {
+          await req(`stats?player_id=eq.${encodeURIComponent(playerId)}`, { method: 'PATCH', body: JSON.stringify(patch) })
+        } catch { /* Colonnes optionnelles tant que schema.sql n'est pas ré-exécuté */ }
+        await setSetting(extraModeSettingKey(playerId, 'multi'), JSON.stringify({ ...prevExtra, ...patch }))
+      }
     },
     async leaderboard(limit = 100, scope = 'multi') {
       // On liste TOUS les comptes (même sans partie jouée), pour que le classement ne soit jamais vide.
       const isSolo = normalizeScope(scope) === 'solo'
-      const [players, statsRows, list] = await Promise.all([
+      const [players, statsRows, extraMap, list] = await Promise.all([
         req('players?select=id,name,avatar,picture,photo,role,banner_data'),
         isSolo ? readAllSoloStats() : req('stats?select=*'),
+        readAllExtraModes(isSolo ? 'solo' : 'multi'),
         rolesList(),
       ])
       const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
-      const empty = { games: 0, blind_tests: 0, quiz_games: 0, rent_games: 0, personality_games: 0, arcade_games: 0, wins: 0, quiz_wins: 0, blind_wins: 0, rent_wins: 0, personality_wins: 0, arcade_wins: 0, quiz_theme_stats: {}, blind_genre_stats: {}, correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0, total_points: 0, quiz_points: 0, blind_points: 0, rent_points: 0, personality_points: 0, arcade_points: 0 }
+      const empty = emptyStatsRow()
       const rows = players.map((raw) => {
         const player = parseBanner(raw)
-        const s = statsMap.get(player.id) ?? empty
+        const s = { ...(statsMap.get(player.id) ?? empty), ...(extraMap.get(player.id) ?? {}) }
         const design = list.find((item) => item.id === player.role) ?? null
         return {
           id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, photoPreview: player.photoPreview, role: player.role,
@@ -886,15 +994,18 @@ export function openSupabaseAccounts({ url, key }) {
           badges: player.badges, modeBadges: player.modeBadges, layout: player.layout, photoMode: player.photoMode,
           photoY: player.photoY, photoListY: player.photoListY,
           badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
-          games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games ?? 0, rent_games: s.rent_games ?? 0,
-          geo_games: s.geo_games ?? 0, personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0,
-          wins: s.wins ?? 0, quiz_wins: s.quiz_wins ?? 0, blind_wins: s.blind_wins ?? 0, rent_wins: s.rent_wins ?? 0,
-          geo_wins: s.geo_wins ?? 0, personality_wins: s.personality_wins ?? 0, arcade_wins: s.arcade_wins ?? 0,
+          games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games ?? 0,
+          bac_games: s.bac_games ?? 0, intrus_games: s.intrus_games ?? 0, pixel_games: s.pixel_games ?? 0, price_games: s.price_games ?? 0,
+          rent_games: s.rent_games ?? 0, geo_games: s.geo_games ?? 0, personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0,
+          wins: s.wins ?? 0, quiz_wins: s.quiz_wins ?? 0, blind_wins: s.blind_wins ?? 0,
+          bac_wins: s.bac_wins ?? 0, intrus_wins: s.intrus_wins ?? 0, pixel_wins: s.pixel_wins ?? 0, price_wins: s.price_wins ?? 0,
+          rent_wins: s.rent_wins ?? 0, geo_wins: s.geo_wins ?? 0, personality_wins: s.personality_wins ?? 0, arcade_wins: s.arcade_wins ?? 0,
           quiz_theme_stats: parseBreakdown(s.quiz_theme_stats), blind_genre_stats: parseBreakdown(s.blind_genre_stats),
           correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
           response_ms: s.response_ms, timed_correct: s.timed_correct, best_streak: s.best_streak, best_score: s.best_score, total_points: s.total_points,
-          quiz_points: s.quiz_points ?? 0, blind_points: s.blind_points ?? 0, rent_points: s.rent_points ?? 0,
-          geo_points: s.geo_points ?? 0, personality_points: s.personality_points ?? 0, arcade_points: s.arcade_points ?? 0,
+          quiz_points: s.quiz_points ?? 0, blind_points: s.blind_points ?? 0,
+          bac_points: s.bac_points ?? 0, intrus_points: s.intrus_points ?? 0, pixel_points: s.pixel_points ?? 0, price_points: s.price_points ?? 0,
+          rent_points: s.rent_points ?? 0, geo_points: s.geo_points ?? 0, personality_points: s.personality_points ?? 0, arcade_points: s.arcade_points ?? 0,
           avgResponseMs: s.timed_correct ? Math.round(s.response_ms / s.timed_correct) : null,
         }
       })
@@ -919,6 +1030,7 @@ export function openSupabaseAccounts({ url, key }) {
       await req('stats?player_id=not.is.null', { method: 'DELETE' })
       try { await req('stats_solo?player_id=not.is.null', { method: 'DELETE' }) } catch {}
       try { await req('settings?key=like.solo-stats:*', { method: 'DELETE' }) } catch {}
+      try { await req('settings?key=like.mode-stats:*', { method: 'DELETE' }) } catch {}
     },
     async setPlayerRole(adminToken, targetId, changes = {}) {
       const admin = await this.playerByToken(adminToken)

@@ -1939,12 +1939,20 @@ function App() {
     const finalPhases = ['final', 'rents-final', 'geo-final', 'bac-final', 'personality-final', 'arcade-final']
     if (!finalPhases.includes(state?.phase)) { submittedSolo.current = false; return }
     if (submittedSolo.current || !state.local || !account.session) return
-    const mode = state.rents ? 'rent' : state.geo ? 'geo' : state.bac ? 'bac' : state.personality ? 'personality' : state.arcade ? 'arcade' : state.settings.blindGenres?.length ? 'blind' : 'quiz'
+    const mode = state.rents ? (state.rents.market === 'items' ? 'price' : 'rent')
+      : state.geo ? 'geo'
+      : state.bac ? 'bac'
+      : state.personality ? 'personality'
+      : state.arcade ? 'arcade'
+      : state.settings.blindGenres?.length ? 'blind'
+      : (state.settings?.themes?.length === 1 && state.settings.themes[0] === 'intrus') ? 'intrus'
+      : (state.settings?.themes?.length === 1 && state.settings.themes[0] === 'pixel') ? 'pixel'
+      : 'quiz'
     const self = state.ranking.find((player) => player.id === state.selfId)
     const arcadeRanking = state.arcade?.frame?.snakes
       ? [...state.arcade.frame.snakes].sort((a, b) => Number(b.connected) - Number(a.connected) || b.score - a.score)
       : []
-    const winnerId = mode === 'rent'
+    const winnerId = (mode === 'rent' || mode === 'price')
       ? (state.rents?.battle ? state.rents.standings?.[0]?.id : state.ranking[0]?.id)
       : mode === 'arcade' ? arcadeRanking[0]?.id : mode === 'personality' ? null : state.ranking[0]?.id
     submittedSolo.current = true
@@ -1952,10 +1960,10 @@ function App() {
       scope: 'solo',
       mode,
       won: Boolean(winnerId && winnerId === state.selfId),
-      themes: mode === 'quiz' ? (Array.isArray(state.settings?.themes) ? state.settings.themes : []) : [],
+      themes: ['quiz', 'intrus', 'pixel'].includes(mode) ? (Array.isArray(state.settings?.themes) ? state.settings.themes : []) : [],
       blindGenres: mode === 'blind' ? (Array.isArray(state.settings?.blindGenres) ? state.settings.blindGenres : []) : [],
     }
-    if ((mode === 'quiz' || mode === 'blind') && self) {
+    if ((mode === 'quiz' || mode === 'blind' || mode === 'intrus' || mode === 'pixel') && self) {
       Object.assign(stats, {
         points: self.score ?? 0,
         correct: self.correctCount ?? 0,
@@ -1966,11 +1974,14 @@ function App() {
         bestStreak: self.bestStreak ?? 0,
         bestScore: self.score ?? 0,
       })
-    } else if (mode === 'rent') {
+    } else if (mode === 'rent' || mode === 'price') {
       stats.points = (self?.score ?? 0) + (winnerId === state.selfId ? rentWinBonus : 0)
       stats.bestScore = self?.score ?? 0
     } else if (mode === 'geo') {
       stats.points = (self?.score ?? 0) + (winnerId === state.selfId ? geoWinBonus : 0)
+      stats.bestScore = self?.score ?? 0
+    } else if (mode === 'bac') {
+      stats.points = self?.score ?? 0
       stats.bestScore = self?.score ?? 0
     } else if (mode === 'arcade') {
       const selfSnake = arcadeRanking.find((snake) => snake.id === state.selfId)

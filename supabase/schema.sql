@@ -69,6 +69,18 @@ alter table public.stats add column if not exists blind_points bigint not null d
 alter table public.stats add column if not exists rent_points bigint not null default 0;
 alter table public.stats add column if not exists personality_points bigint not null default 0;
 alter table public.stats add column if not exists arcade_points bigint not null default 0;
+alter table public.stats add column if not exists bac_games int not null default 0;
+alter table public.stats add column if not exists bac_wins int not null default 0;
+alter table public.stats add column if not exists bac_points bigint not null default 0;
+alter table public.stats add column if not exists intrus_games int not null default 0;
+alter table public.stats add column if not exists intrus_wins int not null default 0;
+alter table public.stats add column if not exists intrus_points bigint not null default 0;
+alter table public.stats add column if not exists pixel_games int not null default 0;
+alter table public.stats add column if not exists pixel_wins int not null default 0;
+alter table public.stats add column if not exists pixel_points bigint not null default 0;
+alter table public.stats add column if not exists price_games int not null default 0;
+alter table public.stats add column if not exists price_wins int not null default 0;
+alter table public.stats add column if not exists price_points bigint not null default 0;
 update public.stats
 set quiz_games = greatest(games - blind_tests - rent_games - personality_games - arcade_games, 0)
 where quiz_games = 0;

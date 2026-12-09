@@ -298,12 +298,15 @@ if (isDevelopment) {
 }
 
 function roomMode(room) {
-  if (room.rents) return 'rent'
+  if (room.rents) return room.rents.market === 'items' ? 'price' : 'rent'
   if (room.geo) return 'geo'
   if (room.bac) return 'bac'
   if (room.personality) return 'personality'
   if (room.arcade) return 'arcade'
-  return room.settings.blindGenres.length > 0 ? 'blind' : 'quiz'
+  if (room.settings.blindGenres.length > 0) return 'blind'
+  if (room.settings.themes.length === 1 && room.settings.themes[0] === 'intrus') return 'intrus'
+  if (room.settings.themes.length === 1 && room.settings.themes[0] === 'pixel') return 'pixel'
+  return 'quiz'
 }
 
 function rentWinner(room) {
@@ -339,7 +342,7 @@ function gameWinner(room, mode) {
 
 async function recordFinalStats(record) {
   const mode = roomMode(record.room)
-  const quizLike = mode === 'quiz' || mode === 'blind'
+  const quizLike = mode === 'quiz' || mode === 'blind' || mode === 'intrus' || mode === 'pixel'
   const winner = gameWinner(record.room, mode)
   const humanCount = [...record.room.players.values()].filter((player) => !player.bot).length
   // Une partie en ligne jouée seul (avec ou sans bots) compte en Solo,
@@ -351,7 +354,7 @@ async function recordFinalStats(record) {
       scope,
       mode,
       won: Boolean(winner && winner.id === player.id),
-      themes: mode === 'quiz' ? record.room.settings.themes : [],
+      themes: ['quiz', 'intrus', 'pixel'].includes(mode) ? record.room.settings.themes : [],
       blindGenres: mode === 'blind' ? record.room.settings.blindGenres : [],
     }
     if (quizLike) {
@@ -365,13 +368,13 @@ async function recordFinalStats(record) {
         bestStreak: player.bestStreak ?? 0,
         bestScore: player.score ?? 0,
       })
-    } else if (mode === 'rent') {
+    } else if (mode === 'rent' || mode === 'price') {
       stats.points = (player.score ?? 0) + (player.id === winner?.id ? rentWinBonus : 0)
       stats.bestScore = player.score ?? 0
     } else if (mode === 'geo') {
       stats.points = (player.score ?? 0) + (player.id === winner?.id ? geoWinBonus : 0)
       stats.bestScore = player.score ?? 0
-    } else if (mode === 'arcade') {
+    } else if (mode === 'bac' || mode === 'arcade') {
       stats.points = player.score ?? 0
       stats.bestScore = player.score ?? 0
     }
