@@ -16,6 +16,7 @@ const rate = new Intl.NumberFormat('fr-FR')
 
 function mediaSrc(file) {
   if (!file) return ''
+  if (/^https?:\/\//i.test(file)) return file
   const served = file.startsWith('quiz-assets/') ? file : 'media/' + file
   return location.protocol === 'file:' ? './' + served : '/' + served
 }
@@ -128,6 +129,8 @@ function zoomLevelLabel(zoom) {
 }
 
 function RentMap({ listing, revealed }) {
+  // Pas de carte pour les objets du Juste Prix.
+  if (listing?.market === 'items') return null
   const lat = Number(listing?.latitude) || 46.6
   const lng = Number(listing?.longitude) || 2.4
   const frameRef = useRef(null)
@@ -312,6 +315,12 @@ function locationLabel(listing) {
 }
 
 function RentFacts({ listing }) {
+  // Juste Prix : un objet ou un véhicule, pas d'adresse ni de surface.
+  if (listing.name) {
+    return <ul className="rent-facts">
+      <li><Banknote size={17} aria-hidden="true" /><span><strong>{listing.name}</strong></span></li>
+    </ul>
+  }
   const place = locationLabel(listing)
   return <ul className="rent-facts">
     <li><Building2 size={17} aria-hidden="true" /><span><strong>{formatRooms(listing.rooms)}</strong></span></li>
@@ -413,19 +422,24 @@ function RentAnswersTable({ rents, players, selfId }) {
 export function RentGuessIntro({ state }) {
   const rents = state.rents
   const total = Math.min(rents.total, rents.available)
+  const items = rents.market?.id === 'items'
   return <section className="panel rent-intro">
     <span className="rent-intro-icon">{rents.battle ? <Swords size={26} /> : <Banknote size={26} />}</span>
-    <h2 className="display">{rents.battle ? 'Battle des loyers' : 'Devine le Loyer'}</h2>
-    <p>Des photos, une localisation et une seule question : combien coûte ce logement par mois ?</p>
+    <h2 className="display">{rents.battle ? 'Battle des loyers' : items ? 'Le Juste Prix' : 'Devine le Loyer'}</h2>
+    <p>{items
+      ? 'Une photo, un objet ou un véhicule : écris ton prix, le jeu te répond « c’est plus » ou « c’est moins », afffine, puis valide.'
+      : 'Des photos, une localisation et une seule question : combien coûte ce logement par mois ?'}</p>
     <ul className="rent-intro-list">
       <li><strong>{total} manches</strong><span>{rents.duration} secondes par estimation.</span></li>
       {rents.battle
         ? <li><strong>Battle royale</strong><span>{rents.hpMax} PV. Le plus proche ne perd rien, les autres perdent leur écart en PV ({rents.maxDamage} max par manche).</span></li>
-        : <li><strong>Précision + rapidité</strong><span>Jusqu’à {rentMaxPoints + 200} points : l’écart au loyer réel compte le plus.</span></li>}
+        : <li><strong>Précision + rapidité</strong><span>Jusqu’à {rentMaxPoints + 200} points : l’écart au prix réel compte le plus.</span></li>}
       <li><strong>Bonus de victoire</strong><span>+{rentWinBonus} points pour le gagnant, ajoutés au classement Loyers.</span></li>
-      <li><strong>{rents.available} annonce{rents.available > 1 ? 's' : ''}</strong><span>{rents.market.label} · photos et carte Google Maps.</span></li>
+      <li><strong>{rents.available} article{rents.available > 1 ? 's' : ''}</strong><span>{rents.market.label} · {items ? 'photos libres et prix indicatifs' : 'photos et carte Google Maps'}.</span></li>
     </ul>
-    <p className="field-note">Annonces importées avec Scrapling depuis les données publiques de rentguessr (SeLoger). Les loyers affichés sont ceux des annonces d’origine.</p>
+    <p className="field-note">{items
+      ? 'Prix indicatifs du marché français (2025-2026). La source de chaque photo est indiquée à la correction.'
+      : 'Annonces importées avec Scrapling depuis les données publiques de rentguessr (SeLoger). Les loyers affichés sont ceux des annonces d’origine.'}</p>
   </section>
 }
 
@@ -495,10 +509,91 @@ export function RentGuessSetup({ total, setTotal, duration, setDuration, availab
   </div>
 }
 
+function JustePrixDock({ rents, action, locked, reconnecting, guess, setGuess }) {
+  const attempts = rents.personal?.attempts ?? []
+  const [popup, setPopup] = useState(null)
+  const seenCount = useRef(attempts.length)
+  useEffect(() => {
+    if (attempts.length > seenCount.current) {
+      const last = attempts[attempts.length - 1]
+      setPopup({ ...last, key: attempts.length })
+      seenCount.current = attempts.length
+      const timer = setTimeout(() => setPopup(null), 2000)
+      return () => clearTimeout(timer)
+    }
+    seenCount.current = attempts.length
+    return undefined
+  }, [attempts.length])
+  const propose = () => {
+    if (locked || reconnecting) return
+    const value = Number(guess)
+    if (!Number.isFinite(value) || value < 0) return
+    action({ type: 'rent-guess', round: rents.index, value })
+  }
+  const validate = () => {
+    if (locked || reconnecting) return
+    const value = Number(guess)
+    if (!Number.isFinite(value) || value < 0) return
+    action({ type: 'rent-answer', round: rents.index, value })
+  }
+  const hintText = (hint) => hint === 'exact' ? 'EXACT !' : hint === 'plus' ? 'C’EST PLUS !' : 'C’EST MOINS !'
+  return <div className="rent-dock juste-prix-dock">
+    {popup && <div key={popup.key} className={'juste-prix-popup ' + popup.hint} role="status" aria-live="assertive">
+      <strong>{hintText(popup.hint)}</strong>
+      <small>{formatRent(popup.value, rents.market.id)}</small>
+    </div>}
+    <div className="juste-prix-row">
+      <label className="juste-prix-field">
+        <span>Ton prix</span>
+        <div className="juste-prix-input">
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={9999999}
+            step="0.01"
+            value={guess}
+            disabled={locked || reconnecting}
+            onChange={(event) => setGuess(Math.max(0, Number(event.target.value)))}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); propose() } }}
+          />
+          <span>€</span>
+        </div>
+      </label>
+      <button type="button" className="button secondary" onClick={propose} disabled={locked || reconnecting}>Proposer</button>
+      <button type="button" className="button primary" onClick={validate} disabled={locked || reconnecting}>Valider ce prix</button>
+    </div>
+    {attempts.length > 0 && <ol className="juste-prix-attempts" aria-label="Tes propositions">
+      {attempts.slice(-6).map((attempt, index) => <li key={index} className={attempt.hint}>
+        <span>{formatRent(attempt.value, rents.market.id)}</span>
+        <strong>{attempt.hint === 'exact' ? 'Exact' : attempt.hint === 'plus' ? 'Plus' : 'Moins'}</strong>
+      </li>)}
+      <li className="count">{attempts.length} tentative{attempts.length > 1 ? 's' : ''}</li>
+    </ol>}
+    <p className="field-note">{locked
+      ? 'Prix validé, on attend les autres joueurs…'
+      : 'Propose un prix : le jeu te répond « c’est plus » ou « c’est moins ». Affine, puis valide ton prix final. Au-delà de 2 tentatives, la précision rapporte un peu moins.'}</p>
+  </div>
+}
+
 export function RentGuessRound({ state, action, clockOffset, reconnecting, error }) {
   const rents = state.rents
   const listing = rents.listing
-  const range = rentGuessRange(rents.market.id)
+  const items = rents.market?.id === 'items'
+  const range = rentGuessRange(rents.market.id, listing)
+  // Le Juste Prix utilise un curseur logarithmique sur une plage universelle :
+  // aucune fourchette de prix n'est révélée, les petits prix restent précis.
+  const logScale = range.log === true
+  const LOG_STEPS = 10000
+  const toSlider = (value) => logScale
+    ? Math.round((Math.log1p(Math.max(0, value)) / Math.log1p(range.max)) * LOG_STEPS)
+    : Math.min(range.max, Math.max(range.min, value))
+  const fromSlider = (position) => {
+    if (!logScale) return Number(position)
+    const raw = Math.expm1((position / LOG_STEPS) * Math.log1p(range.max))
+    // Centimes conservés pour les petits prix (baguette, croissant…), entiers au-delà.
+    return raw < 100 ? Math.round(raw * 100) / 100 : Math.round(raw)
+  }
   const [guess, setGuess] = useState(range.default)
   const [editing, setEditing] = useState(false)
   const [recentVote, setRecentVote] = useState('')
@@ -537,7 +632,9 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
 
   if (!listing) return null
 
-  const sliderPercent = Math.max(0, Math.min(100, ((Math.min(range.max, Math.max(range.min, guess)) - range.min) / Math.max(1, range.max - range.min)) * 100))
+  const sliderPercent = logScale
+    ? Math.max(0, Math.min(100, (toSlider(guess) / LOG_STEPS) * 100))
+    : Math.max(0, Math.min(100, ((Math.min(range.max, Math.max(range.min, guess)) - range.min) / Math.max(1, range.max - range.min)) * 100))
   const byId = new Map(state.players.map((player) => [player.id, player]))
   const answeredSet = new Set(rents.answeredIds ?? [])
   if (rents.personal?.locked && state.selfId) answeredSet.add(state.selfId)
@@ -569,13 +666,18 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
   }
 
   function nudge(step) {
-    setGuess((current) => Math.max(range.min, Math.min(range.max * 3, current + step)))
+    setGuess((current) => Math.max(range.min, Math.min(range.max, Math.round((current + step) * 100) / 100)))
   }
+
+  const nudgeBy = logScale
+    ? Math.max(1, Math.round(guess * 0.1))
+    : Math.max(range.step, Math.round((range.max - range.min) / 10 / (range.step || 1)) * (range.step || 1) || 1)
+  const nudgeLabel = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(nudgeBy)
 
   return <main className="page-width-wide rent-page rent-round-page">
     <header className="rent-topbar">
       <div className="rent-title-row">
-        <h1 className="display">{rents.battle ? 'Battle des loyers' : 'Devine le Loyer'}</h1>
+        <h1 className="display">{rents.battle ? 'Battle des loyers' : items ? 'Le Juste Prix' : 'Devine le Loyer'}</h1>
         <span className="rent-round-pill">
           Manche {rents.index + 1}/{rents.total} · {rents.market.label}{rents.battle ? ' · Battle' : ''}
         </span>
@@ -594,13 +696,13 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
         <RentGallery listing={listing} />
         <div className="rent-photo-meta">
           <RentFacts listing={listing} />
-          <p className="rent-media-caption">Annonce {listing.sourceName ?? 'SeLoger'} · Loyer mensuel hors charges</p>
+          <p className="rent-media-caption">{items ? `Photo : ${listing.sourceName ?? 'Wikimedia Commons'} · Prix constaté` : `Annonce ${listing.sourceName ?? 'SeLoger'} · Loyer mensuel hors charges`}</p>
         </div>
       </div>
 
-      <div className="rent-col-map">
+      {!items && <div className="rent-col-map">
         <RentMap listing={listing} revealed={false} />
-      </div>
+      </div>}
 
       <aside className="rent-col-rank" aria-label="Classement en temps réel et votes">
         <div className="rent-live-panel">
@@ -650,7 +752,9 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
           <Skull size={20} aria-hidden="true" />
           <div><strong>Tu es éliminé</strong><span>Les autres joueurs continuent. Tu peux suivre la manche en spectateur.</span></div>
         </div>
-      : <form className="rent-form rent-dock" onSubmit={submit}>
+      : items
+        ? <JustePrixDock rents={rents} action={action} locked={locked} reconnecting={reconnecting} guess={guess} setGuess={setGuess} />
+        : <form className="rent-form rent-dock" onSubmit={submit}>
           <div className="rent-dock-readout">
             <span className="rent-dock-label" id="rent-guess-title">Estimation</span>
             {editing && !locked ? <div className="rent-inline-edit">
@@ -660,8 +764,8 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
                 type="number"
                 inputMode="numeric"
                 min={0}
-                max={range.max * 3}
-                step={10}
+                max={range.max}
+                step={logScale ? 1 : 10}
                 value={guess}
                 disabled={locked || reconnecting}
                 aria-label="Montant précis"
@@ -683,20 +787,20 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
           </div>
 
           <div className="rent-dock-gauge">
-            <button type="button" className="rent-step" onClick={() => nudge(-100)} disabled={locked || reconnecting} aria-label="Baisser de 100">−100</button>
+            <button type="button" className="rent-step" onClick={() => nudge(-nudgeBy)} disabled={locked || reconnecting} aria-label={'Baisser de ' + nudgeLabel}>−{nudgeLabel}</button>
             <div className="rent-slider-box">
               <div className="rent-slider-track">
                 <span className="rent-slider-fill" style={{ width: `${sliderPercent}%` }} aria-hidden="true" />
                 <input
                   className="rent-slider"
                   type="range"
-                  min={range.min}
-                  max={range.max}
-                  step={range.step}
-                  value={Math.min(range.max, Math.max(range.min, guess))}
+                  min={logScale ? 0 : range.min}
+                  max={logScale ? LOG_STEPS : range.max}
+                  step={logScale ? 1 : range.step}
+                  value={logScale ? toSlider(guess) : Math.min(range.max, Math.max(range.min, guess))}
                   disabled={locked || reconnecting}
-                  aria-label="Loyer estimé"
-                  onChange={(event) => setGuess(Number(event.target.value))}
+                  aria-label={items ? 'Prix estimé' : 'Loyer estimé'}
+                  onChange={(event) => setGuess(logScale ? fromSlider(Number(event.target.value)) : Number(event.target.value))}
                 />
               </div>
               <div className="rent-slider-bounds" aria-hidden="true">
@@ -705,7 +809,7 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
                 <span>{formatRent(range.max, rents.market.id)}</span>
               </div>
             </div>
-            <button type="button" className="rent-step" onClick={() => nudge(100)} disabled={locked || reconnecting} aria-label="Monter de 100">+100</button>
+            <button type="button" className="rent-step" onClick={() => nudge(nudgeBy)} disabled={locked || reconnecting} aria-label={'Monter de ' + nudgeLabel}>+{nudgeLabel}</button>
           </div>
 
           <button className={'button primary rent-submit' + (rents.personal?.locked ? ' is-locked' : '')} type="submit" disabled={locked || reconnecting}>
@@ -720,6 +824,7 @@ export function RentGuessReveal({ state, action, reconnecting, error }) {
   const listing = rents.listing
   const personal = rents.personal
   const ranking = state.ranking ?? []
+  const items = rents.market?.id === 'items'
   const last = rents.index + 1 >= rents.total || rents.battleOver
   const isHost = state.selfId === state.hostId
   const verdict = rentVerdict(personal?.error)
@@ -746,12 +851,13 @@ export function RentGuessReveal({ state, action, reconnecting, error }) {
           <RentFacts listing={listing} />
           <span className="rent-market-badge">{rents.market.currency}</span>
         </div>
+        {items && listing.note && <p className="field-note">{listing.note}</p>}
 
         <section className="rent-answer-hero" aria-labelledby="rent-answer-title">
           <div className="rent-answer-real">
-            <span className="eyebrow" id="rent-answer-title">Le loyer réel</span>
+            <span className="eyebrow" id="rent-answer-title">{items ? 'Le vrai prix' : 'Le loyer réel'}</span>
             <strong>{formatRent(listing.rent, rents.market.id)}</strong>
-            <span className="rent-answer-unit">par mois</span>
+            <span className="rent-answer-unit">{items ? '' : 'par mois'}</span>
           </div>
           <div className="rent-answer-you">
             <span className="eyebrow">Ta réponse</span>

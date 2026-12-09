@@ -1,4 +1,39 @@
-import { rentListings } from './banque/rents.js'
+import { rentListings as realEstateListings } from './questions/rents.js'
+import { priceItems } from './questions/prix.js'
+import { imageCatalog } from './questions.js'
+
+// Les objets du Juste Prix rejoignent le moteur des loyers via leur propre marché.
+// La photo vient du catalogue d'images local (photoKey) ou d'une URL directe.
+const priceListings = priceItems.map((item) => {
+  let photos = []
+  let source = item.source
+  let sourceName = item.sourceName
+  if (item.photoKey) {
+    const entry = imageCatalog[item.photoKey]
+    const image = entry?.items?.[0] ?? entry
+    if (image?.file) photos = [image.file]
+    source = source ?? image?.source
+  } else if (item.photo) {
+    photos = [item.photo]
+  }
+  return {
+    id: 'prix-' + item.id,
+    market: 'items',
+    rent: item.price,
+    name: item.name,
+    kind: item.kind,
+    note: item.note,
+    minGuess: item.minGuess,
+    maxGuess: item.maxGuess,
+    step: item.step,
+    defaultGuess: Math.round((item.minGuess + (item.maxGuess - item.minGuess) / 3) / (item.step || 1)) * (item.step || 1),
+    photos,
+    source,
+    sourceName,
+  }
+})
+
+export const rentListings = [...realEstateListings, ...priceListings]
 
 // Réglages des marchés. Ils reprennent ceux de l'import (scripts/scrape-rents.py).
 const marketSettings = {
@@ -6,6 +41,7 @@ const marketSettings = {
   ch: { id: 'ch', label: 'Suisse', currency: 'CHF', currencyPosition: 'before', locale: 'fr-CH', areaUnit: 'm²', maxGuess: 8000, defaultGuess: 1800, listingName: 'immobilier.ch' },
   be: { id: 'be', label: 'Belgique', currency: '€', currencyPosition: 'after', locale: 'fr-BE', areaUnit: 'm²', maxGuess: 5000, defaultGuess: 950, listingName: 'immovlan.be' },
   uk: { id: 'uk', label: 'Royaume-Uni', currency: '£', currencyPosition: 'before', locale: 'en-GB', areaUnit: 'ft²', maxGuess: 6000, defaultGuess: 1400, listingName: 'Rightmove' },
+  items: { id: 'items', label: 'Objets & Véhicules', currency: '€', currencyPosition: 'after', locale: 'fr-FR', areaUnit: '', maxGuess: 100000, defaultGuess: 100, listingName: 'Juste Prix' },
 }
 
 export const rentMarketList = Object.values(marketSettings)
@@ -23,8 +59,6 @@ export const rentCorrectThreshold = 0.10
 export const rentBattleHp = 100
 export const rentBattleMaxDamage = 80
 
-export { rentListings }
-
 export function rentMarket(id) {
   return marketSettings[id] ?? marketSettings.fr
 }
@@ -36,7 +70,9 @@ export function rentPoolSize(marketId) {
 export function formatRent(value, marketId) {
   const market = rentMarket(marketId)
   if (!Number.isFinite(Number(value))) return '—'
-  const amount = new Intl.NumberFormat(market.locale, { maximumFractionDigits: 0 }).format(Math.round(Number(value)))
+  // Le Juste Prix affiche les centimes (1,20 €) ; les loyers restent en euros entiers.
+  const digits = market.id === 'items' ? 2 : 0
+  const amount = new Intl.NumberFormat(market.locale, { maximumFractionDigits: digits }).format(Math.round(Number(value) * 100) / 100)
   return market.currencyPosition === 'before' ? `${market.currency}${market.currency === 'CHF' ? ' ' : ''}${amount}` : `${amount} ${market.currency}`
 }
 
@@ -51,7 +87,12 @@ export function formatRooms(value) {
   return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(Number(value))} pièce${Number(value) > 1 ? 's' : ''}`
 }
 
-export function rentGuessRange(marketId) {
+export function rentGuessRange(marketId, listing) {
+  // Le Juste Prix n'affiche AUCUNE fourchette : une seule plage universelle de
+  // 0 € à 9 999 999 €, avec un curseur logarithmique (précis sur les petits prix).
+  if (marketId === 'items') {
+    return { min: 0, max: 9_999_999, step: 1, default: 100, log: true }
+  }
   const market = rentMarket(marketId)
   return { min: 50, max: market.maxGuess, step: 10, default: market.defaultGuess }
 }
@@ -131,10 +172,12 @@ function openRentRound(room, now) {
     const entry = {
       guess: null, locked: eliminated, deadline: now + duration, answeredAt: eliminated ? now : null,
       points: 0, error: null, accuracyPoints: 0, speedPoints: 0, correct: false, damage: 0,
+      attempts: [], attemptCount: 1,
     }
     if (!eliminated && player.bot) {
       entry.botAt = now + Math.round(Math.min(24_000, duration * (0.07 + Math.random() * 0.28)))
       entry.botGuess = botGuess(listing.rent, player.id)
+      entry.attemptCount = 1 + Math.floor(Math.random() * 5)
     }
     entries.set(player.id, entry)
   }
@@ -154,6 +197,15 @@ function finishRentRound(room, now) {
     if (session.battle && player.eliminated && entry.guess == null) continue
     const elapsed = entry.answeredAt == null ? null : Math.max(0, entry.answeredAt - round.openedAt)
     Object.assign(entry, rentScore(entry.guess, listing.rent, elapsed, duration))
+    // Juste Prix : chaque tentative supplémentaire au-delà de deux réduit un peu
+    // la précision (indice « plus/moins » = on affine, donc ça devient trop facile).
+    if (session.market === 'items') {
+      const attempts = Math.max(1, entry.attemptCount ?? entry.attempts?.length ?? 1)
+      const factor = Math.max(0.25, 1 - Math.max(0, attempts - 2) * 0.06)
+      entry.attemptCount = attempts
+      entry.points = Math.round(entry.accuracyPoints * factor) + entry.speedPoints
+      entry.attemptFactor = factor
+    }
     player.score += entry.points
     if (entry.error == null) {
       player.timedOut += 1
@@ -250,6 +302,33 @@ export function actRents(room, id, action, now = Date.now()) {
     return
   }
 
+  // Juste Prix : proposer un prix → le serveur répond « c'est plus / c'est moins ».
+  // On peut proposer plusieurs fois (indice), puis valider son prix final.
+  if (type === 'rent-guess' && room.phase === 'rents' && session.market === 'items') {
+    if (action.round !== session.index) throw new Error('Cette manche est déjà terminée.')
+    const player = room.players.get(id)
+    if (session.battle && player?.eliminated) throw new Error('Tu es éliminé, regarde la suite en spectateur.')
+    const entry = session.round.entries.get(id)
+    if (!entry || entry.locked) throw new Error('Ta réponse est déjà validée.')
+    if (now >= entry.deadline) throw new Error('Temps écoulé.')
+    const value = Number(action.value)
+    if (!Number.isFinite(value) || value < 0 || value > 9_999_999) throw new Error('Indique un prix valide.')
+    const actual = session.round.listing.rent
+    const guess = Math.round(value * 100) / 100
+    const hint = guess === actual ? 'exact' : guess < actual ? 'plus' : 'moins'
+    entry.attempts.push({ value: guess, hint, at: now })
+    entry.guess = guess
+    entry.answeredAt = now
+    if (hint === 'exact') {
+      entry.locked = true
+      entry.attemptCount = entry.attempts.length
+      tickRents(room, now)
+      return
+    }
+    room.touched = now
+    return
+  }
+
   if (type === 'rent-answer' && room.phase === 'rents') {
     if (action.round !== session.index) throw new Error('Cette manche est déjà terminée.')
     const player = room.players.get(id)
@@ -258,8 +337,19 @@ export function actRents(room, id, action, now = Date.now()) {
     if (!entry || entry.locked) throw new Error('Ta réponse est déjà enregistrée.')
     if (now >= entry.deadline) throw new Error('Temps écoulé.')
     const value = Number(action.value)
-    if (!Number.isFinite(value) || value < 0 || value > 100_000) throw new Error('Indique un loyer valide.')
-    entry.guess = Math.round(value)
+    const guessLimit = session.market === 'items' ? 9_999_999 : 100_000
+    if (!Number.isFinite(value) || value < 0 || value > guessLimit) throw new Error('Indique un prix valide.')
+    if (session.market === 'items') {
+      // Validation finale : le prix saisi devient la réponse officielle.
+      const actual = session.round.listing.rent
+      const guess = Math.round(value * 100) / 100
+      const hint = guess === actual ? 'exact' : guess < actual ? 'plus' : 'moins'
+      entry.attempts.push({ value: guess, hint, at: now })
+      entry.guess = guess
+      entry.attemptCount = entry.attempts.length
+    } else {
+      entry.guess = Math.round(value)
+    }
     entry.locked = true
     entry.answeredAt = now
     tickRents(room, now)
@@ -360,6 +450,12 @@ export function rentsView(room, id, now = Date.now()) {
     listing: listed && {
       id: listed.id,
       market: listed.market,
+      name: listed.name,
+      kind: listed.kind,
+      note: listed.note,
+      minGuess: listed.minGuess,
+      maxGuess: listed.maxGuess,
+      step: listed.step,
       rooms: listed.rooms,
       surface: listed.surface,
       latitude: listed.latitude,
@@ -378,6 +474,8 @@ export function rentsView(room, id, now = Date.now()) {
     personal: entry && {
       guess: entry.guess,
       locked: entry.locked,
+      attempts: entry.attempts ?? [],
+      attemptCount: entry.attemptCount ?? entry.attempts?.length ?? 1,
       points: revealed ? entry.points ?? 0 : null,
       accuracyPoints: revealed ? entry.accuracyPoints ?? 0 : null,
       speedPoints: revealed ? entry.speedPoints ?? 0 : null,
@@ -391,6 +489,7 @@ export function rentsView(room, id, now = Date.now()) {
       id: playerId, guess: item.guess, locked: item.locked, points: item.points ?? 0,
       accuracyPoints: item.accuracyPoints ?? 0, speedPoints: item.speedPoints ?? 0,
       error: item.error ?? null, correct: Boolean(item.correct),
+      attempts: item.attemptCount ?? item.attempts?.length ?? 1,
       damage: item.damage ?? 0,
       hp: room.players.get(playerId)?.hp ?? session.hpMax,
       eliminated: room.players.get(playerId)?.eliminated === true,

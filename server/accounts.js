@@ -222,6 +222,23 @@ export function openAccounts(filename) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS reports (
+      id TEXT PRIMARY KEY,
+      created_at INTEGER NOT NULL,
+      player_id TEXT NOT NULL,
+      player_email TEXT,
+      player_name TEXT,
+      player_role TEXT,
+      kind TEXT NOT NULL DEFAULT 'question',
+      category TEXT,
+      question_id TEXT,
+      question_prompt TEXT,
+      reason TEXT,
+      message TEXT,
+      status TEXT NOT NULL DEFAULT 'open',
+      resolved_at INTEGER,
+      resolved_by TEXT
+    );
   `)
   // Migration pour les bases créées avant l'ajout des rôles / photos.
   for (const [column, definition] of [['photo', 'TEXT'], ['role', 'TEXT'], ['title', 'TEXT'], ['badge', 'TEXT'], ['banner_data', 'TEXT']]) {
@@ -349,6 +366,10 @@ export function openAccounts(filename) {
   const selectSetting = db.prepare('SELECT value FROM settings WHERE key = ?')
   const upsertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
   const selectPlayersWithRole = db.prepare('SELECT id, role FROM players WHERE role IS NOT NULL')
+  const insertReport = db.prepare('INSERT INTO reports (id, created_at, player_id, player_email, player_name, player_role, kind, category, question_id, question_prompt, reason, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+  const selectOpenReports = db.prepare('SELECT * FROM reports WHERE status = ? ORDER BY created_at DESC LIMIT ?')
+  const selectReportCount = db.prepare('SELECT COUNT(*) AS n FROM reports WHERE player_id = ? AND created_at >= ?')
+  const deleteReportRow = db.prepare('DELETE FROM reports WHERE id = ?')
 
   function playerRow(id) {
     return selectPlayer.get(id) ?? null
@@ -558,6 +579,27 @@ export function openAccounts(filename) {
       }
       upsertSetting.run('name-style', JSON.stringify(next))
       return next
+    },
+    // Signalements de questions / messages (anti-spam géré par le serveur).
+    createReport(report) {
+      const id = randomUUID()
+      const createdAt = Date.now()
+      insertReport.run(
+        id, createdAt, report.playerId, report.playerEmail ?? null, report.playerName ?? null,
+        report.playerRole ?? null, report.kind === 'feedback' ? 'feedback' : 'question',
+        report.category ?? null, report.questionId ?? null, report.questionPrompt ?? null,
+        report.reason ?? null, report.message ?? null, 'open',
+      )
+      return { id, createdAt, status: 'open' }
+    },
+    countRecentReports(playerId, since) {
+      return selectReportCount.get(playerId, since)?.n ?? 0
+    },
+    listReports(status = 'open', limit = 200) {
+      return selectOpenReports.all(status, limit)
+    },
+    deleteReport(id) {
+      deleteReportRow.run(String(id))
     },
   }
 }
@@ -924,6 +966,39 @@ export function openSupabaseAccounts({ url, key }) {
       }
       await setSetting('name-style', JSON.stringify(next))
       return next
+    },
+    // Signalements de questions / messages — table `quiz_reports`
+    // (RLS activée, aucune policy publique : seul le service role y accède).
+    async createReport(report) {
+      const rows = await req('quiz_reports', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          player_id: report.playerId,
+          player_email: report.playerEmail ?? null,
+          player_name: report.playerName ?? null,
+          player_role: report.playerRole ?? null,
+          kind: report.kind === 'feedback' ? 'feedback' : 'question',
+          category: report.category ?? null,
+          question_id: report.questionId ?? null,
+          question_prompt: report.questionPrompt ?? null,
+          reason: report.reason ?? null,
+          message: report.message ?? null,
+          status: 'open',
+        }),
+      })
+      return rows?.[0] ?? null
+    },
+    async countRecentReports(playerId, since) {
+      const rows = await req(`quiz_reports?player_id=eq.${encodeURIComponent(playerId)}&created_at=gte.${encodeURIComponent(new Date(since).toISOString())}&select=id`)
+      return Array.isArray(rows) ? rows.length : 0
+    },
+    async listReports(status = 'open', limit = 200) {
+      const rows = await req(`quiz_reports?status=eq.${encodeURIComponent(status)}&select=*&order=created_at.desc&limit=${limit}`)
+      return Array.isArray(rows) ? rows : []
+    },
+    async deleteReport(id) {
+      await req(`quiz_reports?id=eq.${encodeURIComponent(String(id))}`, { method: 'DELETE' })
     },
   }
 }

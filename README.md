@@ -1,6 +1,8 @@
 # La Bande de Quiz
 
-Quiz multijoueur en français. Crée un salon pour jouer à 2-24, ou joue contre Pixel, Mochi et Glitch. La banque couvre huit thèmes et propose un quiz illustré.
+Quiz multijoueur en français. Crée un salon pour jouer à 2-24, ou joue contre Pixel, Mochi et Glitch. La banque couvre huit thèmes et propose un quiz illustré, plus sept modes : Quiz, Blind test, **Petit Bac**, **L'Intrus**, **Pixel**, **Le Juste Prix**, Devine le Loyer, Où suis-je ?, les Tests et l'arcade secrète.
+
+Les règles détaillées des quatre nouveaux modes — **Petit Bac**, **Pixel**, **L'Intrus** et **Le Juste Prix** — avec leur barème et des exemples complets, sont dans [docs/nouveaux-modes.md](docs/nouveaux-modes.md).
 
 ## Jouer sans installer quoi que ce soit
 
@@ -71,7 +73,11 @@ Si Socket.IO manque et que les autres dépendances sont déjà installées, le s
 
 Le [guide des médias](public/media/README.md) indique les dossiers par sujet. Un même lot d’images peut illustrer plusieurs questions, par exemple avec `media: 'stranger-things'` dans [shared/mes-questions.js](shared/mes-questions.js).
 
-Pour ajouter des questions en lot, ouvre le fichier du thème dans [shared/banque](shared/banque). Ajoute les lignes à la fin du fichier pour garder les identifiants existants. Chaque ligne contient la question, la bonne réponse, puis trois distracteurs. Une source et une référence de média peuvent suivre. Le jeu mélange les choix et affiche les nouveaux compteurs au prochain chargement. Le lot [Stranger Things](shared/banque/cinema/stranger-things.js) montre comment associer un photogramme précis à une question qui porte sur ce qu’on y voit.
+Pour ajouter des questions en lot, ouvre le fichier du thème dans [shared/questions/themes](shared/questions/themes) : un seul fichier par thème, une ligne par question (question, bonne réponse, puis trois distracteurs ; une source, une image et des options peuvent suivre). Le format est rappelé en tête de chaque fichier.
+
+Pour les gros ajouts, [illustrer.js](shared/questions/themes/illustrer.js) accepte des **blocs** `{ theme: [...] }` que tu peux coller à la suite, **même plusieurs fois le même thème** : tout se combine automatiquement au chargement du jeu, avec ou sans image. Le jeu mélange les choix et affiche les nouveaux compteurs au prochain chargement.
+
+Après un gros ajout, lance `node scripts/resolve-illustrated-images.mjs` : il attache l'image réelle de chaque lien (URL directe, Wikimedia Commons ou aperçu `og:image` de la page) et déplace les questions sans image vers leur fichier de thème, pour que le thème **Illustré** ne contienne que des questions avec une vraie image.
 
 Depuis l’accueil, clique sur **Quiz illustré** pour jouer uniquement avec des images et des vidéos. L’ordre varie à chaque partie. Tu peux aussi choisir un thème comme les mèmes ou le cinéma dans **Jouer par thème**.
 
@@ -94,7 +100,7 @@ La catégorie porte uniquement sur des personnalités du cinéma pour adultes, s
 
 Dans les **Paramètres**, une fois la catégorie choisie, un sélecteur **Pays** permet de filtrer les personnalités par nationalité (France en premier, puis ordre alphabétique) ou de garder « Tous les pays ». L'hôte peut aussi activer **« Uniquement les plus connus »** pour ne piocher que parmi les ~500 personnalités les plus célèbres (triées par notoriété Wikidata), ou laisser désactivé pour jouer avec tout le catalogue.
 
-Plus de 2500 personnalités sont déjà fournies dans `shared/banque/adult/persons.js` (les portraits sont chargés depuis leurs URL Wikimedia). Pour régénérer le catalogue depuis Wikidata :
+Plus de 2500 personnalités sont déjà fournies dans `shared/questions/adult/persons.js` (les portraits sont chargés depuis leurs URL Wikimedia). Pour régénérer le catalogue depuis Wikidata :
 
 ```sh
 # Sans dépendance (Node 22+) — recommandé
@@ -105,7 +111,7 @@ python -m pip install "scrapling[fetchers]==0.4.2"
 python scripts/scrape_x_category.py --limit 1000 --download-images
 ```
 
-Les deux scripts interrogent Wikidata, ne conservent que le nom et le portrait public, puis écrivent `data/quiz_x_category.json` et régénèrent `shared/banque/adult/persons.js`. L’option de téléchargement enregistre les portraits dans `public/quiz-assets/x-category/` pour le hors-ligne.
+Les deux scripts interrogent Wikidata, ne conservent que le nom et le portrait public, puis écrivent `data/quiz_x_category.json` et régénèrent `shared/questions/adult/persons.js`. L’option de téléchargement enregistre les portraits dans `public/quiz-assets/x-category/` pour le hors-ligne.
 
 ## Devine le Loyer
 
@@ -117,7 +123,7 @@ Deux variantes sont disponibles dans les réglages : **Classique** et **Battle**
 
 L’interface utilise toute la largeur de l’écran : les photos et la carte sont côte à côte, et la carte zoome au survol. La carte s’ouvre sur une vue France/région et affiche la ville, le département et la région dans la ligne « Localisation » ; la correction passe en vue rue. Sur mobile, la carte passe sous les photos et le formulaire d’estimation s’empile.
 
-Les annonces viennent de l’API publique utilisée par [rentguessr](https://www.rentguessr.fun/game), alimentée par SeLoger. L’import télécharge les photos dans `public/media/rents/` et écrit le catalogue `data/rent-guess.json` ainsi que la banque `shared/banque/rents.js`. Il conserve les annonces et les fichiers déjà présents, et supprime uniquement les dossiers d’annonces devenus inutiles.
+Les annonces viennent de l’API publique utilisée par [rentguessr](https://www.rentguessr.fun/game), alimentée par SeLoger. L’import télécharge les photos dans `public/media/rents/` et écrit le catalogue `data/rent-guess.json` ainsi que la banque `shared/questions/rents.js`. Il conserve les annonces et les fichiers déjà présents, et supprime uniquement les dossiers d’annonces devenus inutiles.
 
 Avec Python 3.10 ou plus récent et [Scrapling](https://github.com/d4vinci/Scrapling) :
 
@@ -157,10 +163,11 @@ Les points sont également répartis par mode (`quiz_points`, `blind_points`, `r
 | `src/` | Écrans React et styles Tailwind CSS |
 | `shared/game.js` | Règles utilisées par le serveur et la simulation |
 | `shared/rents.js` | Règles du mode Devine le Loyer (score, manches, vues) |
-| `shared/banque/rents.js` | Catalogue d’annonces généré par l’import |
+| `shared/questions/rents.js` | Catalogue d’annonces généré par l’import |
 | `shared/questions.js` | Assemble les questions et les images par sujet |
-| `shared/banque/` | Lots de questions, un fichier par thème ou sujet |
-| `shared/web-questions.js` | Questions ajoutées, sources et crédits des médias |
+| `shared/questions/themes/` | Un fichier de questions par thème |
+| `shared/questions/themes/illustrer.js` | Questions illustrées + ajouts en masse : des blocs `{ theme: [...] }` répétables, combinés automatiquement |
+| `shared/questions/images.js` | Catalogue d'images (clés utilisées par les questions) |
 | `shared/mes-questions.js` | Tes questions et images personnalisées |
 | `server/index.js` | Salons, sessions et diffusion des états personnalisés par Socket.IO |
 | `server/storage.js` | Sauvegarde SQLite facultative |

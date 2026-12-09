@@ -2050,3 +2050,99 @@
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
+/* ============================================================
+   Le Juste Prix — saisie au clavier + indices « plus / moins »
+   ============================================================ */
+.rent-dock.juste-prix-dock {
+  position: sticky;
+  bottom: 16px;
+  width: min(760px, 100%);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 14px 18px;
+}
+.juste-prix-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.juste-prix-field { display: grid; gap: 4px; flex: 1 1 220px; min-width: 0; }
+.juste-prix-field > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.juste-prix-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--panel-dark);
+}
+.juste-prix-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.juste-prix-input input:focus { outline: none; }
+.juste-prix-input > span { color: var(--muted); font-size: 16px; font-weight: 800; }
+.juste-prix-attempts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.juste-prix-attempts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+.juste-prix-attempts li span { font-variant-numeric: tabular-nums; }
+.juste-prix-attempts li.plus strong { color: var(--right); }
+.juste-prix-attempts li.moins strong { color: #ff8e95; }
+.juste-prix-attempts li.exact strong { color: var(--gold); }
+.juste-prix-attempts li.count { border-style: dashed; background: transparent; color: var(--muted); }
+.juste-prix-popup {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 26px;
+  border: 2px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 16px 50px #000a;
+  animation: juste-prix-pop .25s ease-out;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.juste-prix-popup strong { font-size: 22px; font-weight: 900; letter-spacing: .02em; }
+.juste-prix-popup small { color: var(--muted); font-weight: 700; }
+.juste-prix-popup.plus { border-color: var(--right); }
+.juste-prix-popup.plus strong { color: var(--right); }
+.juste-prix-popup.moins { border-color: #ff6b72; }
+.juste-prix-popup.moins strong { color: #ff8e95; }
+.juste-prix-popup.exact { border-color: var(--gold); }
+.juste-prix-popup.exact strong { color: var(--gold); }
+@keyframes juste-prix-pop {
+  from { opacity: 0; transform: translate(-50%, 8px) scale(.94); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}

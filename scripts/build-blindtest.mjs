@@ -1,4 +1,4 @@
-// Nettoie les titres extraits et génère shared/banque/blindtest.js
+// Nettoie les titres extraits et génère shared/questions/blindtest.js
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const raw = JSON.parse(readFileSync(new URL('./playlists-raw.json', import.meta.url), 'utf8'))
@@ -277,10 +277,10 @@ export const blindGenreIds = blindGenres.map(({ id }) => id)
 export const blindTracks = ${JSON.stringify(tracks, null, 2)}
 `
 
-writeFileSync(new URL('../shared/banque/blindtest.js', import.meta.url), out)
+writeFileSync(new URL('../shared/questions/blindtest.js', import.meta.url), out)
 console.log('Stats par catégorie :')
 for (const genre of GENRE_ORDER) {
   const s = stats[genre]
   console.log(`  ${s.name}: ${s.kept} conservés (${s.junked} hors-sujet, ${s.skipped} sans artiste) sur ${s.total}`)
 }
-console.log(`\nTotal : ${tracks.length} morceaux → shared/banque/blindtest.js`)
+console.log(`\nTotal : ${tracks.length} morceaux → shared/questions/blindtest.js`)

@@ -19,7 +19,7 @@ Usage :
 
 Sorties :
     - data/quiz_x_category.json        catalogue nettoyé (schéma aligné sur le projet)
-    - shared/banque/adult/persons.js   module JS relu par le jeu (réécrit si >= 4 résultats)
+    - shared/questions/adult/persons.js   module JS relu par le jeu (réécrit si >= 4 résultats)
     - public/quiz-assets/x-category/   portraits téléchargés (si --download-images)
 
 Scraping responsable : User-Agent explicite, pause entre les requêtes, backoff en
@@ -42,7 +42,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "data" / "quiz_x_category.json"
-PERSONS_JS = ROOT / "shared" / "banque" / "adult" / "persons.js"
+PERSONS_JS = ROOT / "shared" / "questions" / "adult" / "persons.js"
 IMAGES_DIR = ROOT / "public" / "quiz-assets" / "x-category"
 
 USER_AGENT = "QuizClub/1.2 (educational trivia; public biographical portraits)"

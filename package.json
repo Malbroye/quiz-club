@@ -11,6 +11,7 @@
     "server": "node server/index.js",
     "media:download": "node scripts/download-media.js",
     "media:scrape": "node scripts/download-media.js --scrapling",
+    "media:optimize": "node scripts/optimize-media.js",
     "rents:scrape": "node scripts/download-rents.js",
     "geo:scrape": "node scripts/download-geo.js",
     "build": "vite build && node scripts/standalone.js",
@@ -29,6 +30,7 @@
     "@tailwindcss/vite": "^4.1.0",
     "@vitejs/plugin-react": "^5.2.0",
     "rollup": "4.69.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.1.0",
     "vite": "^6.3.0"
   },

@@ -4,7 +4,7 @@
 // Usage : node scripts/fetch-adult-catalog.mjs [nombre=1000] [--skip-download]
 //
 // Écrit :
-//   - shared/banque/adult/persons.js   (module JS relu par le jeu)
+//   - shared/questions/adult/persons.js   (module JS relu par le jeu)
 //   - data/quiz_x_category.json        (catalogue nettoyé)
 //   - public/quiz-assets/x-category/   (portraits téléchargés)
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
@@ -15,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SPARQL = 'https://query.wikidata.org/sparql'
 const USER_AGENT = 'QuizClub/1.2 (educational trivia; public biographical portraits; https://github.com)'
 const IMAGES_DIR = join(ROOT, 'public', 'quiz-assets', 'x-category')
-const PERSONS_JS = join(ROOT, 'shared', 'banque', 'adult', 'persons.js')
+const PERSONS_JS = join(ROOT, 'shared', 'questions', 'adult', 'persons.js')
 const DATA_FILE = join(ROOT, 'data', 'quiz_x_category.json')
 const WIDTH = 800
 

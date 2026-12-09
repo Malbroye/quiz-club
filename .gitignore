@@ -5,3 +5,4 @@ __pycache__/
 *.log
 *.sqlite*
 /Quiz-Club.zip
+public/media/web-questions/

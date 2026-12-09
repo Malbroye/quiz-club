@@ -36,7 +36,7 @@ if hasattr(sys.stderr, "reconfigure"):
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA = ROOT / "data" / "rent-guess.json"
 DEFAULT_MEDIA = ROOT / "public" / "media" / "rents"
-DEFAULT_BANK = ROOT / "shared" / "banque" / "rents.js"
+DEFAULT_BANK = ROOT / "shared" / "questions" / "rents.js"
 API = "https://hurt-trista-nolanpcrd-projects-610b0003.koyeb.app"
 
 MARKETS = {

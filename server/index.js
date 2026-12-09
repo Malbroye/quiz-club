@@ -50,6 +50,15 @@ if (process.env.RENDER && !useSupabase) {
 // Valeur par défaut pour que la connexion fonctionne sans variable d'environnement,
 // y compris sur Render.
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '713606297228-uh797ncooqu9jmu8kg0j4n8p92oqj5i5.apps.googleusercontent.com'
+// Email(s) du créateur : accès aux signalements (page /malbroye).
+const OWNER_EMAILS = (process.env.ADMIN_EMAIL || 'diart.florian@gmail.com').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
+const isReportsOwner = (player) => Boolean(player?.email && OWNER_EMAILS.includes(player.email.toLowerCase()))
+// Anti-spam : sans rôle = 1 signalement par jour, avec un rôle = 5, admin = illimité.
+function reportQuota(player) {
+  if (!player) return 0
+  if (player.role === 'admin' || isReportsOwner(player)) return Infinity
+  return player.role ? 5 : 1
+}
 app.use(express.json({ limit: '256kb' }))
 app.get('/health', (_request, response) => response.json({
   ok: true,
@@ -57,6 +66,37 @@ app.get('/health', (_request, response) => response.json({
   supabaseUrl: Boolean(supabaseUrl),
   supabaseKey: Boolean(supabaseKey),
 }))
+
+// Résout l'image d'aperçu (og:image / image_src) d'une page citée en source
+// d'une question, pour afficher l'illustration correspondante côté client.
+app.get('/api/og-image', async (request, response) => {
+  const raw = String(request.query?.url ?? '')
+  let target
+  try { target = new URL(raw) } catch { return response.status(400).json({ ok: false }) }
+  if (!['https:', 'http:'].includes(target.protocol)) return response.status(400).json({ ok: false })
+  // On refuse les adresses locales pour éviter de balayer le réseau interne.
+  const host = target.hostname.toLowerCase()
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local')) {
+    return response.status(400).json({ ok: false })
+  }
+  try {
+    const page = await fetch(target, {
+      headers: { 'User-Agent': 'QuizClub/1.2 (educational trivia; image preview)' },
+      signal: AbortSignal.timeout(6000),
+      redirect: 'follow',
+    })
+    if (!page.ok) return response.json({ ok: false })
+    const html = await page.text()
+    const og = /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i.exec(html)
+      ?? /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i.exec(html)
+      ?? /<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i.exec(html)
+      ?? /<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i.exec(html)
+    const image = og?.[1]?.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0*39;/g, "'") ?? null
+    response.json({ ok: true, image })
+  } catch {
+    response.json({ ok: false })
+  }
+})
 if (!io) app.use('/socket.io', (_request, response) => response.sendStatus(503))
 
 const bearerToken = (request) => /^Bearer\s+(\S+)$/i.exec(request.headers.authorization || '')?.[1] ?? ''
@@ -103,6 +143,58 @@ app.post('/api/stats', async (request, response) => {
   // Les stats envoyées par le client viennent toujours du mode solo local :
   // elles ne peuvent jamais gonfler le classement multijoueur.
   await accounts.recordStats(me.player.id, { ...(request.body ?? {}), scope: 'solo' })
+  response.json({ ok: true })
+})
+
+// ---------------------------------------------------------------------------
+// Signalements de questions & messages d'amélioration (stockés dans Supabase).
+// ---------------------------------------------------------------------------
+app.post('/api/reports', async (request, response) => {
+  const player = await accounts.playerByToken(bearerToken(request))
+  if (!player) return response.status(401).json({ ok: false, error: 'Connecte-toi avec Google pour signaler une question.' })
+  const body = request.body ?? {}
+  const kind = body.kind === 'feedback' ? 'feedback' : 'question'
+  const reason = String(body.reason ?? '').trim().slice(0, 60)
+  const message = String(body.message ?? '').trim().slice(0, 800)
+  const category = String(body.category ?? '').trim().slice(0, 40)
+  const questionId = String(body.questionId ?? '').trim().slice(0, 80)
+  const questionPrompt = String(body.questionPrompt ?? '').trim().slice(0, 400)
+  if (kind === 'feedback' && !message) return response.status(400).json({ ok: false, error: 'Écris ton message pour nous aider à améliorer le jeu.' })
+  if (kind === 'question' && !questionId && !questionPrompt) return response.status(400).json({ ok: false, error: 'Indique la question concernée.' })
+  const quota = reportQuota(player)
+  const since = Date.now() - 24 * 60 * 60 * 1000
+  let used = 0
+  try { used = await accounts.countRecentReports(player.id, since) } catch { /* compte inconnu : on laisse passer */ }
+  if (quota !== Infinity && used >= quota) {
+    const error = quota === 1
+      ? 'Tu as déjà fait un signalement aujourd’hui. Reviens demain !'
+      : `Limite atteinte : ${quota} signalements par jour. Reviens demain !`
+    return response.status(429).json({ ok: false, error, remaining: 0 })
+  }
+  try {
+    await accounts.createReport({
+      playerId: player.id, playerEmail: player.email, playerName: player.name, playerRole: player.role,
+      kind, category, questionId, questionPrompt, reason, message,
+    })
+  } catch (error) {
+    console.error('Signalement non enregistré :', error?.message || error)
+    return response.status(500).json({ ok: false, error: 'Signalement non enregistré. Réessaie dans un instant.' })
+  }
+  const remaining = quota === Infinity ? null : Math.max(0, quota - used - 1)
+  response.json({ ok: true, remaining })
+})
+
+app.get('/api/admin/reports', async (request, response) => {
+  const player = await accounts.playerByToken(bearerToken(request))
+  if (!isReportsOwner(player)) return response.status(403).json({ ok: false, error: 'Accès réservé au créateur du site.' })
+  const reports = await accounts.listReports('open', 200)
+  response.json({ ok: true, reports })
+})
+
+app.post('/api/admin/reports/:id/resolve', async (request, response) => {
+  const player = await accounts.playerByToken(bearerToken(request))
+  if (!isReportsOwner(player)) return response.status(403).json({ ok: false, error: 'Accès réservé au créateur du site.' })
+  await accounts.deleteReport(request.params.id)
   response.json({ ok: true })
 })
 
@@ -182,11 +274,20 @@ if (isDevelopment) {
     response.setHeader('Cache-Control', 'no-cache')
     response.sendFile('index.html', { root: dist })
   })
+  // Route SPA : les URL comme /malbroye servent l'application (sans casser les assets).
+  app.use((request, response, next) => {
+    if (request.method !== 'GET') return next()
+    if (request.path.startsWith('/api') || request.path.startsWith('/socket.io')) return next()
+    if (/\.[a-z0-9]+$/i.test(request.path)) return next()
+    response.setHeader('Cache-Control', 'no-cache')
+    response.sendFile('index.html', { root: dist })
+  })
 }
 
 function roomMode(room) {
   if (room.rents) return 'rent'
   if (room.geo) return 'geo'
+  if (room.bac) return 'bac'
   if (room.personality) return 'personality'
   if (room.arcade) return 'arcade'
   return room.settings.blindGenres.length > 0 ? 'blind' : 'quiz'
@@ -388,6 +489,10 @@ io?.on('connection', (socket) => {
         geoDuration: payload.geoDuration,
         geoMap: payload.geoMap,
         geoAllowSearch: payload.geoAllowSearch === true,
+        bacGuess: payload.bacGuess === true,
+        bacRounds: payload.bacRounds,
+        bacDuration: payload.bacDuration,
+        bacBlitz: payload.bacBlitz === true,
         groupHome: payload.groupHome === true,
       })
       player = created.player

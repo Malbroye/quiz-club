@@ -1,11 +1,11 @@
 // Récupère l'année de sortie de chaque morceau du Blind Test (MusicBrainz puis
-// iTunes en secours) et régénère `shared/banque/blind-years.js`.
+// iTunes en secours) et régénère `shared/questions/blind-years.js`.
 // Usage : node scripts/fetch-blind-years.mjs
 import { writeFileSync } from 'node:fs'
-import { blindTracks } from '../shared/banque/blindtest.js'
-import { blindYears as existing } from '../shared/banque/blind-years.js'
+import { blindTracks } from '../shared/questions/blindtest.js'
+import { blindYears as existing } from '../shared/questions/blind-years.js'
 
-const outUrl = new URL('../shared/banque/blind-years.js', import.meta.url)
+const outUrl = new URL('../shared/questions/blind-years.js', import.meta.url)
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function norm(value) {

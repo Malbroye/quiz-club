@@ -2,7 +2,7 @@
 
 Les images sont classées dans `public/media/cinema/<sujet>/` ou `public/media/memes/<sujet>/`. Dépose ta photo dans le dossier du sujet, remplace le nom indiqué si nécessaire, puis recharge [localhost:3000](http://localhost:3000/).
 
-Le mode **Devine le Loyer** utilise son propre dossier, `public/media/rents/<annonce>/`. Lance `npm run rents:scrape` pour importer les annonces et leurs photos ; le catalogue est écrit dans `data/rent-guess.json` et `shared/banque/rents.js`. Les fichiers déjà présents sont conservés.
+Le mode **Devine le Loyer** utilise son propre dossier, `public/media/rents/<annonce>/`. Lance `npm run rents:scrape` pour importer les annonces et leurs photos ; le catalogue est écrit dans `data/rent-guess.json` et `shared/questions/rents.js`. Les fichiers déjà présents sont conservés.
 
 Tu peux remplir ce dossier avec les images web manquantes en lançant `npm run media:scrape` depuis le dossier du projet. Le [README du projet](../../README.md#importer-les-images-originales) explique comment installer Scrapling. L’import garde tous les fichiers que tu as personnalisés.
 
@@ -26,7 +26,7 @@ Dans une nouvelle question de `shared/mes-questions.js`, sélectionne la photo q
 
 Les sujets disponibles sont `stranger-things`, `doge`, `grumpy-cat`, `keyboard-cat`, `nyan-cat`, `retour-vers-le-futur-2` et `voyage-dans-la-lune`. Pour créer ton sujet, ajoute ses images une seule fois dans `customMediaLibrary`. Dans `file`, indique le chemin sous `public/media/`, par exemple `cinema/inception/affiche.jpg`.
 
-Pour écrire plusieurs questions d’un coup, utilise le fichier du thème dans [shared/banque](../../shared/banque). Le fichier [Stranger Things](../../shared/banque/cinema/stranger-things.js) montre comment ajouter une ligne par question et partager les images.
+Pour écrire plusieurs questions d’un coup, ouvre le fichier du thème dans [shared/questions/themes](../../shared/questions/themes) : un fichier par thème, une ligne par question. Les questions **illustrées** (avec image) vivent dans [illustrer.js](../../shared/questions/themes/illustrer.js) : elles apparaissent à la fois dans leur thème et dans le thème « Illustré ». Le fichier du [cinéma](../../shared/questions/themes/cinema.js) montre comment associer une image à une question (clé du catalogue, comme `'stranger-things'`, URL directe ou objet média avec `ref`/`frame` pour choisir un photogramme précis).
 
 ## Illustrer une autre question
 
@@ -92,7 +92,7 @@ Pour tes nouvelles images, `.jpg`, `.png` et `.webp` conviennent. Le nom dans `f
 
 ## Réutiliser un extrait ou un son
 
-Les questions avec des extraits et des sons sont dans [shared/banque/media-questions.js](../../shared/banque/media-questions.js). Dans `media`, une vidéo ou un son sert d’indice. Dans `followUp`, la vidéo est accessible après la réponse et remplace l’indice à l’écran quand le joueur la sélectionne.
+Les questions avec des extraits et des sons sont dans le fichier de leur thème sous [shared/questions/themes](../../shared/questions/themes). Dans `media`, une vidéo ou un son sert d’indice. Dans `followUp`, la vidéo est accessible après la réponse et remplace l’indice à l’écran quand le joueur la sélectionne.
 
 Pour un fichier local, indique par exemple `type: 'video'` et `file: 'cinema/mon-film/extrait.mp4'`, ou `type: 'audio'` et `file: 'culture/mon-sujet/indice.wav'`. Garde les fichiers sous `public/media/`, dans le dossier du sujet. Une vidéo en ligne peut utiliser `url` pour un fichier lisible directement ou `id` pour le lecteur YouTube. Donne aussi un `caption` et, pour une vidéo externe, son `source`. Le champ `description` permet d’ajouter un indice écrit au lecteur audio.
 

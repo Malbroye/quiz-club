@@ -5,6 +5,16 @@ import { fileURLToPath } from 'node:url'
 import { imageCatalog, questions } from '../shared/questions.js'
 
 const directory = fileURLToPath(new URL('../public/media/', import.meta.url))
+
+async function optimizeDownloadedMedia() {
+  try {
+    const { optimizeMedia } = await import('./optimize-media.js')
+    const results = await optimizeMedia()
+    console.log(results.length + ' image(s) optimisée(s) dans public/media-optimized.')
+  } catch (error) {
+    console.error('Optimisation des images ignorée : ' + error.message)
+  }
+}
 const entries = [...Object.values(imageCatalog), ...questions.map(({ media }) => media?.preview ?? media)]
 const images = entries.flatMap((media) => media?.type === 'image' ? media.items ?? [media] : [])
 const media = [...new Map(images.filter(({ file, url }) => file && url).map((image) => [image.file, image])).values()]
@@ -15,6 +25,7 @@ if (process.argv.includes('--scrapling')) {
     stdio: ['pipe', 'inherit', 'inherit'],
   })
   if (result.error) console.error('Impossible de démarrer Python : ' + result.error.message)
+  await optimizeDownloadedMedia()
   process.exit(result.status ?? 1)
 }
 await mkdir(directory, { recursive: true })
@@ -61,3 +72,4 @@ for (const { file, url } of media) {
     process.exitCode = 1
   }
 }
+await optimizeDownloadedMedia()

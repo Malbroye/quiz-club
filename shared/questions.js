@@ -1,13 +1,23 @@
-import { existingMedia, mediaLibrary, webQuestions } from './web-questions.js'
+// Point d'entrée des questions du quiz.
+// Toutes les questions d'un thème vivent dans un seul fichier : questions/themes/<theme>.js
+// (voir l'en-tête de ces fichiers pour le format d'une ligne).
+import { mediaLibrary } from './media-library.js'
 import { customMedia, customMediaLibrary, customQuestions } from './mes-questions.js'
-import questionPacks, { expansionPacks, subjectPacks, supplementPacks } from './banque/index.js'
-import { trueFalseQuestions } from './banque/vrai-faux.js'
-import { expansionImages } from './banque/extension/images.js'
-import { mediaQuestions, questionVideos } from './banque/media-questions.js'
-import { castingQuestionIds } from './banque/cinema/casting.js'
-import { adultMediaLibrary, adultCountries, adultCountryIds, adultFamousMinPopularity } from './banque/adult/index.js'
-import { blindGenres, blindGenreIds, blindTracks } from './banque/blindtest.js'
-import { blindYears } from './banque/blind-years.js'
+import adultRows, { adultMediaLibrary, adultCountries, adultCountryIds, adultFamousMinPopularity } from './questions/adult/index.js'
+import { blindGenres, blindGenreIds, blindTracks } from './questions/blindtest.js'
+import { blindYears } from './questions/blind-years.js'
+import { expansionImages } from './questions/images.js'
+import cultureRows from './questions/themes/culture.js'
+import animalsRows from './questions/themes/animals.js'
+import sportsRows from './questions/themes/sports.js'
+import twitchRows from './questions/themes/twitch.js'
+import youtubeRows from './questions/themes/youtube.js'
+import memesRows from './questions/themes/memes.js'
+import gamesRows from './questions/themes/games.js'
+import cinemaRows from './questions/themes/cinema.js'
+import { webQuestions } from './questions/themes/illustrer.js'
+import intrusRows from './questions/intrus.js'
+import { pixelQuestions as buildPixelQuestions } from './questions/pixel.js'
 
 export { adultCountries, adultCountryIds, adultFamousMinPopularity }
 
@@ -24,6 +34,8 @@ export const categories = [
   { id: 'memes', name: 'Mèmes & Culture Internet', icon: 'smile' },
   { id: 'games', name: 'Jeux vidéo', icon: 'gamepad' },
   { id: 'cinema', name: 'Cinéma & Séries', icon: 'film' },
+  { id: 'intrus', name: 'L’Intrus', icon: 'eye' },
+  { id: 'pixel', name: 'Pixel', icon: 'grid' },
   adultCategory,
 ]
 
@@ -36,128 +48,193 @@ export const screenThemes = [
 export const homeThemes = [...categories, ...screenThemes]
 export const themeOptions = [...homeThemes, illustratedCategory]
 
-// The first choice in each entry is correct. The game shuffles choices before play.
-const bank = {
-  culture: [
-    ['Quelle planète possède la Grande Tache rouge ?', 'Jupiter', 'Mars', 'Saturne', 'Neptune'],
-    ['Dans quel pays se trouve la ville de Kyoto ?', 'Japon', 'Chine', 'Vietnam', 'Corée du Sud'],
-    ['Quel est le symbole chimique de l’or ?', 'Au', 'Ag', 'Fe', 'Or'],
-    ['Qui a peint Guernica ?', 'Pablo Picasso', 'Salvador Dalí', 'Joan Miró', 'Claude Monet'],
-    ['Quel instrument indique la pression atmosphérique ?', 'Baromètre', 'Hygromètre', 'Anémomètre', 'Sismographe'],
-    ['De quel pays la Nouvelle-Zélande tient-elle son nom ?', 'Pays-Bas', 'Royaume-Uni', 'Australie', 'Danemark'],
-    ['Quel océan borde à la fois le Brésil et le Sénégal ?', 'Atlantique', 'Pacifique', 'Indien', 'Arctique'],
-    ['Dans quel roman trouve-t-on le personnage de Big Brother ?', '1984', 'Fahrenheit 451', 'Le Meilleur des mondes', 'La Ferme des animaux'],
-  ],
-  animals: [
-    ['Combien de cœurs une pieuvre possède-t-elle ?', 'Trois', 'Un', 'Deux', 'Quatre'],
-    ['Quel mammifère pond des œufs ?', 'L’ornithorynque', 'Le koala', 'Le wombat', 'Le suricate'],
-    ['Chez quel animal le mâle porte-t-il les petits avant leur naissance ?', 'L’hippocampe', 'Le dauphin', 'La méduse', 'Le manchot'],
-    ['Quel oiseau peut voler en arrière ?', 'Le colibri', 'L’albatros', 'Le héron', 'Le corbeau'],
-    ['Sous l’eau, quels mammifères utilisent principalement les clics d’écholocalisation ?', 'Les cétacés à dents', 'Les cétacés à fanons', 'Les lamantins', 'Les loutres de mer'],
-    ['À quel groupe appartiennent les axolotls ?', 'Les amphibiens', 'Les reptiles', 'Les poissons', 'Les crustacés'],
-    ['Quelle est la plus grande espèce de manchot ?', 'Le manchot empereur', 'Le manchot royal', 'Le manchot Adélie', 'Le manchot papou'],
-    ['À quelle famille appartient le panda roux ?', 'Les Ailuridés', 'Les Ursidés', 'Les Canidés', 'Les Félidés'],
-  ],
-  sports: [
-    ['Quelle équipe a remporté la Coupe du monde masculine de football en 2022 ?', 'Argentine', 'France', 'Brésil', 'Allemagne'],
-    ['Dans quel sport utilise-t-on un fleuret ?', 'Escrime', 'Tir à l’arc', 'Équitation', 'Hockey'],
-    ['Quelle est la couleur du maillot du leader du classement général du Tour de France ?', 'Jaune', 'Vert', 'Blanc', 'Rouge'],
-    ['Combien de points vaut un essai au rugby à XV ?', '5', '3', '6', '7'],
-    ['Sur quelle surface se joue Wimbledon ?', 'Gazon', 'Terre battue', 'Dur', 'Moquette'],
-    ['Quelle ville a accueilli les Jeux olympiques d’été en 2024 ?', 'Paris', 'Tokyo', 'Los Angeles', 'Londres'],
-    ['Combien de joueurs d’une équipe de basket commencent un match NBA sur le terrain ?', '5', '4', '6', '7'],
-    ['En Formule 1, que signale le drapeau à damier en fin de course ?', 'L’arrivée', 'Le départ', 'Une neutralisation', 'Une pénalité'],
-  ],
-  twitch: [
-    ['Sur quelle chaîne Twitch était diffusé le GP Explorer 3 en 2025 ?', 'Squeezie', 'ZeratoR', 'Domingo', 'Kameto'],
-    ['Quel duo a lancé le Z Event à partir du projet Avengers ?', 'ZeratoR et Dach', 'Squeezie et Gotaga', 'Kameto et Kotei', 'Domingo et Xari'],
-    ['Sur Twitch, qu’est-ce qu’un raid ?', 'Envoyer son public vers un autre direct', 'Bloquer temporairement un diffuseur', 'Créer une émoticône', 'Effacer un replay'],
-    ['Quel terme désigne les rediffusions consultables après un direct ?', 'VOD', 'HUD', 'AFK', 'FPS'],
-    ['Quelle entreprise a racheté Twitch en 2014 ?', 'Amazon', 'Google', 'Microsoft', 'Meta'],
-    ['Dans quelle ville s’est tenue la TwitchCon Europe 2026 ?', 'Rotterdam', 'Berlin', 'Paris', 'Bruxelles'],
-    ['Quel créateur anime le talk-show Popcorn ?', 'Domingo', 'Mister V', 'AmineMaTue', 'Joueur du Grenier'],
-    ['Comment s’appelle le collectif lancé par Gotaga, Brawks et Squeezie en 2023 ?', 'Gentle Mates', 'Karmine Corp', 'Team Vitality', 'Solary'],
-  ],
-  youtube: [
-    ['Quelle vidéo a ouvert l’histoire de YouTube, qui a fêté ses 20 ans en 2025 ?', 'Me at the zoo', 'Charlie bit my finger', 'Evolution of Dance', 'Gangnam Style'],
-    ['Quel créateur a lancé la compétition Beast Games en 2024 ?', 'MrBeast', 'Mark Rober', 'Markiplier', 'PewDiePie'],
-    ['Quel vidéaste français a lancé le format « Qui est l’imposteur ? » sur sa chaîne principale ?', 'Squeezie', 'Mastu', 'Inoxtag', 'Cyprien'],
-    ['Quel nom portent les vidéos courtes de YouTube ?', 'Shorts', 'Reels', 'Snaps', 'Vines'],
-    ['De quel sommet parle le documentaire Kaizen d’Inoxtag ?', 'Everest', 'Mont Blanc', 'Kilimandjaro', 'Aconcagua'],
-    ['Qui présentait la version française des « Recettes Pompettes » sur YouTube ?', 'Monsieur Poulpe', 'McFly et Carlito', 'Bigflo et Oli', 'Mastu et Joyca'],
-    ['Quel tournoi a donné lieu à la première YouTube FIFA Creator Cup, à New York en 2026 ?', 'La Coupe du monde de football', 'La Coupe d’Afrique des nations', 'L’Euro de football', 'La Copa América'],
-    ['Combien d’abonnés faut-il généralement atteindre pour le trophée YouTube Argent ?', '100 000', '10 000', '50 000', '1 000 000'],
-  ],
-  memes: [
-    ['Dans l’Italian brainrot de 2025, quel animal est Tralalero Tralala ?', 'Un requin', 'Un crocodile', 'Un gorille', 'Un pigeon'],
-    ['Dans le débat viral de 2025, quel animal affronte cent hommes ?', 'Un gorille', 'Un ours', 'Un lion', 'Un hippopotame'],
-    ['Quel objet est central dans les vidéos « Skibidi Toilet » ?', 'Des toilettes', 'Un frigo', 'Un téléphone', 'Une baignoire'],
-    ['Quel animal est « Chill Guy », le personnage devenu viral fin 2024 ?', 'Un chien', 'Un chat', 'Une grenouille', 'Un renard'],
-    ['Quelle chanson entend-on dans un rickroll ?', 'Never Gonna Give You Up', 'Take On Me', 'Careless Whisper', 'Africa'],
-    ['Quel objet le personnage dessiné de « This Is Fine » tient-il pendant l’incendie ?', 'Une tasse', 'Un parapluie', 'Un téléphone', 'Une bougie'],
-    ['Dans quelle série voit-on le mème des Spider-Man qui se pointent du doigt à l’origine ?', 'Le dessin animé de 1967', 'La série animée de 1994', 'Ultimate Spider-Man', 'Spectacular Spider-Man'],
-    ['À quelle décennie le « Great Meme Reset » de 2026 voulait-il revenir ?', 'Les années 2010', 'Les années 1980', 'Les années 1990', 'Les années 2000'],
-  ],
-  games: [
-    ['Dans Minecraft, quel objet aide à localiser une forteresse de l’End ?', 'Un œil de l’Ender', 'Une perle de l’Ender', 'Une boussole de récupération', 'Une étoile du Nether'],
-    ['Quel studio a développé Clair Obscur: Expedition 33 ?', 'Sandfall Interactive', 'Asobo Studio', 'Dontnod Entertainment', 'Supergiant Games'],
-    ['Quel héros incarnes-tu le plus souvent dans The Legend of Zelda ?', 'Link', 'Zelda', 'Ganondorf', 'Tingle'],
-    ['Dans Among Us, quels joueurs peuvent saboter le vaisseau ?', 'Les imposteurs', 'Les ingénieurs', 'Les anges gardiens', 'Tous les joueurs'],
-    ['Dans quel jeu affronte-t-on Ondine, championne d’arène à Azuria ?', 'Pokémon Rouge et Bleu', 'Animal Crossing', 'Stardew Valley', 'Final Fantasy VII'],
-    ['Dans quelle ville fictive se déroule l’essentiel de Cyberpunk 2077 ?', 'Night City', 'Raccoon City', 'Los Santos', 'Midgar'],
-    ['Quel est le nom du véhicule qui largue les joueurs dans Fortnite Battle Royale ?', 'Le Bus de combat', 'Le Bus fantôme', 'Le Transporteur', 'Le Planeur royal'],
-    ['Quel jeu met en scène le robot Astro, récompensé aux Game Awards 2024 ?', 'Astro Bot', 'Astro’s Playroom', 'Ratchet & Clank: Rift Apart', 'Sackboy: A Big Adventure'],
-  ],
-  cinema: [
-    ['Dans Squid Game, quelle forme Gi-hun doit-il découper dans son biscuit dalgona ?', 'Un parapluie', 'Une étoile', 'Un cercle', 'Un triangle'],
-    ['Quel acteur joue Paul Atréides dans les films Dune de Denis Villeneuve ?', 'Timothée Chalamet', 'Tom Holland', 'Robert Pattinson', 'Paul Mescal'],
-    ['Quel film a remporté l’Oscar du meilleur film en 2025 ?', 'Anora', 'Dune : Deuxième partie', 'Wicked', 'Conclave'],
-    ['Dans quelle ville fictive se déroule Stranger Things ?', 'Hawkins', 'Riverdale', 'Stars Hollow', 'Hill Valley'],
-    ['Quel studio a produit Le Voyage de Chihiro ?', 'Studio Ghibli', 'Pixar', 'DreamWorks', 'Toei Animation'],
-    ['Quel prénom porte le protagoniste de la série Lupin avec Omar Sy ?', 'Assane', 'Arsène', 'Idriss', 'Malik'],
-    ['Dans Kaamelott, quel chevalier est associé au « c’est pas faux » ?', 'Perceval', 'Karadoc', 'Lancelot', 'Gauvain'],
-    ['Quel accessoire de Retour vers le futur II est exposé sur cette photo ?', 'Un hoverboard', 'Un skateboard électrique', 'Un tapis volant', 'Un snowboard'],
-  ],
+// Une question peut fournir directement une URL d'image (6e champ, ou 5e champ
+// si aucune image n'est précisée), sans passer par le catalogue de médias.
+const imageUrlPattern = /^https?:\/\/[^\s]+\.(?:jpe?g|png|webp|gif)(?:[?#][^\s]*)?$/i
+
+function webMediaFile(category, index, url) {
+  let pathname
+  try { pathname = new URL(url).pathname } catch { return undefined }
+  const match = pathname.match(/\.(jpe?g|png)(?:$|\/)/i)
+  if (!match) return undefined
+  const extension = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase()
+  let name = pathname.split('/').pop() || 'image'
+  try { name = decodeURIComponent(name) } catch { /* nom déjà décodé */ }
+  const base = name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^a-z0-9_-]+/gi, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'image'
+  return `web-questions/${category}/${String(index + 1).padStart(3, '0')}-${base}.${extension}`
 }
 
-const builtInQuestions = Object.entries(bank).flatMap(([category, entries]) => [
-  ...entries.map(([prompt, ...choices], index) => {
+export function webQuestionMedia({ category, index, prompt, source, media }) {
+  const direct = typeof media === 'string' && imageUrlPattern.test(media)
+    ? media
+    : !media && typeof source === 'string' && imageUrlPattern.test(source)
+      ? source
+      : null
+  if (direct) {
+    return {
+      type: 'image', stage: 'question', url: direct,
+      file: webMediaFile(category, index, direct),
+      alt: prompt,
+      source: source !== direct ? source : undefined,
+    }
+  }
+  if (media && typeof media === 'object' && !media.type && typeof media.url === 'string' && imageUrlPattern.test(media.url)) {
+    return {
+      type: 'image', stage: 'question',
+      ...media,
+      file: media.file ?? webMediaFile(category, index, media.url),
+      alt: media.alt ?? prompt,
+    }
+  }
+  return media
+}
+
+// Les thèmes du quiz : un fichier par thème, une ligne par question.
+// Format d'une ligne :
+//   QCM        : [question, bonne réponse, choix 2, choix 3, choix 4, source?, image?, options?]
+//   Vrai/Faux  : [question, true|false, explication?, source?, image?, options?]
+const themeBanks = { culture: cultureRows, animals: animalsRows, sports: sportsRows, twitch: twitchRows, youtube: youtubeRows, memes: memesRows, games: gamesRows, cinema: cinemaRows }
+
+// Intitulé normalisé (minuscules, accents retirés, espaces regroupés) :
+// sert à détecter les doublons de questions partout dans le jeu.
+export function normalizePrompt(value) {
+  return String(value ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+// Dédoublonne une liste de questions par thème + intitulé, en gardant la version
+// la plus complète (média > source > première venue). Le drapeau `illustrated`
+// est transmis à la version conservée dès qu'une des doublures le portait.
+function dedupeByPrompt(list, scoreOf) {
+  const seen = new Map()
+  const kept = []
+  for (const entry of list) {
+    // Intitulé normalisé ; si la question n'a pas d'énoncé (mode Pixel), on
+    // dédoublonne sur son identifiant unique au lieu d'un intitulé vide.
+    const promptKey = normalizePrompt(entry.prompt) || `id:${entry.id ?? kept.length}`
+    const key = `${entry.category}|${promptKey}`
+    const score = scoreOf(entry)
+    const existing = seen.get(key)
+    if (!existing) {
+      const record = { index: kept.length, score }
+      seen.set(key, record)
+      kept.push(entry)
+    } else if (score > existing.score) {
+      kept[existing.index] = entry
+      existing.score = score
+      if (entry.illustrated) kept[existing.index].illustrated = true
+    } else if (entry.illustrated && !kept[existing.index].illustrated) {
+      kept[existing.index].illustrated = true
+    }
+  }
+  return kept
+}
+
+function buildThemeQuestions(rows, category) {
+  return rows.map((row, index) => {
     const id = `${category}-${index + 1}`
-    return { id, category, prompt, choices, answer: 0, media: existingMedia[id] }
-  }),
-  ...webQuestions[category].map(([prompt, choices, source, media], index) => ({
-    id: `${category}-web-${index + 1}`, category, prompt, choices, answer: 0, source, media,
-  })),
-])
-
-function questionsFromPacks(packs) {
-  return packs.flatMap(({ category, subject, rows, series = 'pack' }) =>
-    rows.map(([prompt, correct, second, third, fourth, source, media, country, popularity, pornhubRank, recentRank], index) => ({
-      id: [category, subject, series, index + 1].filter(Boolean).join('-'),
-      category, prompt, choices: [correct, second, third, fourth], answer: 0, source, media, country, popularity, pornhubRank, recentRank,
-    })),
-  )
+    if (typeof row[1] === 'boolean') {
+      const [prompt, truth, explanation, source, media, flags] = row
+      return {
+        id, category, prompt, explanation, source,
+        choices: ['Vrai', 'Faux'], answer: truth ? 0 : 1,
+        media: webQuestionMedia({ category, index, prompt, source, media }),
+        ...(flags ?? {}),
+      }
+    }
+    const [prompt, correct, second, third, fourth, source, media, flags] = row
+    return {
+      id, category, prompt, choices: [correct, second, third, fourth], answer: 0, source,
+      media: webQuestionMedia({ category, index, prompt, source, media }),
+      ...(flags ?? {}),
+    }
+  })
 }
 
-const packQuestions = questionsFromPacks([
-  ...Object.entries(questionPacks).map(([category, rows]) => ({ category, rows })),
-  ...subjectPacks,
-  ...Object.entries(expansionPacks).map(([category, rows]) => ({ category, rows, series: 'extension' })),
-])
-const extraQuestions = questionsFromPacks(
-  Object.entries(supplementPacks).map(([category, rows]) => ({ category, rows, series: 'supplement' })),
+const themeQuestions = Object.entries(themeBanks).flatMap(([category, rows]) => buildThemeQuestions(rows, category))
+
+// L'Intrus : quatre éléments, un seul n'appartient pas à la série. Les choix
+// conservent leur ordre (les images de chaque élément sont alignées dessus).
+const intrusQuestions = intrusRows.map((row, index) => {
+  const [prompt, correct, second, third, fourth, source, media, flags] = row
+  return {
+    id: `intrus-${index + 1}`, category: 'intrus', prompt,
+    choices: [correct, second, third, fourth], answer: 0, source,
+    media: webQuestionMedia({ category: 'intrus', index, prompt, source, media }),
+    ...(flags ?? {}), intrus: true,
+  }
+})
+
+// Mode Pixel : la banque ET la logique d'affichage vivent dans questions/pixel.js.
+const pixelQuestions = buildPixelQuestions()
+
+// Questions illustrées (shared/questions/themes/illustrer.js) : elles appartiennent
+// à leur thème d'origine ET au thème « Illustré ». Le fichier est une liste de blocs ;
+// les blocs d'un même thème sont combinés automatiquement (on peut donc en ajouter
+// plusieurs fois le même, dans n'importe quel ordre). Les identifiants gardent la forme
+// « catégorie-web-n » pour préserver l'historique des questions déjà jouées.
+function mergeIllustratedBlocks(blocks) {
+  const merged = {}
+  for (const block of Array.isArray(blocks) ? blocks : [blocks]) {
+    if (!block || typeof block !== 'object') continue
+    for (const [category, rows] of Object.entries(block)) {
+      if (!Array.isArray(rows)) continue
+      ;(merged[category] ??= []).push(...rows)
+    }
+  }
+  // Sécurité anti-doublons : une seule version de chaque question par thème,
+  // en gardant la plus complète (image > source > première venue), même si des
+  // blocs du même thème sont ajoutés plusieurs fois plus tard.
+  for (const category of Object.keys(merged)) {
+    const seen = new Map()
+    const kept = []
+    for (const row of merged[category]) {
+      const key = normalizePrompt(row[0])
+      const score = (row[3] ? 2 : 0) + (row[2] ? 1 : 0) // [question, choix, source, média]
+      const existing = seen.get(key)
+      if (!existing) {
+        const record = { index: kept.length, score }
+        seen.set(key, record)
+        kept.push(row)
+      } else if (score > existing.score) {
+        kept[existing.index] = row
+        existing.score = score
+      }
+    }
+    merged[category] = kept
+  }
+  return merged
+}
+const illustratedQuestions = Object.entries(mergeIllustratedBlocks(webQuestions)).flatMap(([category, entries]) =>
+  entries.map(([prompt, choices, source, media], index) => ({
+    id: `${category}-web-${index + 1}`,
+    category, prompt, choices, answer: 0, source,
+    media: webQuestionMedia({ category, index, prompt, source, media }),
+    illustrated: Boolean(media) || Boolean(source),
+  })),
 )
 
-export const imageCatalog = { ...mediaLibrary, ...expansionImages, ...customMediaLibrary, ...adultMediaLibrary }
+// Catégorie adulte : les portraits sont générés par scripts/fetch-adult-catalog.mjs.
+const adultQuestions = adultRows.map((row, index) => {
+  const [prompt, correct, second, third, fourth, source, media, country, popularity, pornhubRank, recentRank] = row
+  return {
+    id: `adult-${index + 1}`, category: adultCategory.id, prompt,
+    choices: [correct, second, third, fourth], answer: 0,
+    source, media, country, popularity, pornhubRank, recentRank,
+  }
+})
 
-const seriesQuestionIds = new Set([
-  'cinema-1', 'cinema-4', 'cinema-6', 'cinema-7',
-  'cinema-web-4', 'cinema-web-7', 'cinema-web-8',
-  'cinema-pack-8', 'cinema-pack-9', 'cinema-pack-10',
-  ...Array.from({ length: 20 }, (_, index) => `cinema-extension-${41 + index}`),
-  ...[11, 12, 13, 14, 19].map((index) => `cinema-supplement-${index}`),
-  ...Array.from({ length: 20 }, (_, index) => `cinema-supplement-${61 + index}`),
-])
+// Les médias éditoriaux priment sur les anciennes images d'extension ;
+// les bibliothèques personnalisées et adultes gardent la priorité finale.
+export const imageCatalog = { ...expansionImages, ...mediaLibrary, ...customMediaLibrary, ...adultMediaLibrary }
 
 function resolveMedia(value) {
   if (value?.type === 'video' && value.preview) return { ...value, preview: resolveMedia(value.preview) }
@@ -183,15 +260,25 @@ const blindQuestions = blindTracks.map((track, index) => ({
   media: { type: 'blind-audio', stage: 'question', youtubeId: track.youtubeId, startTime: track.startTime, alternates: track.alternates ?? [] },
 }))
 
-export const questions = [...builtInQuestions, ...packQuestions, ...mediaQuestions, ...customQuestions, ...extraQuestions, ...trueFalseQuestions, ...blindQuestions].map((question) => {
+const allQuestions = [...themeQuestions, ...intrusQuestions, ...pixelQuestions, ...illustratedQuestions, ...adultQuestions, ...customQuestions, ...blindQuestions].map((question) => {
   const media = customMedia[question.id] ?? question.media
-  const isCastingPack = question.id.startsWith('cinema-casting-pack-')
-  const isSeries = isCastingPack || question.screen === 'series' || seriesQuestionIds.has(question.id) || question.id.startsWith('cinema-stranger-things-pack-')
+  const isSeries = question.screen === 'series'
   return {
     ...question,
     screen: question.category === 'cinema' ? (isSeries ? 'series' : 'films') : undefined,
-    casting: isCastingPack || castingQuestionIds.has(question.id),
+    casting: question.casting === true,
     media: resolveMedia(media),
-    followUp: question.followUp ?? questionVideos[question.id],
+    followUp: question.followUp,
   }
 })
+
+// Dernier filet anti-doublons : aucune question identique (même thème, même
+// intitulé) ne peut être chargée en partie, même si elle existe dans plusieurs
+// fichiers. On garde la version la plus complète. Les questions adultes (toutes
+// libellées pareil) et du blind test sont exclues de cette règle.
+const guarded = allQuestions.filter((question) => !question.blind && question.category !== adultCategory.id)
+const unguarded = allQuestions.filter((question) => question.blind || question.category === adultCategory.id)
+export const questions = [
+  ...dedupeByPrompt(guarded, (question) => (question.media ? 2 : 0) + (question.source ? 1 : 0)),
+  ...unguarded,
+]

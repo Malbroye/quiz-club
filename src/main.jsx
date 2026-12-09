@@ -1,21 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Banknote, BarChart3, Brain, Check,
-  ChevronDown, ChevronRight, CircleHelp, Clock3, Compass, Copy, Crown, Disc3, Film, Flame, Gamepad2, Globe2, Music, PawPrint, Pencil,
+  ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Banknote, BarChart3, Brain, Building2, Check,
+  ChevronDown, ChevronRight, CircleHelp, Clock3, Compass, Copy, Crown, Disc3, Eye, Film, Flag, Flame, Gamepad2, Globe2, LayoutGrid, Music, PawPrint, Pencil, PenLine,
   HeartHandshake, Image, MapPin, Maximize2, Play, Plus, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
 import { act, avatars, blindClipDurations, blindCounts, blindDecades, counts, createRoom, defaultSettings, durations, jokerFitsQuestion, jokers, maxSpeedBonus, mergeQuestionHistory, normalizeRoomCode, questionCounts, questionPool, revealDuration, roomCodeLength, tick, view } from '../shared/game.js'
 import { QUESTION_HISTORY_KEY, createEmptySeenHistory, markQuestionsPlayed, normalizeSeenHistory, resetQuestionHistory, resolveThemeKey } from '../shared/questionSelector.js'
 import { adultCategory, adultCountries, blindGenres, blindGenreIds, categories, homeThemes, illustratedCategory, imageCatalog, themeOptions } from '../shared/questions.js'
-import { getPersonalityQuestion } from '../shared/personality.js'
+import { getPersonalityQuestion, personalityTests } from '../shared/personality.js'
 import { chatHistoryLimit } from '../shared/lobby-chat.js'
 import { arcadeLimit } from '../shared/arcade.js'
 import { RentGuessIntro, RentGuessResults, RentGuessReveal, RentGuessRound, RentGuessSetup } from './rent-guess.jsx'
 import { rentAvailableMarkets, rentDefaults, rentPoolSize, rentWinBonus } from '../shared/rents.js'
+import { bacDefaults, bacDurationOptions, bacLetters, bacRoundsOptions } from '../shared/bac.js'
+import { drawPixelFrame, pixelImageCredit, pixelImageSource } from '../shared/questions/pixel.js'
+import { BacResults, BacReveal, BacRound, BacSetup } from './bac.jsx'
 import { GeoGuessIntro, GeoGuessResults, GeoGuessReveal, GeoGuessRound, GeoGuessSetup } from './geo-guess.jsx'
-import { geoDefaults, geoWinBonus } from '../shared/geo.js'
+import { geoDefaults, geoPoolSize, geoWinBonus } from '../shared/geo.js'
 import { ArcadeIntro, ArcadeResults, ArcadeRound, headSource } from './arcade.jsx'
 import { BlindPlayer, BlindReveal } from './blind-test.jsx'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
@@ -24,12 +27,28 @@ import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
 import { AccountButton, AccountPanel, LeaderboardPage, ProfileEditor, RolesDesigner, useAccount } from './account.jsx'
+import { AdminReports, ReportButton, ReportModal } from './report.jsx'
 import { useSettings, SettingsPanel } from './settings.jsx'
 import { Backdrop } from './backdrop.jsx'
 import { heroLines, pickHomeItem, themeCovers } from './home-content.js'
 import './styles.css'
+import './bac.css'
 
-const categoryIcons = { brain: Brain, paw: PawPrint, trophy: Trophy, twitch: Twitch, youtube: Youtube, smile: Smile, gamepad: Gamepad2, film: Film, tv: Tv, image: Image, music: Music, star: Star }
+const categoryIcons = { brain: Brain, paw: PawPrint, trophy: Trophy, twitch: Twitch, youtube: Youtube, smile: Smile, gamepad: Gamepad2, film: Film, tv: Tv, image: Image, music: Music, star: Star, eye: Eye, grid: LayoutGrid }
+
+// Les jeux proposés, dans l'ordre du menu de création.
+const GAME_MODES = [
+  { id: 'quiz', title: 'Quiz', desc: 'Culture, cinéma, gaming, mèmes & images', Icon: CircleHelp, cover: themeCovers.culture },
+  { id: 'blind', title: 'Blind Test', desc: 'Trouve l’artiste et le titre à l’oreille', Icon: Disc3, cover: themeCovers.youtube },
+  { id: 'bac', title: 'Petit Bac', desc: 'Une lettre, six catégories, un chrono', Icon: PenLine, cover: themeCovers.culture },
+  { id: 'intrus', title: 'L’Intrus', desc: 'Trouve l’élément qui ne va pas avec les autres', Icon: Eye, cover: themeCovers.memes },
+  { id: 'pixel', title: 'Pixel', desc: 'Une image se dépixélise, devine-la vite', Icon: LayoutGrid, cover: themeCovers.games },
+  { id: 'price', title: 'Le Juste Prix', desc: 'Estime le prix d’un objet avec la jauge', Icon: Banknote, cover: themeCovers.cinema },
+  { id: 'rent', title: 'Devine le Loyer', desc: 'Photos, carte & mode Battle 100 PV', Icon: Building2, cover: themeCovers.films },
+  { id: 'geo', title: 'Où suis-je ?', desc: 'Vue 360° & carte interactive façon GeoGuessr', Icon: Compass, cover: themeCovers.series },
+  { id: 'personality', title: 'Tests entre potes', desc: 'Questionnaires décalés en groupe ou solo', Icon: HeartHandshake, cover: themeCovers.memes },
+]
+const GAME_MODE_BY_ID = Object.fromEntries(GAME_MODES.map((mode) => [mode.id, mode]))
 const jokerIcons = { half: Sparkles, poll: BarChart3, double: Swords, time: TimerReset }
 const letters = ['A', 'B', 'C', 'D']
 const score = new Intl.NumberFormat('fr-FR')
@@ -208,7 +227,7 @@ function useGame(authToken) {
     }
   }, [])
 
-  async function enter(mode, profile, { code, theme, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch = false, groupHome, speedBonus = defaultSettings.speedBonus, typedAnswer = false, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = {}) {
+  async function enter(mode, profile, { code, theme, themes, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess, bacRounds, bacDuration, bacBlitz, groupHome, speedBonus = defaultSettings.speedBonus, typedAnswer = false, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = {}) {
     setError('')
     setNotice('')
     setChat([])
@@ -219,16 +238,16 @@ function useGame(authToken) {
         store('qc-session', null)
         socket.current?.disconnect()
         setReconnecting(false)
-        local.current = createRoom(profile, { local: true, personalityTest, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch })
+        local.current = createRoom(profile, { local: true, personalityTest, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz })
         const { room, player } = local.current
         if (blindGenres?.length) {
           act(room, player.id, { type: 'settings', settings: { blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true } })
           act(room, player.id, { type: 'start', history: readHistory() })
-        } else if (!personalityTest && !rentGuess && !geoGuess) {
+        } else if (!personalityTest && !rentGuess && !geoGuess && !bacGuess) {
           act(room, player.id, {
             type: 'settings',
             settings: {
-              themes: theme ? [theme] : [],
+              themes: Array.isArray(themes) ? themes : theme ? [theme] : [],
               ...(total ? { total } : {}),
               ...(duration ? { duration } : {}),
               speedBonus,
@@ -237,7 +256,7 @@ function useGame(authToken) {
           })
         }
         if (personalityTest || geoGuess) act(room, player.id, { type: 'start' })
-        else if (theme === illustratedCategory.id) act(room, player.id, { type: 'start', history: readHistory() })
+        else if (themes?.includes(illustratedCategory.id) || theme === illustratedCategory.id) act(room, player.id, { type: 'start', history: readHistory() })
         receive(view(room, player.id))
       } else {
         session.current = null
@@ -245,17 +264,17 @@ function useGame(authToken) {
         entering.current = true
         ignoreState.current = false
         const client = (await connect()).connect()
-        const response = await request(client, 'enter', { mode, code, profile, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, groupHome, auth: authToken })
+        const response = await request(client, 'enter', { mode, code, profile, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, groupHome, auth: authToken })
         if (socket.current !== client) return false
         session.current = { code: response.state.code, token: response.token }
         store('qc-session', session.current)
         setChat(response.chat ?? [])
         receive(response.state)
-        if (mode === 'create' && !groupHome && !arcade && !personalityTest && !rentGuess && !geoGuess) {
+        if (mode === 'create' && !groupHome && !arcade && !personalityTest && !rentGuess && !geoGuess && !bacGuess) {
           const initialSettings = blindGenres?.length
             ? { blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true }
             : {
-                themes: theme ? [theme] : [],
+                themes: Array.isArray(themes) ? themes : theme ? [theme] : [],
                 ...(total ? { total } : {}),
                 ...(duration ? { duration } : {}),
                 speedBonus,
@@ -278,8 +297,8 @@ function useGame(authToken) {
 
   async function action(input) {
     setError('')
-    const preparingQuiz = input.type === 'prepare' && !input.personalityTest && !input.arcade && !input.rentGuess && !input.geoGuess
-    const startingQuiz = !state?.personality && !state?.arcade && !state?.rents && !state?.geo && (
+    const preparingQuiz = input.type === 'prepare' && !input.personalityTest && !input.arcade && !input.rentGuess && !input.geoGuess && !input.bacGuess
+    const startingQuiz = !state?.personality && !state?.arcade && !state?.rents && !state?.geo && !state?.bac && (
       input.type === 'start' || (input.type === 'ready' && state?.phase === 'lobby')
     )
     const command = preparingQuiz || startingQuiz ? { ...input, history: readHistory() } : input
@@ -556,48 +575,17 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
   const quickThemes = homeThemes.filter((theme) => theme.id !== adultCategory.id).slice(0, 8)
   useEffect(() => { store('qc-stickers-paused-v2', stickersPaused, 'localStorage') }, [stickersPaused])
 
-  const gameModes = [
-    {
-      id: 'quiz',
-      title: 'Quiz',
-      desc: 'Culture, cinéma, gaming, mèmes & images',
-      badge: `${score.format(totalQuizCount)} questions`,
-      Icon: CircleHelp,
-      cover: themeCovers.culture,
-    },
-    {
-      id: 'blind',
-      title: 'Blind Test',
-      desc: 'Trouve l’artiste et le titre à l’oreille',
-      badge: `${score.format(totalBlindCount)} titres`,
-      Icon: Disc3,
-      cover: themeCovers.youtube,
-    },
-    {
-      id: 'rent',
-      title: 'Devine le Loyer',
-      desc: 'Photos, carte & mode Battle 100 PV',
-      badge: 'Classique · Battle',
-      Icon: Banknote,
-      cover: themeCovers.cinema,
-    },
-    {
-      id: 'geo',
-      title: 'Où suis-je ?',
-      desc: 'Vue 360° & carte interactive façon GeoGuessr',
-      badge: 'France · Monde',
-      Icon: Compass,
-      cover: themeCovers.geographie ?? themeCovers.culture,
-    },
-    {
-      id: 'personality',
-      title: 'Tests entre potes',
-      desc: 'Questionnaires décalés en groupe ou solo',
-      badge: 'Solo · Amis',
-      Icon: HeartHandshake,
-      cover: themeCovers.memes,
-    },
-  ]
+  const modeBadges = {
+    quiz: `${score.format(totalQuizCount)} questions`,
+    blind: `${score.format(totalBlindCount)} titres`,
+    bac: `${bacLetters.length} lettres`,
+    intrus: `${questionCounts.intrus ?? 0} séries`,
+    pixel: `${questionCounts.pixel ?? 0} images`,
+    price: `${rentPoolSize('items')} prix`,
+    rent: 'Classique · Battle',
+    geo: `${geoPoolSize('all')} lieux`,
+    personality: `${Object.keys(personalityTests).length} tests`,
+  }
 
   const hasGroupChat = group?.phase === 'lobby'
 
@@ -615,12 +603,12 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
         </p>
         <div className="home-actions">
           {!group ? <>
-            <button className="button primary home-cta" disabled={game.busy} onClick={() => openPrepare('quiz')}><Play size={18} fill="currentColor" /> Créer une partie</button>
+            <button className="button primary home-cta" disabled={game.busy} onClick={() => openPrepare('quiz', undefined, true)}><Play size={18} fill="currentColor" /> Créer une partie</button>
             <button className="button secondary home-cta" disabled={game.busy} onClick={openRooms}><Users size={17} /> Salons ouverts</button>
           </> : !group.groupHome ? (
             <button className="button primary home-cta" onClick={resumeGame}><Play size={18} fill="currentColor" /> Reprendre la partie</button>
           ) : canChoose && (
-            <button className="button primary home-cta" disabled={game.reconnecting} onClick={() => openPrepare('quiz')}><Play size={18} fill="currentColor" /> Choisir un jeu</button>
+            <button className="button primary home-cta" disabled={game.reconnecting} onClick={() => openPrepare('quiz', undefined, true)}><Play size={18} fill="currentColor" /> Choisir un jeu</button>
           )}
         </div>
       </div>
@@ -676,7 +664,7 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
         </div>
       </div>
       <div className="home-games-grid">
-        {gameModes.map(({ id, title, desc, badge, Icon, cover }) => <button
+        {GAME_MODES.map(({ id, title, desc, Icon, cover }) => <button
           type="button"
           key={id}
           className="home-game-card"
@@ -687,7 +675,7 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
           <span className="home-game-scrim" aria-hidden="true" />
           <div className="home-game-top">
             <span className="home-game-icon" aria-hidden="true"><Icon size={20} /></span>
-            <span className="home-game-badge">{badge}</span>
+            <span className="home-game-badge">{modeBadges[id]}</span>
           </div>
           <div className="home-game-body">
             <strong>{title}</strong>
@@ -711,6 +699,7 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
       <div className="theme-grid">
         {quickThemes.map((theme) => {
           const cover = themeCovers[theme.id]
+          const count = questionCounts[theme.id] ?? 0
           return <button
             type="button"
             className="theme-card"
@@ -722,6 +711,7 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
             <span className="theme-card-overlay" aria-hidden="true" />
             <span className="theme-icon" aria-hidden="true"><CategoryIcon category={theme} size={16} /></span>
             <span className="theme-name">{theme.name}</span>
+            <span className="theme-count">{count} question{count > 1 ? 's' : ''}</span>
             <ArrowRight size={14} className="theme-arrow" aria-hidden="true" />
           </button>
         })}
@@ -1102,7 +1092,7 @@ function Lobby({ state, game, onChangeGame }) {
           <span><strong>Salon ouvert</strong><small>{state.open !== false ? 'Visible dans « Salons ouverts », tout le monde peut rejoindre.' : 'Privé : on ne peut rejoindre qu’avec le code.'}</small></span>
         </label>}
         <ErrorText>{error}</ErrorText>
-        {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? 'Lancer Devine le Loyer' : state.geo ? 'Lancer Où suis-je ?' : 'Lancer la partie'}</button>
+        {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? 'Lancer Devine le Loyer' : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : 'Lancer la partie'}</button>
           : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />}
       </section>
       {!state.local && <LobbyChat key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
@@ -1121,7 +1111,13 @@ function VoteBars({ percentages, choices, correct }) {
 function localMediaPaths(file) {
   if (!file) return []
   const served = file.startsWith('quiz-assets/') ? file : 'media/' + file
-  return location.protocol === 'file:' ? ['./' + served, './public/' + served] : ['/' + served]
+  if (location.protocol === 'file:') return ['./' + served, './public/' + served]
+  // Les versions allégées sont prioritaires ; si elles n'existent pas encore,
+  // le navigateur bascule sur l'original via onError.
+  if (served.startsWith('media/')) {
+    return ['/media-optimized/' + served.slice('media/'.length), '/' + served]
+  }
+  return ['/' + served]
 }
 
 function ImageReference({ image, multiple, reveal }) {
@@ -1139,14 +1135,15 @@ function ImageReference({ image, multiple, reveal }) {
   }
   return <figure className="image-reference">
     {src
-      ? <button ref={zoomButton} type="button" className="image-zoom" aria-haspopup="dialog" aria-label={alt ? `Agrandir l’image. ${alt}` : 'Agrandir l’image'} onClick={() => setExpanded(true)}>
-          <img src={src} alt={alt} onError={() => setAttempt((value) => value + 1)} referrerPolicy="no-referrer" />
-          <span className="image-zoom-icon" aria-hidden="true"><Maximize2 size={17} /></span>
-        </button>
+      ? reveal
+        ? <button ref={zoomButton} type="button" className="image-zoom" aria-haspopup="dialog" aria-label={alt ? `Agrandir l’image. ${alt}` : 'Agrandir l’image'} onClick={() => setExpanded(true)}>
+            <img src={src} alt={alt} onError={() => setAttempt((value) => value + 1)} referrerPolicy="no-referrer" />
+            <span className="image-zoom-icon" aria-hidden="true"><Maximize2 size={17} /></span>
+          </button>
+        : <img className="question-image-full" src={src} alt={alt} onError={() => setAttempt((value) => value + 1)} referrerPolicy="no-referrer" />
       : <div className="media-unavailable">Image indisponible dans cet aperçu.</div>}
     {expanded && src && <Modal title="Image agrandie" className="image-modal" close={closeImage}>
       <img src={src} alt={alt} referrerPolicy="no-referrer" />
-      {!reveal && <p>Le chrono continue.</p>}
     </Modal>}
     {illustration ? <figcaption>Illustration du quiz</figcaption> : reveal && (image.source || image.credit || image.license) && <figcaption>
       {image.source && <a href={image.source} target="_blank" rel="noreferrer">{multiple ? image.credit || 'Image originale' : 'Image originale'} <ArrowUpRight size={13} /></a>}
@@ -1182,6 +1179,143 @@ function LocalMedia({ media, reveal }) {
       {media.source && <a href={media.source} target="_blank" rel="noreferrer">{media.caption} <ArrowUpRight size={13} /></a>}
       {media.license && <a href={media.license} target="_blank" rel="noreferrer">Licence</a>}
     </figcaption>}
+  </figure>
+}
+
+// Affiche l'image liée à la source d'une question quand aucun média n'est défini :
+// URL directe d'image, page Wikimedia Commons (résolue via l'API Commons) ou page
+// quelconque (résolue via /api/og-image). En cas d'échec, le cadre disparaît.
+const directImagePattern = /^https?:\/\/[^\s]+\.(?:jpe?g|png|webp|gif)(?:[?#][^\s]*)?$/i
+const sourceImageCache = new Map()
+
+// ---------- Mode Pixel : dépixélisation progressive ----------
+function PixelImage({ media, ratio }) {
+  const rawSrc = pixelImageSource(media)
+  // Une ligne Pixel peut pointer vers une URL ou un fichier local /media-…
+  const src = rawSrc?.startsWith('/media') && location.protocol === 'file:' ? '.' + rawSrc : rawSrc
+  const canvasRef = useRef(null)
+  const loadedRef = useRef(null)
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    setReady(false)
+    setFailed(false)
+    loadedRef.current = null
+    if (!src) {
+      setFailed(true)
+      return undefined
+    }
+    const target = new window.Image()
+    // Les images distantes sont chargées en CORS pour un canvas non « tainté ».
+    if (/^https?:\/\//i.test(src)) target.crossOrigin = 'anonymous'
+    target.onload = () => { loadedRef.current = target; setReady(true) }
+    target.onerror = () => setFailed(true)
+    target.src = src
+    return () => { target.onload = null; target.onerror = null }
+  }, [src])
+  useEffect(() => {
+    if (ready) drawPixelFrame(canvasRef.current, loadedRef.current, ratio)
+  }, [ready, ratio, src])
+  if (failed) {
+    return <div className="pixel-frame pixel-unavailable" role="status">
+      Image indisponible — passe à la question suivante.
+    </div>
+  }
+  return <div className="pixel-frame">
+    <canvas ref={canvasRef} className="pixel-canvas" aria-label="Image à deviner, de plus en plus nette" />
+    {!ready && <span className="pixel-loading" aria-hidden="true">Chargement de l’image…</span>}
+  </div>
+}
+
+// ---------- L'Intrus : éléments en cartes, avec photos alignées ----------
+function IntrusImage({ image }) {
+  const [hidden, setHidden] = useState(false)
+  const entry = imageCatalog[image]
+  const item = entry?.items?.[0] ?? entry
+  const src = item?.file ? (localMediaPaths(item.file)[0] ?? item.url) : item?.url
+  useEffect(() => setHidden(false), [image])
+  if (!src || hidden) return null
+  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setHidden(true)} />
+}
+
+function IntrusChoices({ question, personal, locked, reconnecting, play, guessing }) {
+  const images = question.images
+  return <div className={'answer-grid intrus-grid' + (images ? ' has-images' : '')}>
+    {question.choices.map((choice, index) => <button
+      className="answer intrus-answer"
+      key={index}
+      disabled={locked || reconnecting || personal.eliminated.includes(index) || personal.choices.includes(index)}
+      data-selected={personal.choices.includes(index)}
+      data-eliminated={personal.eliminated.includes(index)}
+      onClick={() => play({ type: 'answer', choice: index, guessed: guessing })}
+    >
+      {images?.[index] && <IntrusImage image={images[index]} />}
+      <strong>{choice}</strong>
+      {personal.choices.includes(index) && <Check size={20} aria-hidden="true" />}
+    </button>)}
+  </div>
+}
+
+function useSourceImage(source) {
+  const [state, setState] = useState(() => sourceImageCache.get(source) ?? { status: 'loading' })
+  useEffect(() => {
+    if (!source) return undefined
+    const cached = sourceImageCache.get(source)
+    if (cached) {
+      setState(cached)
+      return undefined
+    }
+    let cancelled = false
+    const resolve = async () => {
+      const finish = (next) => {
+        sourceImageCache.set(source, next)
+        if (!cancelled) setState(next)
+      }
+      try {
+        if (directImagePattern.test(source)) {
+          finish({ status: 'ready', url: source })
+          return
+        }
+        const commons = /^https?:\/\/(?:commons|upload)\.wikimedia\.org\/wiki\/File:(.+)$/i.exec(source)
+        if (commons) {
+          const title = 'File:' + decodeURIComponent(commons[1].split('#')[0])
+          const api = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&titles=' + encodeURIComponent(title)
+          const data = await fetch(api, { signal: AbortSignal.timeout(6000) }).then((response) => response.json())
+          const page = Object.values(data?.query?.pages ?? {})[0]
+          const url = page?.imageinfo?.[0]?.thumburl ?? page?.imageinfo?.[0]?.url
+          if (url) {
+            finish({ status: 'ready', url })
+            return
+          }
+        }
+        const preview = await fetch('/api/og-image?url=' + encodeURIComponent(source), { signal: AbortSignal.timeout(8000) })
+          .then((response) => response.json())
+          .catch(() => ({ ok: false }))
+        if (preview?.ok && typeof preview.image === 'string' && directImagePattern.test(preview.image)) {
+          finish({ status: 'ready', url: preview.image })
+          return
+        }
+        finish({ status: 'failed' })
+      } catch {
+        finish({ status: 'failed' })
+      }
+    }
+    resolve()
+    return () => { cancelled = true }
+  }, [source])
+  return state
+}
+
+function SourceLinkImage({ source, prompt }) {
+  const [hidden, setHidden] = useState(false)
+  const resolution = useSourceImage(source)
+  if (!source || hidden || resolution.status === 'failed') return null
+  if (resolution.status !== 'ready') return <div className="question-media source-link-image is-loading" aria-hidden="true" />
+  return <figure className="question-media question-image source-link-image">
+    <img src={resolution.url} alt={prompt} loading="lazy" referrerPolicy="no-referrer" onError={() => setHidden(true)} />
+    <figcaption className="media-source">
+      <a href={source} target="_blank" rel="noreferrer">Source / Crédit <ArrowUpRight size={12} /></a>
+    </figcaption>
   </figure>
 }
 
@@ -1251,9 +1385,13 @@ function TypedAnswer({ play, locked, reconnecting, guessed, inputRef }) {
   </form>
 }
 
-function Question({ state, action, clockOffset, error, reconnecting, speech }) {
+function Question({ state, action, clockOffset, error, reconnecting, speech, onReport }) {
   const { question, personal, settings } = state
   const isBinary = question.choices.length === 2
+  // Mode Pixel : pas d'énoncé, seule l'image qui se dépixélise compte.
+  const pixelQuestion = question.pixel === true
+  // Une image seule devient le fond de la question (les galeries gardent leur grille).
+  const imageBackdrop = !pixelQuestion && question.media?.type === 'image' && !(question.media.items?.length > 1)
   const heading = useRef(null)
   const category = homeThemes.find(({ id }) => id === (question.screen ?? question.category)) ?? blindGenres.find(({ id }) => id === question.category)
   const countryName = question.country ? adultCountries.find(({ id }) => id === question.country)?.name : null
@@ -1264,7 +1402,35 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
   const activeJokers = jokers.filter(({ id }) => settings.jokers[id])
   const [guessing, setGuessing] = useState(false)
   const play = (input) => action({ ...input, round: state.index })
+  const cardRef = useRef(null)
+  const dockRef = useRef(null)
   useEffect(() => { (choicesHidden ? typedInputRef.current : heading.current)?.focus({ preventScroll: true }) }, [state.index])
+
+  // Aligne la barre de réponses fixe sur la carte et réserve sa hauteur dans la page.
+  useEffect(() => {
+    const card = cardRef.current
+    const dock = dockRef.current
+    const root = document.documentElement
+    if (!card || !dock) return
+    const sync = () => {
+      const rect = card.getBoundingClientRect()
+      root.style.setProperty('--quiz-card-left', Math.round(rect.left) + 'px')
+      root.style.setProperty('--quiz-card-width', Math.round(rect.width) + 'px')
+      root.style.setProperty('--quiz-dock-h', dock.offsetHeight + 'px')
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(card)
+    observer.observe(dock)
+    window.addEventListener('resize', sync)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', sync)
+      root.style.removeProperty('--quiz-card-left')
+      root.style.removeProperty('--quiz-card-width')
+      root.style.removeProperty('--quiz-dock-h')
+    }
+  }, [])
 
   const answeredSet = new Set(state.answeredIds ?? [])
   if (personal.locked && (personal.choices?.length || personal.typed || typeof personal.text === 'string') && state.selfId) {
@@ -1279,6 +1445,14 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
     place: player.place ?? index + 1,
     answered: answeredSet.has(player.id),
   }))
+
+  // Avec une image en fond, la question descend juste au-dessus des réponses.
+  const questionHeading = <div className="quiz-card-heading">
+    <h1 id="round-question" ref={heading} tabIndex={-1}>{question.prompt}</h1>
+    {speech.supported && <button className="button secondary small quiz-read" type="button" aria-label={speech.playing === 'question' ? 'Arrêter la lecture' : 'Lire la question'} title={speech.playing === 'question' ? 'Arrêter la lecture' : 'Lire la question'} onClick={speech.playing === 'question' ? () => speech.stop('question') : speech.read}>
+      {speech.playing === 'question' ? <Square size={15} /> : <Volume2 size={17} />}
+    </button>}
+  </div>
 
   return <main className="page-width-wide game-page question-page">
     <div className="quiz-round-grid" data-jokers={activeJokers.length > 0}>
@@ -1308,22 +1482,12 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
         {choicesHidden && (settings.jokers.half > 0 || settings.jokers.poll > 0 || settings.jokers.double > 0) && <p className="field-note">En mode Réponse libre, seul le joker +10 secondes est disponible.</p>}
       </aside>}
 
-      <section className="panel quiz-question-card" aria-labelledby="round-question">
+      <section className="panel quiz-question-card" aria-labelledby="round-question" ref={cardRef}>
         <div className="quiz-card-meta">
           <div className="quiz-card-tags">
             <span className="quiz-round-number">Question {state.index + 1} / {settings.total}</span>
             <span className="category-tag"><CategoryIcon category={category} size={14} /> {category.name}{countryName && ' · ' + countryName}{isBinary && ' · Vrai/Faux'}</span>
-          </div>
-          <div className="quiz-step-dots" aria-hidden="true">
-            {Array.from({ length: settings.total }, (_, index) => (
-              <span
-                key={index}
-                className={
-                  'quiz-step-dot'
-                  + (index === state.index ? ' is-current' : index < state.index ? ' is-done' : '')
-                }
-              >{index + 1}</span>
-            ))}
+            {onReport && <ReportButton question={question} onOpen={onReport} />}
           </div>
           <div className="clock" role="timer" aria-label={seconds + ' secondes restantes'}>
             <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" className="clock-track"/><circle cx="40" cy="40" r="34" className={seconds <= 5 ? 'clock-fill urgent' : 'clock-fill'} pathLength="100" strokeDasharray={ratio * 100 + ' 100'} /></svg>
@@ -1331,51 +1495,60 @@ function Question({ state, action, clockOffset, error, reconnecting, speech }) {
           </div>
         </div>
 
-        <div className="quiz-card-heading">
-          <h1 id="round-question" ref={heading} tabIndex={-1}>{question.prompt}</h1>
-          {speech.supported && <button className="button secondary small quiz-read" type="button" aria-label={speech.playing === 'question' ? 'Arrêter la lecture' : 'Lire la question'} title={speech.playing === 'question' ? 'Arrêter la lecture' : 'Lire la question'} onClick={speech.playing === 'question' ? () => speech.stop('question') : speech.read}>
-            {speech.playing === 'question' ? <Square size={15} /> : <Volume2 size={17} />}
-          </button>}
+        <div className={'quiz-question-stage' + (imageBackdrop ? ' has-image' : '') + (pixelQuestion ? ' has-pixel' : '')}>
+          {!question.media && question.source && <div className="quiz-clue quiz-clue-source"><SourceLinkImage source={question.source} prompt={question.prompt} /></div>}
+          {!imageBackdrop && !pixelQuestion && questionHeading}
+          {speech.error && <p className="field-note" role="status">{speech.error}</p>}
+          {question.media?.type === 'blind-audio'
+            ? <div className="quiz-clue"><BlindPlayer key={question.id} media={question.media} clip={settings.blindClip} clipSeconds={settings.blindClipSeconds} midStart={settings.blindMidStart} /></div>
+            : question.pixel && question.media
+              ? <div className="quiz-clue quiz-clue-pixel"><PixelImage key={question.id} media={question.media} ratio={ratio} /></div>
+              : question.media && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
+          {personal.poll && <div className="poll-panel"><h2 className="field-label">{personal.poll.simulated ? 'Sondage simulé' : 'Votes des autres joueurs'}</h2><VoteBars percentages={personal.poll.percentages} choices={isBinary ? question.choices : undefined} /></div>}
         </div>
-        {speech.error && <p className="field-note" role="status">{speech.error}</p>}
-        {question.media?.type === 'blind-audio'
-          ? <div className="quiz-clue"><BlindPlayer key={question.id} media={question.media} clip={settings.blindClip} clipSeconds={settings.blindClipSeconds} midStart={settings.blindMidStart} /></div>
-          : question.media && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
-        {personal.poll && <div className="poll-panel"><h2 className="field-label">{personal.poll.simulated ? 'Sondage simulé' : 'Votes des autres joueurs'}</h2><VoteBars percentages={personal.poll.percentages} choices={isBinary ? question.choices : undefined} /></div>}
-        {choicesHidden
-          ? (isBinary
-              ? <div className="answer-grid binary-answers">
-                  {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting} onClick={() => play({ type: 'answer-text', text: choice, guessed: guessing })}>
-                    <span aria-hidden>{index === 0 ? <Check size={19} /> : <X size={19} />}</span><strong>{choice}</strong>
-                  </button>)}
-                </div>
-              : <TypedAnswer play={play} locked={locked} reconnecting={reconnecting} guessed={guessing} inputRef={typedInputRef} />)
-          : <div className={isBinary ? 'answer-grid binary-answers' : 'answer-grid'}>
-              {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting || personal.eliminated.includes(index) || personal.choices.includes(index)} data-selected={personal.choices.includes(index)} data-eliminated={personal.eliminated.includes(index)} onClick={() => play({ type: 'answer', choice: index, guessed: guessing })}>
-                <span aria-hidden={isBinary || undefined}>{isBinary ? (index === 0 ? <Check size={19} /> : <X size={19} />) : letters[index]}</span><strong>{choice}</strong>{personal.choices.includes(index) && <Check size={20} aria-hidden="true" />}
-              </button>)}
-            </div>}
 
-        <div className="quiz-card-footer">
-          <div className="question-status" role="status">
-            <span>{locked ? (personal.choices.length || personal.typed ? 'Réponse enregistrée' : 'Temps écoulé') : personal.used.double ? (personal.choices.length ? 'Tente une deuxième réponse' : 'Double chance activée') : choicesHidden ? 'Écris ta réponse' : 'Choisis une réponse'}</span>
-            <span className="quiz-dot" aria-hidden="true">·</span>
-            <span><b>{state.answered} / {state.players.length}</b> joueur{state.players.length > 1 ? 's' : ''} ont répondu</span>
+        <div className="quiz-answer-dock" ref={dockRef}>
+          {imageBackdrop && questionHeading}
+          <ErrorText>{error}</ErrorText>
+          <div className="quiz-answers-head">
+            <span className="question-theme-pill"><CategoryIcon category={category} size={13} /> {category.name}</span>
           </div>
-          <div className="quiz-footer-right">
-            <button type="button" className={'chance-toggle' + (guessing ? ' active' : '')} aria-pressed={guessing} disabled={locked || reconnecting} onClick={() => setGuessing(!guessing)} title="Clique si tu réponds au hasard">
-              <span aria-hidden="true">🎲</span> Chance
-            </button>
-            <div className="quiz-avatar-strip" aria-hidden="true">
-              {liveRanking.slice(0, 6).map((player) => (
-                <span key={player.id} className={'quiz-avatar-dot' + (player.answered ? ' is-done' : '')}>
-                  <PlayerAvatar player={player} />
-                </span>
-              ))}
+          {choicesHidden
+            ? (isBinary
+                ? <div className="answer-grid binary-answers">
+                    {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting} onClick={() => play({ type: 'answer-text', text: choice, guessed: guessing })}>
+                      <span aria-hidden>{index === 0 ? <Check size={19} /> : <X size={19} />}</span><strong>{choice}</strong>
+                    </button>)}
+                  </div>
+                : <TypedAnswer play={play} locked={locked} reconnecting={reconnecting} guessed={guessing} inputRef={typedInputRef} />)
+            : question.intrus
+              ? <IntrusChoices question={question} personal={personal} locked={locked} reconnecting={reconnecting} play={play} guessing={guessing} />
+              : <div className={isBinary ? 'answer-grid binary-answers' : 'answer-grid'}>
+                {question.choices.map((choice, index) => <button className="answer" key={index} disabled={locked || reconnecting || personal.eliminated.includes(index) || personal.choices.includes(index)} data-selected={personal.choices.includes(index)} data-eliminated={personal.eliminated.includes(index)} onClick={() => play({ type: 'answer', choice: index, guessed: guessing })}>
+                  <span aria-hidden={isBinary || undefined}>{isBinary ? (index === 0 ? <Check size={19} /> : <X size={19} />) : letters[index]}</span><strong>{choice}</strong>{personal.choices.includes(index) && <Check size={20} aria-hidden="true" />}
+                </button>)}
+              </div>}
+
+          <div className="quiz-card-footer">
+            <div className="question-status" role="status">
+              <span>{locked ? (personal.choices.length || personal.typed ? 'Réponse enregistrée' : 'Temps écoulé') : personal.used.double ? (personal.choices.length ? 'Tente une deuxième réponse' : 'Double chance activée') : choicesHidden ? 'Écris ta réponse' : 'Choisis une réponse'}</span>
+              <span className="quiz-dot" aria-hidden="true">·</span>
+              <span><b>{state.answered} / {state.players.length}</b> joueur{state.players.length > 1 ? 's' : ''} ont répondu</span>
+            </div>
+            <div className="quiz-footer-right">
+              <button type="button" className={'chance-toggle' + (guessing ? ' active' : '')} aria-pressed={guessing} disabled={locked || reconnecting} onClick={() => setGuessing(!guessing)} title="Clique si tu réponds au hasard">
+                <span aria-hidden="true">🎲</span> Chance
+              </button>
+              <div className="quiz-avatar-strip" aria-hidden="true">
+                {liveRanking.slice(0, 6).map((player) => (
+                  <span key={player.id} className={'quiz-avatar-dot' + (player.answered ? ' is-done' : '')}>
+                    <PlayerAvatar player={player} />
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-        <ErrorText>{error}</ErrorText>
       </section>
 
       <aside className="quiz-side">
@@ -1457,7 +1630,7 @@ function GuessBadge({ guessed }) {
   return <span className={'confidence-badge ' + (guessed ? 'guess' : 'knew')}>{guessed ? '🎲 Chance' : '😎 Vraiment'}</span>
 }
 
-function Reveal({ state, action, clockOffset, reconnecting, error }) {
+function Reveal({ state, action, clockOffset, reconnecting, error, onReport }) {
   const { result, question, personal } = state
   const last = state.index + 1 === state.settings.total
   const { seconds } = useClock({ start: result.nextAt - revealDuration, deadline: result.nextAt }, clockOffset)
@@ -1494,6 +1667,7 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
           </div>
         </div>
         <p className="result-question">{question.prompt}</p>
+        {onReport && <ReportButton question={question} onOpen={onReport} />}
 
         <div className="reveal-you">
           <h3 className="field-label">{personal.choices.length > 1 ? 'Tes réponses' : 'Ta réponse'}</h3>
@@ -1518,6 +1692,8 @@ function Reveal({ state, action, clockOffset, reconnecting, error }) {
           {question.media && (question.media.type === 'blind-audio'
             ? <BlindReveal media={question.media} blind={question.blind} />
             : <RevealMedia key={question.id} media={question.media} followUp={question.followUp} />)}
+          {question.pixel && question.media?.url && pixelImageCredit(question.media.url) && <a className="question-source" href={pixelImageCredit(question.media.url)} target="_blank" rel="noreferrer">Photo : Wikimedia Commons <ArrowUpRight size={13} /></a>}
+          {!question.media && question.source && <div className="quiz-clue"><SourceLinkImage source={question.source} prompt={question.prompt} /></div>}
           {question.source && <a className="question-source" href={question.source} target="_blank" rel="noreferrer">Source de la réponse <ArrowUpRight size={13} /></a>}
         </details>}
       </section>
@@ -1606,9 +1782,10 @@ function App() {
   const [photoBusy, setPhotoBusy] = useState(false)
   const [code, setCode] = useState(codeFromUrl)
   const [modal, setModal] = useState('')
+  const [reportTarget, setReportTarget] = useState(null)
   const [leaderboardOpen, setLeaderboardOpen] = useState(false)
   const [groupPreview, setGroupPreview] = useState(false)
-  const [soloTheme, setSoloTheme] = useState(null)
+  const [soloThemes, setSoloThemes] = useState([])
   const [quizTotal, setQuizTotal] = useState(defaultSettings.total)
   const [quizDuration, setQuizDuration] = useState(defaultSettings.duration)
   const [quizSpeedBonus, setQuizSpeedBonus] = useState(defaultSettings.speedBonus)
@@ -1626,11 +1803,15 @@ function App() {
   const [rentDuration, setRentDuration] = useState(rentDefaults.duration)
   const [rentMarket, setRentMarket] = useState(() => rentAvailableMarkets[0]?.id ?? 'fr')
   const [rentBattle, setRentBattle] = useState(false)
+  const [bacRounds, setBacRounds] = useState(bacDefaults.rounds)
+  const [bacDuration, setBacDuration] = useState(bacDefaults.duration)
+  const [bacBlitz, setBacBlitz] = useState(false)
   const [geoTotal, setGeoTotal] = useState(geoDefaults.total)
   const [geoDuration, setGeoDuration] = useState(geoDefaults.duration)
   const [geoMap, setGeoMap] = useState(geoDefaults.map)
   const [geoAllowSearch, setGeoAllowSearch] = useState(geoDefaults.allowSearch)
   const [prepareMode, setPrepareMode] = useState('quiz')
+  const [pickMode, setPickMode] = useState(false)
   const [whatsNew, setWhatsNew] = useState(() => stored(whatsNewKey, '', 'localStorage') !== whatsNewVersion)
   const rentAvailable = rentPoolSize(rentMarket)
   const [adultVerified, setAdultVerified] = useState(() => stored('qc-adult-ok', false))
@@ -1649,13 +1830,42 @@ function App() {
   const isBlindTestSetup = isSetup && prepareMode === 'blind'
   const isRentSetup = isSetup && prepareMode === 'rent'
   const isGeoSetup = isSetup && prepareMode === 'geo'
+  const isBacSetup = isSetup && prepareMode === 'bac'
+  const isPriceSetup = isSetup && prepareMode === 'price'
+  const isIntrusSetup = isSetup && prepareMode === 'intrus'
+  const isPixelSetup = isSetup && prepareMode === 'pixel'
   const isQuizSetup = isSetup && prepareMode === 'quiz'
+  const allQuizCount = categories.reduce((sum, { id }) => sum + (id === adultCategory.id ? 0 : (questionCounts[id] ?? 0)), 0)
+  // Nombre de contenus par mode, affiché sur chaque onglet de la préparation.
+  const modeCounts = {
+    quiz: allQuizCount,
+    blind: Object.values(blindCounts).reduce((sum, count) => sum + count, 0),
+    bac: bacLetters.length,
+    intrus: questionCounts.intrus ?? 0,
+    pixel: questionCounts.pixel ?? 0,
+    price: rentPoolSize('items'),
+    rent: rentPoolSize(rentMarket),
+    geo: geoPoolSize('all'),
+    personality: Object.keys(personalityTests).length,
+  }
+  const modeLabels = {
+    quiz: `${score.format(modeCounts.quiz)} questions`,
+    blind: `${score.format(modeCounts.blind)} titres`,
+    bac: `${modeCounts.bac} lettres`,
+    intrus: `${modeCounts.intrus} séries`,
+    pixel: `${modeCounts.pixel} images`,
+    price: `${modeCounts.price} prix`,
+    rent: `${modeCounts.rent} annonces`,
+    geo: `${modeCounts.geo} lieux`,
+    personality: `${modeCounts.personality} tests`,
+  }
+  const currentMode = GAME_MODE_BY_ID[prepareMode] ?? GAME_MODE_BY_ID.quiz
   const inOnlineLobby = Boolean(state && !state.local && state.phase === 'lobby')
   const self = state?.players.find(({ id }) => id === state.selfId)
   const online = Boolean(state && !state.local)
   const onlineHost = online && state.hostId === state.selfId
   const showingHome = !state || state.groupHome || groupPreview
-  const activeMode = state?.rents ? 'rent' : state?.geo ? 'geo' : state?.personality ? 'personality' : state?.settings?.blindGenres?.length ? 'blind' : 'quiz'
+  const activeMode = state?.rents ? 'rent' : state?.geo ? 'geo' : state?.bac ? 'bac' : state?.personality ? 'personality' : state?.settings?.blindGenres?.length ? 'blind' : 'quiz'
   const canChooseArcade = !state || (state.groupHome && onlineHost)
   const adultSelected = Boolean(state && !state.groupHome && (state.settings?.themes?.includes(adultCategory.id) || state.question?.category === adultCategory.id))
   const needsAdultGate = adultSelected && !adultVerified
@@ -1686,10 +1896,10 @@ function App() {
   }, [modal])
   const submittedSolo = useRef(false)
   useEffect(() => {
-    const finalPhases = ['final', 'rents-final', 'geo-final', 'personality-final', 'arcade-final']
+    const finalPhases = ['final', 'rents-final', 'geo-final', 'bac-final', 'personality-final', 'arcade-final']
     if (!finalPhases.includes(state?.phase)) { submittedSolo.current = false; return }
     if (submittedSolo.current || !state.local || !account.session) return
-    const mode = state.rents ? 'rent' : state.geo ? 'geo' : state.personality ? 'personality' : state.arcade ? 'arcade' : state.settings.blindGenres?.length ? 'blind' : 'quiz'
+    const mode = state.rents ? 'rent' : state.geo ? 'geo' : state.bac ? 'bac' : state.personality ? 'personality' : state.arcade ? 'arcade' : state.settings.blindGenres?.length ? 'blind' : 'quiz'
     const self = state.ranking.find((player) => player.id === state.selfId)
     const arcadeRanking = state.arcade?.frame?.snakes
       ? [...state.arcade.frame.snakes].sort((a, b) => Number(b.connected) - Number(a.connected) || b.score - a.score)
@@ -1803,7 +2013,7 @@ function App() {
     setGeoDuration(geoDefaults.duration)
     setGeoMap(geoDefaults.map)
   }
-  const openPrepare = (mode = 'quiz', themeId = undefined) => {
+  const openPrepare = (mode = 'quiz', themeId = undefined, pick = false) => {
     if (mode === 'blind') {
       if (state?.settings?.blindGenres?.length) {
         setBlindSelection(state.settings.blindGenres)
@@ -1818,7 +2028,7 @@ function App() {
     if (mode === 'rent') resetRentDefaults()
     if (mode === 'geo') resetGeoDefaults()
     if (mode === 'quiz') {
-      setSoloTheme(themeId !== undefined ? themeId : (state?.settings?.themes?.length === 1 ? state.settings.themes[0] : null))
+      setSoloThemes(themeId !== undefined ? [themeId] : (state?.settings?.themes?.length ? state.settings.themes : []))
       if (state?.settings && !state.settings.blindGenres?.length) {
         setQuizTotal(state.settings.total ?? defaultSettings.total)
         setQuizDuration(state.settings.duration ?? defaultSettings.duration)
@@ -1827,6 +2037,7 @@ function App() {
       }
     }
     setPrepareMode(mode)
+    setPickMode(pick)
     game.clearError()
     setModal('prepare')
   }
@@ -1881,6 +2092,12 @@ function App() {
     }
     await leave()
   }
+  const toggleSoloTheme = (id) => setSoloThemes((current) => {
+    // Le thème « Illustré » reste exclusif, comme dans les réglages du salon.
+    if (id === illustratedCategory.id) return current.includes(id) ? [] : [id]
+    if (current.includes(id)) return current.filter((selected) => selected !== id)
+    return [...current.filter((selected) => selected !== illustratedCategory.id), id]
+  })
   async function enterFromModal(event) {
     event.preventDefault()
     if (modal === 'create') {
@@ -1897,15 +2114,23 @@ function App() {
       : isBlindTestSetup ? { blindGenres: blindSelection, total: blindTotal, duration: blindDuration, blindClip, blindClipSeconds, blindMidStart, blindDecade }
       : isRentSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket, rentBattle }
       : isGeoSetup ? { geoGuess: true, geoTotal, geoDuration, geoMap, geoAllowSearch }
-      : { theme: soloTheme, total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
+      : isBacSetup ? { bacGuess: true, bacRounds, bacDuration, bacBlitz }
+      : isPriceSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket: 'items', rentBattle: false }
+      : isIntrusSetup ? { themes: ['intrus'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
+      : isPixelSetup ? { themes: ['pixel'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
+      : { themes: soloThemes, total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
     if (inOnlineLobby) {
       const prepared = isPersonalitySetup ? { personalityTest }
         : isBlindTestSetup ? { blindGenres: blindSelection, total: blindTotal, duration: blindDuration, blindClip, blindClipSeconds, blindMidStart, blindDecade }
         : isRentSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket, rentBattle }
         : isGeoSetup ? { geoGuess: true, geoTotal, geoDuration, geoMap, geoAllowSearch }
-        : { theme: soloTheme }
+        : isBacSetup ? { bacGuess: true, bacRounds, bacDuration, bacBlitz }
+        : isPriceSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket: 'items', rentBattle: false }
+        : isIntrusSetup ? { themes: ['intrus'] }
+        : isPixelSetup ? { themes: ['pixel'] }
+        : { themes: soloThemes }
       if (await game.action({ type: 'prepare', ...prepared })) {
-        if (isQuizSetup) {
+        if (isQuizSetup || isIntrusSetup || isPixelSetup) {
           await game.action({ type: 'settings', settings: { total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped } })
         }
         setModal('')
@@ -1914,6 +2139,10 @@ function App() {
     }
     const mode = playWith === 'friends' ? 'create' : 'local'
     if (await game.enter(mode, profile, gameOptions)) setModal('')
+  }
+  // Page créateur : les signalements reçus (accès serveur réservé à l'email admin).
+  if (typeof window !== 'undefined' && /^\/malbroye\/?$/.test(window.location.pathname)) {
+    return <AdminReports account={account} />
   }
   return <>
     <header className="site-header"><div className="page-width header-inner">
@@ -1954,9 +2183,9 @@ function App() {
     {game.reconnecting && <div className="connection-banner" role="status">Connexion interrompue. Reconnexion au salon…</div>}
     {game.notice && <div className="connection-banner" role="status">{game.notice}</div>}
     {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate, openProfile }} openRooms={() => setModal('rooms')} /> : <>
-    {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode)} />}
-    {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} />}
-    {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode, undefined, true)} />}
+    {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} onReport={setReportTarget} />}
+    {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} onReport={setReportTarget} />}
     {state?.phase === 'final' && <Final state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'personality' && <PersonalityRound state={state} action={game.action} reconnecting={game.reconnecting} speech={speech} error={game.error} />}
     {state?.phase === 'personality-final' && <PersonalityResults state={state} action={game.action} leave={goHome} error={game.error} />}
@@ -1965,33 +2194,44 @@ function App() {
     {state?.phase === 'rents' && <RentGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'rents-reveal' && <RentGuessReveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'rents-final' && <RentGuessResults state={state} action={game.action} leave={goHome} error={game.error} />}
+    {state?.phase === 'bac' && <BacRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'bac-reveal' && <BacReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'bac-final' && <BacResults state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'geo' && <GeoGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'geo-reveal' && <GeoGuessReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'geo-final' && <GeoGuessResults state={state} action={game.action} leave={goHome} error={game.error} />}
     </>}
     {online && state.phase !== 'lobby' && <RoomChatDock key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
     <footer className="site-footer page-width"><Logo />
+      <button type="button" className="whatsnew-trigger" onClick={() => setReportTarget({ kind: 'feedback' })}><Flag size={14} /> Signaler / suggérer</button>
       <button type="button" className="whatsnew-trigger" onClick={() => setWhatsNew(true)}><Sparkles size={14} /> Nouveautés</button>
       {canChooseArcade && <button className="arcade-trigger" type="button" aria-label="Ouvrir l’arcade secrète" title="Arcade secrète" disabled={game.busy || game.reconnecting} onClick={() => { game.clearError(); setModal('arcade') }}><Gamepad2 size={18} /></button>}
       <p>Créé par <a href="https://www.malbroye.fr" target="_blank" rel="noopener noreferrer">Malbroye Studio</a></p>
     </footer>
-    {['create', 'prepare', 'arcade'].includes(modal) && <Modal close={close} className="creator-modal" title={isArcadeSetup ? 'Snake des potes' : inOnlineLobby ? 'Choisir le prochain jeu' : isSetup ? 'Créer une partie' : 'Inviter des gens'}><form className="modal-form creator-form" onSubmit={enterFromModal}>
-      {isSetup && <div className="creator-tabs" role="tablist" aria-label="Choisir un jeu">
-        {[
-          { id: 'quiz', name: 'Quiz', Icon: CircleHelp },
-          { id: 'blind', name: 'Blind test', Icon: Disc3 },
-          { id: 'rent', name: 'Loyers', Icon: Banknote },
-          { id: 'geo', name: 'Où suis-je ?', Icon: Compass },
-          { id: 'personality', name: 'Tests', Icon: HeartHandshake },
-        ].map(({ id, name, Icon }) => <button
-          type="button"
-          role="tab"
-          key={id}
-          aria-selected={prepareMode === id}
-          onClick={() => setPrepareMode(id)}
-        ><Icon size={15} /><span>{name}</span></button>)}
+    {['create', 'prepare', 'arcade'].includes(modal) && <Modal close={close} className="creator-modal" title={isArcadeSetup ? 'Snake des potes' : inOnlineLobby ? 'Choisir le prochain jeu' : isSetup ? (pickMode ? 'Choisir un jeu' : 'Créer une partie') : 'Inviter des gens'}><form className="modal-form creator-form" onSubmit={enterFromModal}>
+      {isSetup && pickMode && <div className="mode-picker-wrap">
+        <p className="field-note">Choisis ton jeu — tu pourras régler la partie juste après.</p>
+        <div className="mode-picker">
+          {GAME_MODES.map(({ id, title, desc, Icon }) => <button
+            type="button"
+            className="mode-picker-card"
+            key={id}
+            onClick={() => { setPrepareMode(id); setPickMode(false) }}
+          >
+            <span className="mode-picker-icon"><Icon size={18} /></span>
+            <span className="mode-picker-copy"><strong>{title}</strong><small>{desc}</small></span>
+            <span className="mode-picker-count">{modeLabels[id]}</span>
+          </button>)}
+        </div>
       </div>}
+      {isSetup && !pickMode && <button type="button" className="creator-mode-head" onClick={() => setPickMode(true)}>
+        <span className="creator-mode-icon"><currentMode.Icon size={16} /></span>
+        <span className="creator-mode-copy"><strong>{currentMode.title}</strong><small>{modeLabels[prepareMode]}</small></span>
+        <span className="creator-mode-change"><Shuffle size={13} /> Changer de jeu</span>
+      </button>}
+      {!pickMode && <>
 
+      <div className="creator-body">
       {isSetup && !inOnlineLobby && <div className="creator-field">
         <span className="creator-label">Avec qui ?</span>
         <div className="creator-pair">
@@ -2008,22 +2248,30 @@ function App() {
 
       {isQuizSetup && <div className="creator-fields">
         <div className="creator-field">
-          <span className="creator-label">Thème</span>
-          <div className="creator-chips">
-            <button type="button" className="creator-chip" aria-pressed={soloTheme === null} onClick={() => setSoloTheme(null)}>
-              <Shuffle size={14} /><span>Tous les thèmes</span>
+          <span className="creator-label">Thèmes</span>
+          <p className="field-note">Un clic sélectionne un thème, un second clic le retire. Plusieurs thèmes se mélangent.</p>
+          <div className="creator-chips creator-theme-list">
+            <button type="button" className="creator-chip creator-theme-card" aria-pressed={soloThemes.length === 0} onClick={() => setSoloThemes([])}>
+              <span className="creator-theme-icon"><Shuffle size={16} /></span>
+              <span className="creator-theme-copy"><strong>Tous les thèmes</strong><small>{allQuizCount} questions</small></span>
             </button>
-            {themeOptions.map((theme) => <button
-              type="button"
-              className="creator-chip"
-              key={theme.id}
-              aria-pressed={soloTheme === theme.id}
-              onClick={() => setSoloTheme(theme.id)}
-            >
-              <CategoryIcon category={theme} size={14} />
-              <span>{theme.name}</span>
-            </button>)}
+            {themeOptions.map((theme) => {
+              const count = questionCounts[theme.id] ?? 0
+              const selected = soloThemes.includes(theme.id)
+              return <button
+                type="button"
+                className="creator-chip creator-theme-card"
+                key={theme.id}
+                aria-pressed={selected}
+                onClick={() => toggleSoloTheme(theme.id)}
+              >
+                <span className="creator-theme-icon"><CategoryIcon category={theme} size={16} /></span>
+                <span className="creator-theme-copy"><strong>{theme.name}</strong><small>{count} question{count > 1 ? 's' : ''}</small></span>
+                {selected && <span className="creator-theme-check" aria-hidden="true"><Check size={14} /></span>}
+              </button>
+            })}
           </div>
+          <p className="field-note">Sélection : {soloThemes.length ? soloThemes.map((id) => themeOptions.find((theme) => theme.id === id)?.name ?? id).join(' + ') : 'tous les thèmes'} ({soloThemes.length ? questionPool(soloThemes, [], [], false).length : allQuizCount} questions)</p>
         </div>
 
         <div className="creator-inline-grid">
@@ -2059,7 +2307,44 @@ function App() {
       {isBlindTestSetup && <BlindTestSetup selected={blindSelection} setSelected={setBlindSelection} total={blindTotal} setTotal={setBlindTotal} duration={blindDuration} setDuration={setBlindDuration} clip={blindClip} setClip={setBlindClip} clipSeconds={blindClipSeconds} setClipSeconds={setBlindClipSeconds} midStart={blindMidStart} setMidStart={setBlindMidStart} decade={blindDecade} setDecade={setBlindDecade} />}
       {isRentSetup && <RentGuessSetup total={rentTotal} setTotal={setRentTotal} duration={rentDuration} setDuration={setRentDuration} available={rentAvailable} markets={rentAvailableMarkets} market={rentMarket} setMarket={setRentMarket} battle={rentBattle} setBattle={setRentBattle} />}
       {isGeoSetup && <GeoGuessSetup total={geoTotal} setTotal={setGeoTotal} duration={geoDuration} setDuration={setGeoDuration} map={geoMap} setMap={setGeoMap} allowSearch={geoAllowSearch} setAllowSearch={setGeoAllowSearch} />}
+      {isBacSetup && <BacSetup rounds={bacRounds} setRounds={setBacRounds} duration={bacDuration} setDuration={setBacDuration} blitz={bacBlitz} setBlitz={setBacBlitz} />}
+      {isPriceSetup && <RentGuessSetup total={rentTotal} setTotal={setRentTotal} duration={rentDuration} setDuration={setRentDuration} available={rentPoolSize('items')} markets={rentAvailableMarkets.filter((market) => market.id === 'items')} market={'items'} setMarket={() => {}} battle={false} setBattle={() => {}} />}
+      {isIntrusSetup && <div className="creator-fields">
+        <p className="field-note">Quatre éléments s’affichent, un seul n’a rien à faire avec les autres. Repère-le le plus vite possible ! {questionCounts.intrus ?? 0} séries disponibles.</p>
+        <div className="creator-inline-grid">
+          <div className="creator-field">
+            <span className="creator-label">Manches</span>
+            <div className="creator-pills">
+              {counts.map((count) => <button key={count} type="button" className="creator-pill" aria-pressed={quizTotal === count} onClick={() => setQuizTotal(count)}>{count}</button>)}
+            </div>
+          </div>
+          <div className="creator-field">
+            <span className="creator-label">Chrono</span>
+            <div className="creator-pills">
+              {durations.map((seconds) => <button key={seconds} type="button" className="creator-pill" aria-pressed={quizDuration === seconds} onClick={() => setQuizDuration(seconds)}>{seconds} s</button>)}
+            </div>
+          </div>
+        </div>
+      </div>}
+      {isPixelSetup && <div className="creator-fields">
+        <p className="field-note">Une image très pixélisée se dépixélise au fil du chrono. Réponds avant les autres pour marquer un maximum de points ! {questionCounts.pixel ?? 0} images disponibles.</p>
+        <div className="creator-inline-grid">
+          <div className="creator-field">
+            <span className="creator-label">Manches</span>
+            <div className="creator-pills">
+              {counts.map((count) => <button key={count} type="button" className="creator-pill" aria-pressed={quizTotal === count} onClick={() => setQuizTotal(count)}>{count}</button>)}
+            </div>
+          </div>
+          <div className="creator-field">
+            <span className="creator-label">Chrono</span>
+            <div className="creator-pills">
+              {durations.map((seconds) => <button key={seconds} type="button" className="creator-pill" aria-pressed={quizDuration === seconds} onClick={() => setQuizDuration(seconds)}>{seconds} s</button>)}
+            </div>
+          </div>
+        </div>
+      </div>}
       {modal === 'create' && <p className="field-note">Crée un salon avec un code à 3 lettres pour enchaîner les parties entre amis.</p>}
+      </div>
 
       {!inOnlineLobby && <div className="creator-pseudo-bar">
         <button type="button" className="home-avatar-btn" onClick={openProfile} title="Personnaliser mon profil" aria-label="Personnaliser mon profil">
@@ -2071,8 +2356,8 @@ function App() {
       </div>}
 
       <ErrorText>{game.error}</ErrorText>
-      <button className="button primary w-full justify-center creator-submit" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length) || (isRentSetup && rentAvailable === 0)}>
-        {isArcadeSetup ? <Gamepad2 size={18} /> : isPersonalitySetup ? <HeartHandshake size={18} /> : isBlindTestSetup ? <Disc3 size={18} /> : isRentSetup ? <Banknote size={18} /> : isGeoSetup ? <Compass size={18} /> : <Play size={18} fill="currentColor" />}
+      <button className="button primary w-full justify-center creator-submit" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length) || (isRentSetup && rentAvailable === 0) || (isPriceSetup && rentPoolSize('items') === 0)}>
+        {isArcadeSetup ? <Gamepad2 size={18} /> : isPersonalitySetup ? <HeartHandshake size={18} /> : isBlindTestSetup ? <Disc3 size={18} /> : isBacSetup ? <PenLine size={18} /> : isIntrusSetup ? <Eye size={18} /> : isPixelSetup ? <LayoutGrid size={18} /> : isRentSetup || isPriceSetup ? <Banknote size={18} /> : isGeoSetup ? <Compass size={18} /> : <Play size={18} fill="currentColor" />}
         {game.busy ? 'Connexion…'
           : inOnlineLobby ? 'Valider ce jeu'
           : isArcadeSetup ? 'Créer l’arène'
@@ -2080,6 +2365,7 @@ function App() {
           : 'Lancer en solo'}
         <ArrowRight size={17} />
       </button>
+      </>}
     </form></Modal>}
     {modal === 'speech' && <Modal close={close} title="Lecture vocale"><SpeechSettings speech={speech} /></Modal>}
     {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}
@@ -2108,6 +2394,7 @@ function App() {
         <button className="button primary w-full justify-center" onClick={closeWhatsNew}>Découvrir <ArrowRight size={18} /></button>
       </div>
     </Modal>}
+    {reportTarget && <ReportModal account={account} target={reportTarget} onClose={() => setReportTarget(null)} />}
     {needsAdultGate && <AgeGate onContinue={acceptAdult} onLeave={refuseAdult} leaving={game.leaving} />}
   </>
 }
