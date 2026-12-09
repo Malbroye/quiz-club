@@ -139,6 +139,9 @@ export function AdminReports({ account }) {
   const [forbidden, setForbidden] = useState(false)
   const [busyId, setBusyId] = useState('')
   const [loading, setLoading] = useState(false)
+  const [confirmWipe, setConfirmWipe] = useState(false)
+  const [wiping, setWiping] = useState(false)
+  const [wipeNotice, setWipeNotice] = useState('')
 
   const load = useCallback(async () => {
     if (!account?.session?.token) { setReports([]); return }
@@ -168,6 +171,23 @@ export function AdminReports({ account }) {
       setError(problem.message)
     } finally {
       setBusyId('')
+    }
+  }
+
+  const resetLeaderboard = async () => {
+    if (wiping) return
+    setWiping(true)
+    setError('')
+    setWipeNotice('')
+    try {
+      await account.request('/api/admin/leaderboard/reset', { method: 'POST' })
+      setConfirmWipe(false)
+      setWipeNotice('Classement et stats de tous les joueurs remis à zéro.')
+      account.loadProfile?.().catch(() => {})
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setWiping(false)
     }
   }
 
@@ -202,11 +222,22 @@ export function AdminReports({ account }) {
         <p>{reports == null ? 'Chargement…' : reports.length === 0 ? 'Rien à traiter, tout est propre !' : `${reports.length} signalement${reports.length > 1 ? 's' : ''} à traiter`}</p>
       </div>
       <div className="admin-head-actions">
+        {confirmWipe ? <>
+          <button type="button" className="button primary small" onClick={resetLeaderboard} disabled={wiping}>
+            <Trash2 size={14} /> {wiping ? 'Reset en cours…' : 'Confirmer le wipe'}
+          </button>
+          <button type="button" className="button secondary small" onClick={() => setConfirmWipe(false)} disabled={wiping}>
+            Annuler
+          </button>
+        </> : <button type="button" className="button secondary small admin-wipe-btn" onClick={() => { setWipeNotice(''); setConfirmWipe(true) }}>
+          <Trash2 size={14} /> Reset classement
+        </button>}
         <button type="button" className="button secondary small" onClick={load} disabled={loading}><RefreshCw size={14} className={loading ? 'spin' : ''} /> Actualiser</button>
         <a className="admin-back" href="/">← Retour au jeu</a>
       </div>
     </header>
 
+    {wipeNotice && <p className="admin-wipe-notice" role="status"><Check size={16} aria-hidden="true" /> {wipeNotice}</p>}
     {error && <p className="error-text" role="alert">{error}</p>}
 
     <div className="admin-reports">

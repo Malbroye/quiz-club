@@ -198,6 +198,19 @@ app.post('/api/admin/reports/:id/resolve', async (request, response) => {
   response.json({ ok: true })
 })
 
+app.post('/api/admin/leaderboard/reset', async (request, response) => {
+  const player = await accounts.playerByToken(bearerToken(request))
+  if (!isReportsOwner(player) && player?.role !== 'admin') {
+    return response.status(403).json({ ok: false, error: 'Accès réservé au créateur du site.' })
+  }
+  try {
+    await accounts.resetLeaderboard()
+    response.json({ ok: true })
+  } catch (error) {
+    response.status(500).json({ ok: false, error: error?.message || 'Impossible de réinitialiser le classement.' })
+  }
+})
+
 app.get('/api/admin/players', async (request, response) => {
   try {
     response.json({ ok: true, players: await accounts.listPlayers(bearerToken(request)) })

@@ -111,7 +111,22 @@
 }
 .admin-head h1 { margin: 4px 0; font-size: clamp(22px, 4vw, 32px); }
 .admin-head p { color: var(--muted); margin: 0; }
-.admin-head-actions { display: flex; gap: 10px; align-items: center; }
+.admin-head-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.admin-wipe-btn { color: #ff8e8e; border-color: #ff626266; }
+.admin-wipe-btn:hover { background: #ff62621f; border-color: #ff6262; color: #ffb3b3; }
+.admin-wipe-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #49d17d55;
+  background: #49d17d14;
+  color: #8cf0b1;
+  font-size: 13px;
+  font-weight: 650;
+}
 .admin-back {
   color: var(--muted);
   text-decoration: underline;

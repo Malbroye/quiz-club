@@ -530,6 +530,9 @@ export function openAccounts(filename) {
       if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
       return selectAllPlayers.all().map(decorate)
     },
+    resetLeaderboard() {
+      db.exec('DELETE FROM stats; DELETE FROM stats_solo;')
+    },
     setPlayerRole(adminToken, targetId, changes = {}) {
       const admin = this.playerByToken(adminToken)
       if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
@@ -911,6 +914,11 @@ export function openSupabaseAccounts({ url, key }) {
         const design = list.find((item) => item.id === styled.role) ?? null
         return { ...styled, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true, total_points: stats.total_points, games: stats.games }
       })
+    },
+    async resetLeaderboard() {
+      await req('stats?player_id=not.is.null', { method: 'DELETE' })
+      try { await req('stats_solo?player_id=not.is.null', { method: 'DELETE' }) } catch {}
+      try { await req('settings?key=like.solo-stats:*', { method: 'DELETE' }) } catch {}
     },
     async setPlayerRole(adminToken, targetId, changes = {}) {
       const admin = await this.playerByToken(adminToken)
