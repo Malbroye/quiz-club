@@ -47,7 +47,7 @@ export function BannerCanvas({ player, editable = false, onLayoutChange, height 
     window.addEventListener('pointerup', onUp)
   }
 
-  const photo = player.photo
+  const photo = player.photoPreview ?? player.photo
   const items = [
     { key: 'photo', className: 'banner-item-photo', render: () => (photo ? <img src={photo} alt="" /> : <PlayerAvatar player={player} />) },
     { key: 'name', className: 'banner-item-name', render: () => <PlayerName player={player} /> },

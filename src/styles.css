@@ -1496,8 +1496,8 @@ input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px col
 .banner-canvas { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-dark); }
 .banner-item { position: absolute; transform: translate(-50%, -50%) scale(var(--banner-scale, 1)); transform-origin: center; }
 .banner-item-content { display: inline-flex; align-items: center; gap: 6px; }
-.banner-item-photo img { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line-strong); }
-.banner-item-photo .player-avatar { width: 64px; height: 64px; font-size: 34px; }
+.banner-item-photo img { display: block; width: 92px; height: 92px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line-strong); box-shadow: 0 8px 22px #0007; image-rendering: auto; }
+.banner-item-photo .player-avatar { width: 92px; height: 92px; font-size: 48px; }
 .banner-item-name { font-size: 16px; }
 .banner-item-badges { font-size: 18px; }
 .banner-canvas.editable .banner-item { cursor: grab; touch-action: none; user-select: none; }

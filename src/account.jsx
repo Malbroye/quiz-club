@@ -972,9 +972,20 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
       </section>
 
       <section className="banner-section profile-editor-card">
-        <div className="banner-section-head"><h4><Sparkles size={14} aria-hidden="true" /> Fond de la bannière</h4><p>Une couleur de fond pour ta carte.</p></div>
-        <label className="banner-color-row"><span>Couleur du fond</span><input type="color" value={cardColor} onChange={(event) => change({ cardColor: event.target.value, cardDesign: 'gradient' })} /></label>
-        <button className="button secondary small" type="button" onClick={() => change({ cardColor: undefined, cardDesign: 'none' })}>Retirer le fond</button>
+        <div className="banner-section-head"><h4><Sparkles size={14} aria-hidden="true" /> Cadre & fond</h4><p>La forme du contour et la couleur de ta carte.</p></div>
+        <div className="frame-gallery">
+          {cardDesignOptions.map((option) => <button
+            type="button"
+            key={option.id}
+            className={'frame-chip' + ((draft.cardDesign ?? 'none') === option.id ? ' active' : '')}
+            onClick={() => change({ cardDesign: option.id })}
+            aria-pressed={(draft.cardDesign ?? 'none') === option.id}
+          >
+            <span className="frame-chip-preview" style={cardFrame({ ...draft, cardDesign: option.id })} />
+            <span className="frame-chip-label">{option.label}</span>
+          </button>)}
+        </div>
+        <label className="banner-color-row"><span>Couleur du cadre</span><input type="color" value={cardColor} onChange={(event) => change({ cardColor: event.target.value, cardDesign: draft.cardDesign && draft.cardDesign !== 'none' ? draft.cardDesign : 'gradient' })} /></label>
       </section>
     </div>
 
