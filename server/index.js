@@ -411,7 +411,7 @@ io?.on('connection', (socket) => {
         'nameUppercase', 'nameDecoration', 'nameAnimation', 'nameSize', 'nameSpacing', 'namePaddingX', 'namePaddingY',
         'nameMarginX', 'nameMarginY', 'nameRadius', 'nameBorderWidth', 'nameShadow', 'nameBackdrop',
         'cardDesign', 'cardColor', 'cardSecondary', 'cardIntensity', 'cardBorderWidth', 'cardRadius',
-        'badges', 'modeBadges', 'showRoleBadge', 'showRoleTitle', 'showRankMedal', 'showLeaderTag', 'showCurrentTag', 'showModeBadges',
+        'badges', 'modeBadges', 'showRoleBadge', 'showRoleTitle', 'showRankMedal', 'showLeaderTag', 'showCurrentTag', 'showModeBadges', 'layout',
       ]) {
         if (account[key] !== undefined) player[key] = account[key]
       }

@@ -26,6 +26,16 @@ export const cardDesigns = ['none', 'gradient', 'glow', 'neon', 'gold', 'glass',
 export const profileModes = ['quiz', 'blind', 'rent', 'personality', 'arcade']
 export const profileBadgePalette = ['⭐', '🔥', '👑', '🎯', '🚀', '💎', '🎵', '🏆', '🦊', '👾', '💫', '⚡', '🍀', '🎮', '🧠', '😎']
 
+// Éléments de la bannière que l'on peut déplacer et redimensionner librement
+// (type Figma) : la photo/avatar, le pseudo et les badges. Les positions sont
+// exprimées en % de la bannière, « s » est l'échelle (0.4 à 3).
+export const bannerElements = ['photo', 'name', 'badges']
+export const defaultBannerLayout = {
+  photo: { x: 15, y: 50, s: 1 },
+  name: { x: 44, y: 34, s: 1 },
+  badges: { x: 44, y: 70, s: 1 },
+}
+
 const clampNumber = (value, min, max, fallback) => {
   const number = Number(value)
   if (!Number.isFinite(number)) return fallback
@@ -89,7 +99,23 @@ export function sanitizeNameStyle(input = {}) {
     style.modeBadges = [...new Set(source.modeBadges.filter((mode) => profileModes.includes(mode)))].slice(0, profileModes.length)
   }
   if (isAvatarPhoto(source.photoPreview, maxAvatarPreviewLength)) style.photoPreview = source.photoPreview
+  style.layout = sanitizeLayout(source.layout)
   return style
+}
+
+// Nettoie la disposition libre de la bannière (positions en %, échelle bornée).
+export function sanitizeLayout(layout) {
+  const out = {}
+  for (const key of bannerElements) {
+    const item = layout && typeof layout === 'object' ? layout[key] : null
+    const def = defaultBannerLayout[key]
+    out[key] = {
+      x: clampNumber(item?.x, 0, 100, def.x),
+      y: clampNumber(item?.y, 0, 100, def.y),
+      s: clampNumber(item?.s, 0.4, 3, def.s),
+    }
+  }
+  return out
 }
 
 export const maxAvatarPhotoLength = 4096
@@ -982,13 +1008,13 @@ export function view(room, id, now = Date.now()) {
   const votes = revealed ? tally(room) : null
   const gate = readyGate(room)
   const readiness = gate && readyPlayers(room, gate)
-  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, nameBackground2, nameBorderColor, nameFont, nameBold, nameItalic, nameUppercase, nameDecoration, nameAnimation, nameSize, nameSpacing, namePaddingX, namePaddingY, nameMarginX, nameMarginY, nameRadius, nameBorderWidth, nameShadow, nameBackdrop, cardDesign, cardColor, cardSecondary, cardIntensity, cardBorderWidth, cardRadius, badges, modeBadges, showRoleBadge, showRoleTitle, showRankMedal, showLeaderTag, showCurrentTag, showModeBadges, connected, bot, role, badge, title, color, pillFont, pillSolid }) => ({
+  const publicPlayer = ({ id, name, avatar, photo, photoPreview, nameColor, nameBackground, nameBackground2, nameBorderColor, nameFont, nameBold, nameItalic, nameUppercase, nameDecoration, nameAnimation, nameSize, nameSpacing, namePaddingX, namePaddingY, nameMarginX, nameMarginY, nameRadius, nameBorderWidth, nameShadow, nameBackdrop, cardDesign, cardColor, cardSecondary, cardIntensity, cardBorderWidth, cardRadius, badges, modeBadges, showRoleBadge, showRoleTitle, showRankMedal, showLeaderTag, showCurrentTag, showModeBadges, layout, connected, bot, role, badge, title, color, pillFont, pillSolid }) => ({
     id, name, avatar, photo, hasPhotoPreview: Boolean(photoPreview), connected, bot,
     nameColor, nameBackground, nameBackground2, nameBorderColor, nameFont, nameBold, nameItalic, nameUppercase,
     nameDecoration, nameAnimation, nameSize, nameSpacing, namePaddingX, namePaddingY, nameMarginX, nameMarginY,
     nameRadius, nameBorderWidth, nameShadow, nameBackdrop, cardDesign, cardColor, cardSecondary, cardIntensity,
     cardBorderWidth, cardRadius, badges, modeBadges, showRoleBadge, showRoleTitle, showRankMedal, showLeaderTag,
-    showCurrentTag, showModeBadges,
+    showCurrentTag, showModeBadges, layout,
     role: role ?? null, badge: badge ?? null, title: title ?? null, color: color ?? null,
     pillFont: pillFont ?? null, pillSolid: pillSolid === true,
   })

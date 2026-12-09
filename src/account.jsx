@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Banknote, ChevronLeft, ChevronRight, CircleHelp, Disc3, Flame, Gamepad2, HeartHandshake, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Target, Trash2, Trophy, Type, Upload, UserRound, X, Zap } from 'lucide-react'
 import { PlayerBadges, PlayerName, preparePhoto, photoFormats } from './profile.jsx'
-import { avatars, isCustomNameColor, nameColors, profileBadgePalette } from '../shared/game.js'
+import { avatars, defaultBannerLayout, isCustomNameColor, nameColors, profileBadgePalette } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
+import { BannerCanvas } from './banner.jsx'
 
 const sessionKey = 'qc-account'
 const number = new Intl.NumberFormat('fr-FR')
@@ -483,7 +484,6 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
         const percent = accuracyPercent(row)
         const active = row.activePoints ?? row.total_points ?? 0
         const self = Boolean(selfId && row.id === selfId)
-        const photo = row.photoPreview ?? row.photo
         return <li
           key={row.id}
           className={'lb-rank-row' + (self ? ' self' : '') + (row.rank <= 3 ? ' top' : '')}
@@ -494,21 +494,20 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
           aria-label={`Voir les statistiques de ${row.name}`}
         >
-          {photo && <span className="lb-rank-photo" aria-hidden="true"><img src={photo} alt="" /></span>}
           <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
             {row.rank <= 3 && row.showRankMedal !== false && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
             <span>#{row.rank}</span>
           </span>
-          <RankedAvatar player={row} showAvatar={!photo} />
+          <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
+          <div className="lb-rank-banner"><BannerCanvas player={row} height={112} /></div>
           <div className="lb-rank-main">
             <div className="lb-rank-top">
               <strong>
-                <PlayerName player={row} /><RoleTitle player={row} /><PlayerBadges player={row} />
+                <RoleTitle player={row} />
                 {self && <small> (toi)</small>}
                 {row.rank === 1 && row.showLeaderTag !== false && <span className="lb-tag leader">Leader</span>}
                 {self && row.showCurrentTag !== false && <span className="lb-tag current">Actuel</span>}
               </strong>
-              <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
             </div>
             <div className="lb-rank-meta">
               <span>{number.format(row.correct ?? 0)}/{number.format(total)} ({percent != null ? percent + ' %' : '—'})</span>
@@ -776,6 +775,7 @@ const bannerDefaults = {
   showModeBadges: true,
   badges: [],
   modeBadges: [],
+  layout: defaultBannerLayout,
 }
 
 function readProfileDraft(source) {
@@ -820,6 +820,7 @@ function readProfileDraft(source) {
     showModeBadges: style.showModeBadges !== false,
     badges: Array.isArray(style.badges) ? [...style.badges] : [],
     modeBadges: Array.isArray(style.modeBadges) ? [...style.modeBadges] : [],
+    layout: style.layout && typeof style.layout === 'object' ? { ...defaultBannerLayout, ...style.layout } : defaultBannerLayout,
   }
 }
 
@@ -846,8 +847,6 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [photoBusy, setPhotoBusy] = useState(false)
-  const [customBadge, setCustomBadge] = useState('')
-  const [advanced, setAdvanced] = useState(false)
   const dirty = useRef(false)
   const loadedId = useRef(player?.id)
 
@@ -868,13 +867,8 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
   const preview = { ...empty, ...(player ?? {}), ...draft, name: draft.name.trim() || 'Ton pseudo' }
   const customColor = isCustomNameColor(draft.nameColor)
   const pickerColor = customColor ? draft.nameColor : nameColors.find(({ id }) => id === draft.nameColor)?.hex ?? nameColors[0].hex
-  const background = isCustomNameColor(draft.nameBackground) ? draft.nameBackground : '#ffd200'
-  const background2 = isCustomNameColor(draft.nameBackground2) ? draft.nameBackground2 : '#ff7ac0'
   const cardColor = isCustomNameColor(draft.cardColor) ? draft.cardColor : '#ffd200'
-  const cardSecondary = isCustomNameColor(draft.cardSecondary) ? draft.cardSecondary : '#ff7ac0'
   const selectedBadges = Array.isArray(draft.badges) ? draft.badges : []
-  const selectedModes = Array.isArray(draft.modeBadges) ? draft.modeBadges : []
-  const previewPhoto = draft.photoPreview ?? draft.photo
 
   async function pickPhoto(event) {
     const file = event.currentTarget.files[0]
@@ -895,19 +889,6 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
     const exists = selectedBadges.includes(badge)
     if (!exists && selectedBadges.length >= 4) return
     change({ badges: exists ? selectedBadges.filter((item) => item !== badge) : [...selectedBadges, badge] })
-  }
-
-  function addCustomBadge() {
-    const badge = customBadge.trim().slice(0, 16)
-    if (!badge || selectedBadges.includes(badge)) return
-    if (selectedBadges.length >= 4) { setError('Tu peux afficher 4 badges maximum.'); return }
-    setError('')
-    change({ badges: [...selectedBadges, badge] })
-    setCustomBadge('')
-  }
-
-  function toggleMode(mode) {
-    change({ modeBadges: selectedModes.includes(mode) ? selectedModes.filter((item) => item !== mode) : [...selectedModes, mode] })
   }
 
   function reset() {
@@ -937,37 +918,16 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
 
   return <section className={'banner-editor profile-editor' + (className ? ' ' + className : '')}>
     <div className="profile-editor-head">
-      <div className="profile-editor-title"><Sparkles size={18} aria-hidden="true" /><div><h3>Modifier mon profil</h3><p>Ton pseudo, ton avatar et ta couleur. Passe en « Avancé » pour plus d’options.</p></div></div>
+      <div className="profile-editor-title"><Sparkles size={18} aria-hidden="true" /><div><h3>Modifier mon profil</h3><p>Déplace et redimensionne ta photo, ton pseudo et tes badges sur la bannière.</p></div></div>
       <div className="profile-editor-actions">
-        <div className="editor-mode-switch" role="group" aria-label="Niveau de personnalisation">
-          <button type="button" className={!advanced ? 'active' : ''} aria-pressed={!advanced} onClick={() => setAdvanced(false)}>Simple</button>
-          <button type="button" className={advanced ? 'active' : ''} aria-pressed={advanced} onClick={() => setAdvanced(true)}>Avancé</button>
-        </div>
         <button className="button secondary small" type="button" onClick={reset} disabled={saving}>Réinitialiser</button>
         <button className="button primary small" type="button" onClick={save} disabled={saving}>{saving ? 'Enregistrement…' : saved ? 'Enregistré ✓' : 'Enregistrer'}</button>
         {onClose && <button className="icon-button profile-editor-close" type="button" aria-label="Fermer l’éditeur" title="Fermer" onClick={onClose}><X size={17} /></button>}
       </div>
     </div>
 
-    <div className="banner-live profile-live" style={cardFrame(draft)}>
-      {previewPhoto && <span className="lb-rank-photo profile-live-photo" aria-hidden="true"><img src={previewPhoto} alt="" /></span>}
-      <RankedAvatar player={preview} size="normal" showAvatar={!previewPhoto} />
-      <div className="profile-live-content">
-        <div className="banner-live-name">
-          <PlayerName player={preview} />
-          <RoleTitle player={preview} />
-          <PlayerBadges player={draft} />
-        </div>
-        <div className="profile-live-meta">
-          {cardDesignOptions.find((option) => option.id === draft.cardDesign)?.label ?? 'Aucun cadre'}
-          <span>·</span>
-          {draft.nameBackdrop === 'none' ? 'Pseudo simple' : `Fond ${draft.nameBackdrop === 'solid' ? 'plein' : draft.nameBackdrop === 'gradient' ? 'dégradé' : 'verre'}`}
-          {selectedModes.length > 0 && <><span>·</span>{selectedModes.map((mode) => modeMeta.find((item) => item.id === mode)?.label).filter(Boolean).join(', ')}</>}
-        </div>
-        <div className="profile-live-badges">
-          <span className="lb-rank-modes">{selectedModes.length ? selectedModes.map((mode) => <span key={mode}>{modeMeta.find((item) => item.id === mode)?.label}</span>) : <span>Aperçu des badges de modes</span>}</span>
-        </div>
-      </div>
+    <div className="profile-editor-canvas">
+      <BannerCanvas player={preview} editable onLayoutChange={(layout) => change({ layout })} height={190} style={cardFrame(draft)} />
     </div>
 
     <div className="profile-editor-grid">
@@ -988,31 +948,6 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
         </fieldset>
       </section>
 
-      {advanced && <section className="banner-section profile-editor-card">
-        <div className="banner-section-head"><h4><Sparkles size={14} aria-hidden="true" /> Bannière & cadre</h4><p>Le cadre autour de ta carte dans le classement.</p></div>
-        <div className="frame-gallery">
-          {cardDesignOptions.map((option) => <button
-            type="button"
-            key={option.id}
-            className={'frame-chip' + ((draft.cardDesign ?? 'none') === option.id ? ' active' : '')}
-            onClick={() => change({ cardDesign: option.id })}
-            aria-pressed={(draft.cardDesign ?? 'none') === option.id}
-          >
-            <span className="frame-chip-preview" style={cardFrame({ ...draft, cardDesign: option.id })} />
-            <span className="frame-chip-label">{option.label}</span>
-          </button>)}
-        </div>
-        <div className="color-grid">
-          <label className="banner-color-row"><span>Couleur principale</span><input type="color" value={cardColor} onChange={(event) => change({ cardColor: event.target.value })} /></label>
-          {advanced && <label className="banner-color-row"><span>Couleur secondaire</span><input type="color" value={cardSecondary} onChange={(event) => change({ cardSecondary: event.target.value })} /></label>}
-        </div>
-        {advanced && <div className="range-grid">
-          <RangeControl label="Intensité" value={draft.cardIntensity} min={0} max={100} suffix=" %" onChange={(value) => change({ cardIntensity: value })} />
-          <RangeControl label="Épaisseur du bord" value={draft.cardBorderWidth} min={0} max={4} suffix=" px" onChange={(value) => change({ cardBorderWidth: value })} />
-          <RangeControl label="Arrondi du cadre" value={draft.cardRadius} min={0} max={28} suffix=" px" onChange={(value) => change({ cardRadius: value })} />
-        </div>}
-      </section>}
-
       <section className="banner-section profile-editor-card">
         <div className="banner-section-head"><h4><Type size={14} aria-hidden="true" /> Couleur du pseudo</h4><p>Choisis la couleur de ton pseudo.</p></div>
         <div className="name-colors">
@@ -1026,87 +961,21 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
             <span className="name-swatch" style={{ '--swatch': pickerColor }} aria-hidden="true" />
           </label>
         </div>
-        {advanced && <>
-        <div className="banner-section-head"><h4>Pillule du pseudo</h4><p>Fond, marges, padding, bordure et effets.</p></div>
-        <div className="banner-segment" role="group" aria-label="Fond du pseudo">
-          {[['none', 'Aucun'], ['solid', 'Plein'], ['gradient', 'Dégradé'], ['glass', 'Verre']].map(([id, label]) => <button type="button" key={id} className={draft.nameBackdrop === id ? 'active' : ''} aria-pressed={draft.nameBackdrop === id} onClick={() => change({ nameBackdrop: id, nameBackground: draft.nameBackground ?? background, nameBackground2: draft.nameBackground2 ?? background2 })}>{label}</button>)}
-        </div>
-        {draft.nameBackdrop !== 'none' && <div className="color-grid">
-          <label className="banner-color-row"><span>Fond 1</span><input type="color" value={background} onChange={(event) => change({ nameBackground: event.target.value })} /></label>
-          {advanced && <label className="banner-color-row"><span>Fond 2</span><input type="color" value={background2} onChange={(event) => change({ nameBackground2: event.target.value })} /></label>}
-          {advanced && <label className="banner-color-row"><span>Bordure</span><input type="color" value={isCustomNameColor(draft.nameBorderColor) ? draft.nameBorderColor : background} onChange={(event) => change({ nameBorderColor: event.target.value })} /></label>}
-        </div>}
-        {advanced && <div className="banner-grid">
-          <label className="field-label">Police<select value={draft.nameFont} onChange={(event) => change({ nameFont: event.target.value })}>
-            <option value="default">Par défaut</option>
-            <option value="serif">Serif</option>
-            <option value="mono">Monospace</option>
-          </select></label>
-          <label className="field-label">Décoration<select value={draft.nameDecoration} onChange={(event) => change({ nameDecoration: event.target.value })}>
-            <option value="none">Aucune</option>
-            <option value="underline">Souligné</option>
-            <option value="boxed">Encadré</option>
-          </select></label>
-          <label className="field-label">Animation<select value={draft.nameAnimation} onChange={(event) => change({ nameAnimation: event.target.value })}>
-            <option value="none">Aucune</option>
-            <option value="shimmer">Scintillement</option>
-            <option value="pulse">Pulsation</option>
-          </select></label>
-        </div>}
-        {advanced && <div className="name-style-toggles">
-          <ToggleRow label="Gras" hint="Pseudo plus épais." checked={draft.nameBold} onChange={(value) => change({ nameBold: value })} />
-          <ToggleRow label="Italique" hint="Pseudo penché." checked={draft.nameItalic} onChange={(value) => change({ nameItalic: value })} />
-          <ToggleRow label="Majuscules" hint="Tout en capitales." checked={draft.nameUppercase} onChange={(value) => change({ nameUppercase: value })} />
-        </div>}
-        <div className="range-grid">
-          <RangeControl label="Marge horizontale" value={draft.nameMarginX} min={0} max={24} suffix=" px" onChange={(value) => change({ nameMarginX: value })} />
-          <RangeControl label="Marge verticale" value={draft.nameMarginY} min={0} max={24} suffix=" px" onChange={(value) => change({ nameMarginY: value })} />
-          <RangeControl label="Padding horizontal" value={draft.namePaddingX} min={0} max={24} suffix=" px" onChange={(value) => change({ namePaddingX: value })} />
-          <RangeControl label="Padding vertical" value={draft.namePaddingY} min={0} max={16} suffix=" px" onChange={(value) => change({ namePaddingY: value })} />
-          <RangeControl label="Arrondi" value={Math.min(48, draft.nameRadius)} min={0} max={48} display={draft.nameRadius >= 48 ? 'Pilule' : `${draft.nameRadius} px`} onChange={(value) => change({ nameRadius: value })} />
-        </div>
-        {advanced && <div className="range-grid">
-          <RangeControl label="Taille" value={draft.nameSize} min={0.8} max={2} step={0.05} display={`${draft.nameSize}×`} onChange={(value) => change({ nameSize: value })} />
-          <RangeControl label="Espacement" value={draft.nameSpacing} min={-1} max={4} step={0.1} suffix=" px" onChange={(value) => change({ nameSpacing: value })} />
-          <RangeControl label="Bordure" value={draft.nameBorderWidth} min={0} max={4} suffix=" px" onChange={(value) => change({ nameBorderWidth: value })} />
-          <RangeControl label="Halo" value={draft.nameShadow} min={0} max={20} suffix=" px" onChange={(value) => change({ nameShadow: value })} />
-        </div>}
-        <div className="banner-quick-row">
-          <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 999, namePaddingX: 8, namePaddingY: 2, nameBackdrop: draft.nameBackdrop === 'none' ? 'solid' : draft.nameBackdrop, nameBackground: draft.nameBackground ?? background })}>Pillule</button>
-          <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 6 })}>Arrondi doux</button>
-          <button type="button" className="button secondary small" onClick={() => change({ nameRadius: 0 })}>Carré</button>
-        </div>
-        </>}
       </section>
 
-      {advanced && <section className="banner-section profile-editor-card profile-editor-wide">
-        <div className="banner-section-head"><h4><Trophy size={14} aria-hidden="true" /> Badges</h4><p>Choisis les badges visibles sur ta carte et dans le classement.</p></div>
-        <div className="name-style-toggles badge-toggles">
-          <ToggleRow label="Emoji du rôle" hint="L'icône au-dessus de ton avatar." checked={draft.showRoleBadge} onChange={(value) => change({ showRoleBadge: value })} />
-          <ToggleRow label="Étiquette du rôle" hint="La pillule avec le nom de ton rôle." checked={draft.showRoleTitle} onChange={(value) => change({ showRoleTitle: value })} />
-          <ToggleRow label="Médaille de rang" hint="🥇 🥈 🥉 dans le classement." checked={draft.showRankMedal} onChange={(value) => change({ showRankMedal: value })} />
-          <ToggleRow label="Badge Leader" hint="Le tag du premier du classement." checked={draft.showLeaderTag} onChange={(value) => change({ showLeaderTag: value })} />
-          <ToggleRow label="Badge Actuel" hint="Le tag sur ta propre ligne." checked={draft.showCurrentTag} onChange={(value) => change({ showCurrentTag: value })} />
-          <ToggleRow label="Badges de modes" hint="Le détail des parties par mode." checked={draft.showModeBadges} onChange={(value) => change({ showModeBadges: value })} />
-        </div>
-        {advanced && <>
-          <div className="banner-section-head"><h4>Modes affichés</h4><p>Aucun mode sélectionné = tous les modes joués.</p></div>
-          <div className="mode-choice-row">
-            <button type="button" className={'mode-choice' + (!selectedModes.length ? ' active' : '')} onClick={() => change({ modeBadges: [] })}>Tous</button>
-            {modeMeta.map(({ id, label, Icon }) => <button type="button" key={id} className={'mode-choice' + (selectedModes.includes(id) ? ' active' : '')} aria-pressed={selectedModes.includes(id)} onClick={() => toggleMode(id)}><Icon size={14} aria-hidden="true" />{label}</button>)}
-          </div>
-        </>}
-        <div className="banner-section-head"><h4>Badges personnels</h4><p>4 badges maximum, affichés à côté de ton pseudo.</p></div>
+      <section className="banner-section profile-editor-card">
+        <div className="banner-section-head"><h4><Trophy size={14} aria-hidden="true" /> Badges</h4><p>Choisis jusqu’à 4 emojis affichés sur ta bannière.</p></div>
         <div className="badge-palette">
           {profileBadgePalette.map((badge) => <button type="button" key={badge} className={'badge-choice' + (selectedBadges.includes(badge) ? ' active' : '')} aria-pressed={selectedBadges.includes(badge)} onClick={() => toggleBadge(badge)}>{badge}</button>)}
         </div>
-        <div className="badge-custom-row">
-          <input value={customBadge} maxLength={16} placeholder="Autre emoji ou badge" aria-label="Badge personnalisé" onChange={(event) => setCustomBadge(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addCustomBadge() } }} />
-          <button type="button" className="button secondary small" onClick={addCustomBadge} disabled={!customBadge.trim() || selectedBadges.length >= 4}>Ajouter</button>
-          {selectedBadges.length > 0 && <button type="button" className="button secondary small" onClick={() => change({ badges: [] })}>Tout retirer</button>}
-        </div>
         {selectedBadges.length > 0 && <div className="badge-selected"><span>Affichés :</span>{selectedBadges.map((badge) => <button type="button" key={badge} className="badge-selected-chip" onClick={() => toggleBadge(badge)} title="Retirer ce badge">{badge} <X size={11} /></button>)}</div>}
-      </section>}
+      </section>
+
+      <section className="banner-section profile-editor-card">
+        <div className="banner-section-head"><h4><Sparkles size={14} aria-hidden="true" /> Fond de la bannière</h4><p>Une couleur de fond pour ta carte.</p></div>
+        <label className="banner-color-row"><span>Couleur du fond</span><input type="color" value={cardColor} onChange={(event) => change({ cardColor: event.target.value, cardDesign: 'gradient' })} /></label>
+        <button className="button secondary small" type="button" onClick={() => change({ cardColor: undefined, cardDesign: 'none' })}>Retirer le fond</button>
+      </section>
     </div>
 
     {error && <p className="error-text" role="alert">{error}</p>}

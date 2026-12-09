@@ -1,0 +1,78 @@
+import React, { useEffect, useRef } from 'react'
+import { PlayerAvatar, PlayerBadges, PlayerName } from './profile.jsx'
+import { defaultBannerLayout } from '../shared/game.js'
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+
+function readPos(layout, key) {
+  const item = layout?.[key] ?? defaultBannerLayout[key]
+  return { x: item.x, y: item.y, s: item.s }
+}
+
+// Bannière libre (type Figma) : la photo/avatar, le pseudo et les badges sont
+// positionnés en % de la carte et mis à l'échelle. En mode « editable », on peut
+// les glisser pour les déplacer et tirer la poignée pour les redimensionner.
+export function BannerCanvas({ player, editable = false, onLayoutChange, height = 170, style }) {
+  const canvasRef = useRef(null)
+  const dragRef = useRef(null)
+
+  useEffect(() => () => { dragRef.current = null }, [])
+
+  function begin(event, key, mode) {
+    if (!editable) return
+    event.preventDefault()
+    const rect = canvasRef.current.getBoundingClientRect()
+    const pos0 = readPos(player.layout, key)
+    const drag = { key, mode, pos0, startX: event.clientX, startY: event.clientY, rect }
+    dragRef.current = drag
+
+    const onMove = (ev) => {
+      if (dragRef.current !== drag) return
+      if (drag.mode === 'move') {
+        const x = clamp(drag.pos0.x + ((ev.clientX - drag.startX) / drag.rect.width) * 100, 0, 100)
+        const y = clamp(drag.pos0.y + ((ev.clientY - drag.startY) / drag.rect.height) * 100, 0, 100)
+        onLayoutChange?.({ ...(player.layout ?? {}), [drag.key]: { ...drag.pos0, x, y } })
+      } else {
+        const delta = (ev.clientX - drag.startX) - (ev.clientY - drag.startY)
+        const s = clamp(drag.pos0.s + (delta / drag.rect.width) * 2, 0.4, 3)
+        onLayoutChange?.({ ...(player.layout ?? {}), [drag.key]: { ...drag.pos0, s } })
+      }
+    }
+    const onUp = () => {
+      if (dragRef.current === drag) dragRef.current = null
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+  }
+
+  const photo = player.photo
+  const items = [
+    { key: 'photo', className: 'banner-item-photo', render: () => (photo ? <img src={photo} alt="" /> : <PlayerAvatar player={player} />) },
+    { key: 'name', className: 'banner-item-name', render: () => <PlayerName player={player} /> },
+    { key: 'badges', className: 'banner-item-badges', render: () => <PlayerBadges player={player} /> },
+  ]
+
+  return <div ref={canvasRef} className={'banner-canvas' + (editable ? ' editable' : '')} style={{ height, ...style }}>
+    {items.map(({ key, className, render }) => {
+      const pos = readPos(player.layout, key)
+      return <div
+        key={key}
+        className={'banner-item ' + className}
+        style={{ left: pos.x + '%', top: pos.y + '%', '--banner-scale': pos.s }}
+        onPointerDown={editable ? (event) => begin(event, key, 'move') : undefined}
+      >
+        <span className="banner-item-content">{render()}</span>
+        {editable && <button
+          type="button"
+          className="banner-item-resize"
+          aria-label="Redimensionner"
+          title="Glisser pour redimensionner"
+          onPointerDown={(event) => { event.stopPropagation(); begin(event, key, 'resize') }}
+        />}
+      </div>
+    })}
+    {editable && <p className="banner-canvas-hint">Glisse les éléments pour les déplacer · tire la poignée ⤡ pour les redimensionner.</p>}
+  </div>
+}

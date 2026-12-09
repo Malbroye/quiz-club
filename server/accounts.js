@@ -635,7 +635,7 @@ export function openSupabaseAccounts({ url, key }) {
           cardIntensity: player.cardIntensity, cardBorderWidth: player.cardBorderWidth, cardRadius: player.cardRadius,
           showRoleBadge: player.showRoleBadge, showRoleTitle: player.showRoleTitle, showRankMedal: player.showRankMedal,
           showLeaderTag: player.showLeaderTag, showCurrentTag: player.showCurrentTag, showModeBadges: player.showModeBadges,
-          badges: player.badges, modeBadges: player.modeBadges,
+          badges: player.badges, modeBadges: player.modeBadges, layout: player.layout,
           badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
           games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games ?? 0, rent_games: s.rent_games ?? 0,
           personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0,
