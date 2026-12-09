@@ -500,18 +500,18 @@ const HomeStickers = React.memo(function HomeStickers({ paused }) {
           </div>)}
         </div>)}
       </div>
-      <div
-        className="home-egg-orbit"
-        style={{ left: `${eggSpot.x}vw`, animationDelay: `${eggSpot.delay}s` }}
-      >
-        <button
-          type="button"
-          className="home-egg home-sticker-egg"
-          aria-label="Œuf"
-          style={{ '--egg-tilt': `${eggSpot.tilt}deg` }}
-          onClick={crackEgg}
-        ><span aria-hidden="true">🥚</span></button>
-      </div>
+    </div>
+    <div
+      className="home-egg-orbit"
+      style={{ left: `${eggSpot.x}vw`, animationDelay: `${eggSpot.delay}s` }}
+    >
+      <button
+        type="button"
+        className="home-egg home-sticker-egg"
+        aria-label="Œuf"
+        style={{ '--egg-tilt': `${eggSpot.tilt}deg` }}
+        onClick={crackEgg}
+      ><span aria-hidden="true">🥚</span></button>
     </div>
     {open && <Modal title="Timothée Chalamet" className="home-egg-reveal" closeOnBackdrop={false} close={() => setOpen(false)}>
       {portraitSrc && <img src={portraitSrc} alt="" />}

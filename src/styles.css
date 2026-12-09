@@ -3540,17 +3540,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   z-index: 2;
 }
 .home-stickers {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
   pointer-events: none;
-  overflow: hidden;
 }
 .home-sticker-stage {
   --tile-w: 168px;
   --tile-h: 148px;
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 84px, #000 100%);
@@ -3593,8 +3590,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   pointer-events: none;
 }
 .home-egg-orbit {
-  position: absolute;
+  position: fixed;
   top: 50vh;
+  z-index: 75;
   margin-left: -32px;
   margin-top: -32px;
   pointer-events: none;
@@ -3603,6 +3601,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 .home-egg-orbit:hover,
 .home-egg-orbit:focus-within {
+  z-index: 95;
   animation-play-state: paused;
 }
 .home-sticker-egg {
@@ -3684,9 +3683,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     z-index: 60;
     padding: 10px 0 8px;
     border-bottom: 0;
-    background: var(--bg) !important;
+    background: transparent !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    pointer-events: none;
   }
 
   .site-header .header-inner {
@@ -3697,6 +3697,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     gap: 10px;
     justify-content: flex-start;
     filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55));
+    pointer-events: auto;
   }
 
   /* Cadre extérieur biseauté gris foncé (1.5px sur les 8 côtés) */
