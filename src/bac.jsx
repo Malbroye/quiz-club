@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Clock3, Pencil, Sparkles, Swords, Trophy, Users, X, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Clock3, Pencil, Sparkles, Swords, Trophy, Users, X, Zap } from 'lucide-react'
 import {
   bacDefaults, bacDurationOptions, bacRoundsOptions, bacSharedPoints, bacUniquePoints, bacValidWord,
 } from '../shared/bac.js'
@@ -230,10 +230,8 @@ export function BacResults({ state, action, leave, error }) {
     </ol>
     <ErrorText>{error}</ErrorText>
     <div className="final-actions">
-      {state.local
-        ? <button className="button primary w-full justify-center" onClick={() => action({ type: 'rematch' })}>Rejouer <Pencil size={17} /></button>
-        : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} note="En attente de l’hôte" />}
-      <button className="button secondary w-full justify-center" onClick={leave}>Quitter</button>
+      {state.selfId === state.hostId && <button className="button primary w-full justify-center" onClick={() => action({ type: 'rematch' })}>Rejouer <Pencil size={17} /></button>}
+      <button className="button secondary w-full justify-center" onClick={leave}><ArrowLeft size={17} /> {!state.local && state.selfId === state.hostId ? 'Menu du groupe' : 'Accueil'}</button>
     </div>
   </main>
 }

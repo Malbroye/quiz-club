@@ -139,7 +139,7 @@ export function PersonalityResults({ state, action, leave, error }) {
     {error && <p className="error-text" role="alert">{error}</p>}
     <div className="personality-actions">
       {state.selfId === state.hostId && <button className="button primary" type="button" onClick={() => action({ type: 'rematch' })}>Rejouer <ArrowRight size={18} /></button>}
-      <button className="button secondary" type="button" onClick={leave}><ArrowLeft size={17} /> Accueil</button>
+      <button className="button secondary" type="button" onClick={leave}><ArrowLeft size={17} /> {!state.local && state.selfId === state.hostId ? 'Menu du groupe' : 'Accueil'}</button>
     </div>
   </main>
 }

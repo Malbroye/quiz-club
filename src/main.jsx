@@ -56,7 +56,7 @@ const responseSeconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 
 const historyKey = QUESTION_HISTORY_KEY
 const speechKey = 'qc-speech'
 const whatsNewKey = 'qc-whats-new'
-const whatsNewVersion = '2026-12-loyers'
+const whatsNewVersion = '2026-12-nouveaux-modes'
 const codeFromUrl = normalizeRoomCode(new URLSearchParams(location.search).get('room'))
 const accountStyleKeys = [
   'nameColor', 'nameBackground', 'nameBackground2', 'nameBorderColor', 'nameFont', 'nameBold', 'nameItalic',
@@ -1093,7 +1093,10 @@ function Lobby({ state, game, onChangeGame }) {
         </label>}
         <ErrorText>{error}</ErrorText>
         {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? 'Lancer Devine le Loyer' : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : 'Lancer la partie'}</button>
-          : <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />}
+          : <>
+              <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />
+              {host && (state.arcade || state.personality || state.rents || state.geo) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
+            </>}
       </section>
       {!state.local && <LobbyChat key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
       </div>
@@ -1767,7 +1770,7 @@ function Final({ state, action, leave, error }) {
     </div>
     <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement final</h2><Trophy size={23} /></div><Leaderboard ranking={state.ranking} self={state.selfId} /></section>
     <ErrorText>{error}</ErrorText>
-    <div className="flex flex-wrap justify-center gap-3 mt-6">{state.selfId === state.hostId && <button className="button primary" onClick={() => action({ type: 'rematch' })}><TimerReset size={20} /> Rejouer</button>}<button className="button secondary" onClick={leave}><ArrowLeft size={19} /> Accueil</button></div>
+    <div className="flex flex-wrap justify-center gap-3 mt-6">{state.selfId === state.hostId && <button className="button primary" onClick={() => action({ type: 'rematch' })}><TimerReset size={20} /> Rejouer</button>}<button className="button secondary" onClick={leave}><ArrowLeft size={19} /> {!state.local && state.selfId === state.hostId ? 'Menu du groupe' : 'Accueil'}</button></div>
     {!state.local && nextHost && <p className="final-next-host">{state.selfId === state.hostId ? <>C’est ton tour&nbsp;: choisis le thème de la prochaine partie.</> : <>Prochaine partie&nbsp;: <strong><PlayerName player={nextHost} plain /></strong> choisit le thème.</>}</p>}
     {state.perfect?.length > 0 && celebration && <PerfectPopup players={state.perfect} onClose={() => setCelebration(false)} />}
   </main>
@@ -2175,7 +2178,7 @@ function App() {
           </span>
         </button>
         <button type="button" className="header-help settings-button" aria-haspopup="dialog" aria-label="Options" title="Options" onClick={() => setModal('settings')}><SettingsIcon size={17} /><span>Options</span></button>
-        {online && !showingHome && <button className="header-help group-navigation group-home-button" aria-label="Accueil du groupe" onClick={goHome}><ArrowLeft size={17} /> <span>Accueil</span></button>}
+        {online && !showingHome && <button className="header-help group-navigation group-home-button" aria-label={onlineHost ? 'Menu du groupe' : 'Accueil du groupe'} onClick={goHome}><ArrowLeft size={17} /> <span>{onlineHost ? 'Menu du groupe' : 'Accueil'}</span></button>}
         {state ? <button className={`header-help quit-button${online ? ' group-navigation' : ''}`} aria-label={online ? 'Quitter le groupe' : 'Quitter la partie'} onClick={() => setModal('leave')}><X size={17} /> <span>{online ? 'Quitter le groupe' : 'Quitter'}</span></button> : <button className="header-help rules-button" aria-label="Comment jouer" onClick={() => setModal('rules')}><CircleHelp size={17} /> <span>Comment jouer</span></button>}
         </nav>
       </div>
@@ -2383,13 +2386,13 @@ function App() {
     {modal === 'rooms' && <Modal close={close} title="Salons ouverts"><OpenRooms game={game} profile={profile} onClose={() => setModal('')} /></Modal>}
     {whatsNew && <Modal close={closeWhatsNew} title="Nouveautés" className="whats-new-modal">
       <div className="whats-new">
-        <div className="whats-new-hero"><span className="whats-new-icon"><Sparkles size={24} /></span><div><strong>La Bande de Quiz évolue</strong><p>Les nouveaux modes, un classement plus détaillé et une correction plus lisible.</p></div></div>
+        <div className="whats-new-hero"><span className="whats-new-icon"><Sparkles size={24} /></span><div><strong>4 nouveaux modes de jeu !</strong><p>De nouveaux défis à lancer en solo ou entre amis, plus le retour direct au menu du groupe en fin de partie.</p></div></div>
         <ul>
-          <li><Banknote size={20} aria-hidden="true" /><div><strong>Devine le Loyer</strong><span>300 annonces avec photos, ville, région et carte. Mode classique ou Battle avec barres de vie.</span></div></li>
-          <li><Trophy size={20} aria-hidden="true" /><div><strong>Stats par mode</strong><span>Le classement et ta fiche comptent les parties de quiz, blind test, loyers, tests de personnalité et arcade.</span></div></li>
-          <li><MapPin size={20} aria-hidden="true" /><div><strong>Carte plus claire</strong><span>Vue France/région, survol pour la vue rue, et la ville, le département et la région affichés sous les photos.</span></div></li>
-          <li><Swords size={20} aria-hidden="true" /><div><strong>Résultat recentré</strong><span>Le loyer réel en grand, ta réponse juste à côté et un tableau avec toutes les réponses des joueurs.</span></div></li>
-          <li><Play size={20} aria-hidden="true" /><div><strong>Menu simplifié</strong><span>Préparer une partie, inviter des gens, rejoindre un salon ouvert ou entrer un code. Les modes se choisissent au moment de préparer.</span></div></li>
+          <li><PenLine size={20} aria-hidden="true" /><div><strong>Petit Bac</strong><span>Une lettre tirée au sort, 6 catégories à remplir avant le chrono, en mode Classique ou Coup de sifflet (3 s pour finir après le premier joueur).</span></div></li>
+          <li><LayoutGrid size={20} aria-hidden="true" /><div><strong>Pixel</strong><span>Une image se dépixélise progressivement : devine ce qu’elle représente le plus vite possible pour décrocher le bonus de rapidité.</span></div></li>
+          <li><Eye size={20} aria-hidden="true" /><div><strong>L’Intrus</strong><span>Quatre mots ou photos, un seul élément qui n’a rien à voir avec les autres. Trouve l’intrus et découvre l’explication à la correction.</span></div></li>
+          <li><Banknote size={20} aria-hidden="true" /><div><strong>Le Juste Prix</strong><span>Propose un montant, ajuste avec « C’est plus ! » ou « C’est moins ! » et valide au plus près du vrai prix.</span></div></li>
+          <li><Shuffle size={20} aria-hidden="true" /><div><strong>Menu du groupe</strong><span>En fin de partie, l’hôte peut renvoyer tout le groupe au menu pour changer de thème ou de mode de jeu sans quitter le salon.</span></div></li>
         </ul>
         <button className="button primary w-full justify-center" onClick={closeWhatsNew}>Découvrir <ArrowRight size={18} /></button>
       </div>

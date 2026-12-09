@@ -740,7 +740,7 @@ export function GeoGuessResults({ state, action, leave, error }) {
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className="geo-final-actions">
           {state.selfId === state.hostId && <button type="button" className="button primary" onClick={() => action({ type: 'rematch' })}><TimerReset size={18} /> Rejouer</button>}
-          <button type="button" className="button secondary" onClick={leave}><ArrowLeft size={18} /> Accueil</button>
+          <button type="button" className="button secondary" onClick={leave}><ArrowLeft size={18} /> {!state.local && state.selfId === state.hostId ? 'Menu du groupe' : 'Accueil'}</button>
         </div>
       </aside>
     </div>

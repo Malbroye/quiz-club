@@ -970,7 +970,7 @@ export function RentGuessResults({ state, action, leave, error }) {
     {error && <p className="error-text" role="alert">{error}</p>}
     <div className="flex flex-wrap justify-center gap-3 mt-6">
       {state.selfId === state.hostId && <button className="button primary" onClick={() => action({ type: 'rematch' })}><TimerReset size={20} /> Rejouer</button>}
-      <button className="button secondary" onClick={leave}><ArrowLeft size={19} /> Accueil</button>
+      <button className="button secondary" onClick={leave}><ArrowLeft size={19} /> {!state.local && state.selfId === state.hostId ? 'Menu du groupe' : 'Accueil'}</button>
     </div>
   </main>
 }
