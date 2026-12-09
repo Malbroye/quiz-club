@@ -463,6 +463,7 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
         const active = row.activePoints ?? row.total_points ?? 0
         const self = Boolean(selfId && row.id === selfId)
         const photo = row.photoPreview ?? row.photo
+        const photoFull = (row.photoMode ?? 'full') === 'full'
         return <li
           key={row.id}
           className={'lb-rank-row' + (self ? ' self' : '') + (row.rank <= 3 ? ' top' : '')}
@@ -473,8 +474,8 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
           aria-label={`Voir les statistiques de ${row.name}`}
         >
           <div className="lb-rank-card" style={cardFrame(row)}>
-            {photo && <img className="lb-rank-photo-bg" src={photo} alt="" />}
-            {photo && <span className="lb-rank-photo-shade" aria-hidden="true" />}
+            {photo && photoFull && <img className="lb-rank-photo-bg" src={photo} alt="" />}
+            {photo && photoFull && <span className="lb-rank-photo-shade" aria-hidden="true" />}
             <div className="lb-rank-head">
               <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
                 {row.rank <= 3 && row.showRankMedal !== false && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
@@ -759,6 +760,7 @@ const bannerDefaults = {
   badges: [],
   modeBadges: [],
   layout: defaultBannerLayout,
+  photoMode: 'full',
 }
 
 function readProfileDraft(source) {
@@ -804,6 +806,7 @@ function readProfileDraft(source) {
     badges: Array.isArray(style.badges) ? [...style.badges] : [],
     modeBadges: Array.isArray(style.modeBadges) ? [...style.modeBadges] : [],
     layout: style.layout && typeof style.layout === 'object' ? { ...defaultBannerLayout, ...style.layout } : defaultBannerLayout,
+    photoMode: style.photoMode === 'side' ? 'side' : 'full',
   }
 }
 
@@ -852,6 +855,7 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
   const pickerColor = customColor ? draft.nameColor : nameColors.find(({ id }) => id === draft.nameColor)?.hex ?? nameColors[0].hex
   const cardColor = isCustomNameColor(draft.cardColor) ? draft.cardColor : '#ffd200'
   const selectedBadges = Array.isArray(draft.badges) ? draft.badges : []
+  const photoMode = draft.photoMode === 'side' ? 'side' : 'full'
 
   async function pickPhoto(event) {
     const file = event.currentTarget.files[0]
@@ -926,6 +930,10 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
             <label htmlFor={photoInput} className="button secondary small"><Upload size={15} /> {draft.photo ? 'Changer la photo' : 'Importer une photo'}</label>
             {draft.photo && <button className="button secondary small" type="button" onClick={() => change({ photo: undefined, photoPreview: undefined })}><Trash2 size={14} /> Retirer</button>}
           </div>
+          {draft.photo && <div className="photo-mode-row" role="group" aria-label="Placement de la photo dans la bannière">
+            <button type="button" className={photoMode === 'full' ? 'active' : ''} aria-pressed={photoMode === 'full'} onClick={() => change({ photoMode: 'full' })}>Plein cadre</button>
+            <button type="button" className={photoMode === 'side' ? 'active' : ''} aria-pressed={photoMode === 'side'} onClick={() => change({ photoMode: 'side' })}>Sur un côté</button>
+          </div>}
           {draft.photo && !draft.photoPreview && <p className="field-note">Réimporte ta photo originale pour une version haute qualité dans le classement.</p>}
           {photoBusy && <p className="field-note" role="status">Préparation de la photo…</p>}
         </fieldset>

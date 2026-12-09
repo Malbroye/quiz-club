@@ -125,6 +125,10 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .photo-picker > label { cursor: pointer; }
 .photo-picker > input:disabled + label { opacity: .48; cursor: default; }
 .photo-picker > input:focus-visible + label { outline: 2px solid var(--gold); outline-offset: 3px; }
+.photo-mode-row { display: flex; gap: 6px; margin-top: 8px; }
+.photo-mode-row button { flex: 1; min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 700; transition: border-color .15s, background .15s, color .15s; }
+.photo-mode-row button:hover { border-color: var(--line-strong); }
+.photo-mode-row button.active { border-color: var(--gold); background: var(--gold-soft); color: var(--text); }
 .name-colors { display: flex; flex-wrap: wrap; gap: 6px; }
 .name-color { display: grid; place-items: center; width: 31px; height: 33px; cursor: pointer; }
 .name-swatch { display: block; width: 23px; height: 23px; border-radius: 50%; background: var(--swatch); }

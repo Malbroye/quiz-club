@@ -101,6 +101,7 @@ export function sanitizeNameStyle(input = {}) {
     style.modeBadges = [...new Set(source.modeBadges.filter((mode) => profileModes.includes(mode)))].slice(0, profileModes.length)
   }
   if (isAvatarPhoto(source.photoPreview, maxAvatarPreviewLength)) style.photoPreview = source.photoPreview
+  style.photoMode = source.photoMode === 'side' ? 'side' : 'full'
   style.layout = sanitizeLayout(source.layout)
   return style
 }

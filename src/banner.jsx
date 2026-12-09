@@ -48,10 +48,12 @@ export function BannerCanvas({ player, editable = false, onLayoutChange, height 
   }
 
   const photo = player.photoPreview ?? player.photo
-  // La photo importée remplit toute la bannière en fond (nette, bord à bord).
-  // Sans photo, l'avatar emoji reste un élément déplaçable.
+  const photoMode = player.photoMode === 'side' ? 'side' : 'full'
+  const photoAsBackground = Boolean(photo) && photoMode === 'full'
+  // Photo « plein cadre » = fond bord à bord. Photo « sur un côté » (ou avatar
+  // quand il n'y a pas de photo) = élément déplaçable.
   const items = [
-    ...(photo ? [] : [{ key: 'photo', className: 'banner-item-photo', render: () => <PlayerAvatar player={player} /> }]),
+    ...(photoAsBackground ? [] : [{ key: 'photo', className: 'banner-item-photo', render: () => (photo ? <img src={photo} alt="" /> : <PlayerAvatar player={player} />) }]),
     { key: 'name', className: 'banner-item-name', render: () => <PlayerName player={player} /> },
     ...(player.badge && player.showRoleBadge !== false ? [{ key: 'roleBadge', className: 'banner-item-role-badge', render: () => <span className="banner-role-emoji">{player.badge}</span> }] : []),
     ...(player.title && player.showRoleTitle !== false ? [{ key: 'roleTitle', className: 'banner-item-role-title', render: () => <RoleTitle player={player} /> }] : []),
@@ -59,8 +61,8 @@ export function BannerCanvas({ player, editable = false, onLayoutChange, height 
   ]
 
   return <div ref={canvasRef} className={'banner-canvas' + (editable ? ' editable' : '') + (bare ? ' is-bare' : '')} style={{ height, ...style }}>
-    {photo && !hidePhoto && <img className="banner-photo-bg" src={photo} alt="" />}
-    {photo && !hidePhoto && <span className="banner-photo-shade" aria-hidden="true" />}
+    {photoAsBackground && !hidePhoto && <img className="banner-photo-bg" src={photo} alt="" />}
+    {photoAsBackground && !hidePhoto && <span className="banner-photo-shade" aria-hidden="true" />}
     {items.map(({ key, className, render }) => {
       const pos = readPos(player.layout, key)
       return <div
