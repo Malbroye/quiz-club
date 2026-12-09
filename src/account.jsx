@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Banknote, ChevronLeft, ChevronRight, CircleHelp, Disc3, Flame, Gamepad2, HeartHandshake, LogOut, Pencil, Plus, ShieldCheck, Sparkles, Target, Trash2, Trophy, Type, Upload, UserRound, X, Zap } from 'lucide-react'
-import { PlayerBadges, PlayerName, preparePhoto, photoFormats } from './profile.jsx'
+import { PlayerBadges, PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors, profileBadgePalette } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
@@ -198,28 +198,6 @@ export function RankedAvatar({ player, size = 'tiny', showAvatar = true }) {
     {player.showRoleBadge !== false && player.badge && <span className="role-badge" aria-hidden="true">{player.badge}</span>}
     {showAvatar && <AccountAvatar player={player} size={size} />}
   </span>
-}
-
-function pillTextColor(hex) {
-  if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return undefined
-  const [red, green, blue] = hex.slice(1).match(/../g).map((part) => {
-    const channel = parseInt(part, 16) / 255
-    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
-  })
-  return .2126 * red + .7152 * green + .0722 * blue > .5 ? '#0b0b0b' : '#ffffff'
-}
-
-export function RoleTitle({ player }) {
-  if (!player.title || player.showRoleTitle === false) return null
-  const color = player.color || undefined
-  const style = {}
-  if (color) {
-    if (player.pillSolid) { style.background = color; style.color = pillTextColor(color); style.borderColor = color }
-    else { style.color = color; style.borderColor = color }
-  }
-  if (player.pillFont === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
-  else if (player.pillFont === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
-  return <span className={'role-title' + (player.pillSolid ? ' solid' : '')} style={Object.keys(style).length ? style : undefined}>{player.title}</span>
 }
 
 export function AccountButton({ session, onOpen }) {
@@ -509,7 +487,6 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
           <div className="lb-rank-main">
             <div className="lb-rank-top">
               <strong>
-                <RoleTitle player={row} />
                 {self && <small> (toi)</small>}
                 {row.rank === 1 && row.showLeaderTag !== false && <span className="lb-tag leader">Leader</span>}
                 {self && row.showCurrentTag !== false && <span className="lb-tag current">Actuel</span>}

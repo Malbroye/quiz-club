@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { PlayerAvatar, PlayerBadges, PlayerName } from './profile.jsx'
+import { PlayerAvatar, PlayerBadges, PlayerName, RoleTitle } from './profile.jsx'
 import { defaultBannerLayout } from '../shared/game.js'
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
@@ -53,6 +53,8 @@ export function BannerCanvas({ player, editable = false, onLayoutChange, height 
   const items = [
     ...(photo ? [] : [{ key: 'photo', className: 'banner-item-photo', render: () => <PlayerAvatar player={player} /> }]),
     { key: 'name', className: 'banner-item-name', render: () => <PlayerName player={player} /> },
+    ...(player.badge && player.showRoleBadge !== false ? [{ key: 'roleBadge', className: 'banner-item-role-badge', render: () => <span className="banner-role-emoji">{player.badge}</span> }] : []),
+    ...(player.title && player.showRoleTitle !== false ? [{ key: 'roleTitle', className: 'banner-item-role-title', render: () => <RoleTitle player={player} /> }] : []),
     { key: 'badges', className: 'banner-item-badges', render: () => <PlayerBadges player={player} /> },
   ]
 

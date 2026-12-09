@@ -29,11 +29,13 @@ export const profileBadgePalette = ['⭐', '🔥', '👑', '🎯', '🚀', '💎
 // Éléments de la bannière que l'on peut déplacer et redimensionner librement
 // (type Figma) : la photo/avatar, le pseudo et les badges. Les positions sont
 // exprimées en % de la bannière, « s » est l'échelle (0.4 à 3).
-export const bannerElements = ['photo', 'name', 'badges']
+export const bannerElements = ['photo', 'name', 'roleBadge', 'roleTitle', 'badges']
 export const defaultBannerLayout = {
   photo: { x: 15, y: 50, s: 1 },
-  name: { x: 44, y: 34, s: 1 },
-  badges: { x: 44, y: 70, s: 1 },
+  name: { x: 44, y: 30, s: 1 },
+  roleBadge: { x: 22, y: 52, s: 1 },
+  roleTitle: { x: 46, y: 52, s: 1 },
+  badges: { x: 44, y: 74, s: 1 },
 }
 
 const clampNumber = (value, min, max, fallback) => {

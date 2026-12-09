@@ -127,6 +127,28 @@ export function PlayerBadges({ player, className = '' }) {
   </span>
 }
 
+function pillTextColor(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return undefined
+  const [red, green, blue] = hex.slice(1).match(/../g).map((part) => {
+    const channel = parseInt(part, 16) / 255
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
+  })
+  return .2126 * red + .7152 * green + .0722 * blue > .5 ? '#0b0b0b' : '#ffffff'
+}
+
+export function RoleTitle({ player }) {
+  if (!player.title || player.showRoleTitle === false) return null
+  const color = player.color || undefined
+  const style = {}
+  if (color) {
+    if (player.pillSolid) { style.background = color; style.color = pillTextColor(color); style.borderColor = color }
+    else { style.color = color; style.borderColor = color }
+  }
+  if (player.pillFont === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
+  else if (player.pillFont === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
+  return <span className={'role-title' + (player.pillSolid ? ' solid' : '')} style={Object.keys(style).length ? style : undefined}>{player.title}</span>
+}
+
 export function ProfileAppearance({ profile, setProfile, photoBusy, setPhotoBusy }) {
   const inputId = useId()
   const colorGroup = useId()
