@@ -3606,21 +3606,20 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   position: absolute;
   top: calc(var(--tile-h) * -1);
   left: calc(var(--tile-w) * -1);
+  display: flex;
+  flex-direction: column;
+  width: max-content;
   will-change: transform;
   animation: sticker-diagonal-loop 26s linear infinite;
   pointer-events: none;
 }
-.home-egg-pattern:has(.home-sticker-egg:hover),
-.home-egg-pattern:has(.home-sticker-egg:focus-visible) {
+.home-stickers:has(.home-sticker-egg:hover) .home-sticker-pattern,
+.home-stickers:has(.home-sticker-egg:focus-visible) .home-sticker-pattern,
+.home-stickers:has(.home-sticker-egg:hover) .home-egg-pattern,
+.home-stickers:has(.home-sticker-egg:focus-visible) .home-egg-pattern {
   animation-play-state: paused;
 }
-.home-egg-cell {
-  position: absolute;
-  width: var(--tile-w);
-  height: var(--tile-h);
-  display: grid;
-  place-items: center;
-  transform: rotate(var(--tilt, 0deg));
+.home-egg-pattern .home-sticker-cell {
   pointer-events: none;
 }
 .home-sticker-egg {

@@ -519,8 +519,6 @@ const HomeStickers = React.memo(function HomeStickers({ paused }) {
     }, delay)
   }
 
-  const eggCell = eggSpot ? stickerGrid[eggSpot.row]?.cells[eggSpot.col] : null
-
   return <div className="home-stickers">
     <audio ref={sound} src={soundSrc} preload="auto" hidden />
     <div className="home-sticker-stage">
@@ -535,25 +533,23 @@ const HomeStickers = React.memo(function HomeStickers({ paused }) {
         </div>)}
       </div>
     </div>
-    {eggSpot && eggCell && <div className="home-egg-stage">
+    <div className="home-egg-stage">
       <div className="home-egg-pattern">
-        <div
-          className="home-egg-cell"
-          style={{
-            top: `calc(var(--tile-h) * ${eggSpot.row})`,
-            left: `calc(var(--tile-w) * ${eggSpot.col + (eggSpot.row % 2 === 1 ? 0.5 : 0)})`,
-            '--tilt': `${eggCell.tilt}deg`,
-          }}
-        >
-          <button
-            type="button"
-            className="home-egg home-sticker-egg"
-            aria-label="Œuf"
-            onClick={crackEgg}
-          ><span aria-hidden="true">🥚</span></button>
-        </div>
+        {stickerGrid.map(({ row, stagger, cells }) => <div key={row} className={'home-sticker-row' + (stagger ? ' is-stagger' : '')}>
+          {cells.map(({ col, tilt }) => {
+            const isEggCell = eggSpot && row === eggSpot.row && col === eggSpot.col
+            return <div key={col} className="home-sticker-cell" style={{ '--tilt': `${tilt}deg` }}>
+              {isEggCell && <button
+                type="button"
+                className="home-egg home-sticker-egg"
+                aria-label="Œuf"
+                onClick={crackEgg}
+              ><span aria-hidden="true">🥚</span></button>}
+            </div>
+          })}
+        </div>)}
       </div>
-    </div>}
+    </div>
     {open && <Modal title="Timothée Chalamet" className="home-egg-reveal" closeOnBackdrop={false} close={closeEgg}>
       {portraitSrc && <img src={portraitSrc} alt="" />}
     </Modal>}
