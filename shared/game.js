@@ -29,6 +29,8 @@ export const profileBadgePalette = ['⭐', '🔥', '👑', '🎯', '🚀', '💎
 // Éléments de la bannière que l'on peut déplacer et redimensionner librement
 // (type Figma) : la photo/avatar, le pseudo et les badges. Les positions sont
 // exprimées en % de la bannière, « s » est l'échelle (0.4 à 3).
+// (Conservé pour la compatibilité des profils existants ; la bannière affichée
+// est désormais une disposition compacte automatique.)
 export const bannerElements = ['photo', 'name', 'roleBadge', 'roleTitle', 'badges']
 export const defaultBannerLayout = {
   photo: { x: 15, y: 50, s: 1 },
@@ -102,6 +104,8 @@ export function sanitizeNameStyle(input = {}) {
   }
   if (isAvatarPhoto(source.photoPreview, maxAvatarPreviewLength)) style.photoPreview = source.photoPreview
   style.photoMode = source.photoMode === 'side' ? 'side' : 'full'
+  style.photoY = clampNumber(source.photoY, 0, 100, 24)
+  style.photoListY = clampNumber(source.photoListY, 0, 100, 24)
   style.layout = sanitizeLayout(source.layout)
   return style
 }

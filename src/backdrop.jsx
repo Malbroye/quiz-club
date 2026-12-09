@@ -4,10 +4,10 @@ import React, { useRef } from 'react'
 // (et pas quand on relâche la souris en dehors d'un champ pendant une sélection de
 // texte, par exemple en sélectionnant son pseudo). On compare donc l'endroit du
 // « pointer down » à celui du « click ».
-export function Backdrop({ onClose, label, cardClassName = '', children }) {
+export function Backdrop({ onClose, label, cardClassName = '', overlayClassName = '', children }) {
   const downOnBackdrop = useRef(false)
   return <div
-    className="stats-modal"
+    className={'stats-modal' + (overlayClassName ? ' ' + overlayClassName : '')}
     role="dialog"
     aria-modal="true"
     aria-label={label}

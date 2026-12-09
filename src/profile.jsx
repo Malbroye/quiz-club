@@ -75,10 +75,14 @@ export function PlayerName({ player, plain = false }) {
   const hasBackground = backdrop !== 'none' && Boolean(background)
   if (hasBackground) {
     color ??= nameColors[0].hex
-    const backgroundLight = luminance(background)
-    const textLight = luminance(color)
-    if ((Math.max(backgroundLight, textLight) + .05) / (Math.min(backgroundLight, textLight) + .05) < 4.5) {
-      color = backgroundLight > .179 ? '#000' : '#fff'
+    if (backdrop === 'glass') {
+      if (luminance(color) < 0.08) color = '#ffffff'
+    } else {
+      const backgroundLight = luminance(background)
+      const textLight = luminance(color)
+      if ((Math.max(backgroundLight, textLight) + .05) / (Math.min(backgroundLight, textLight) + .05) < 3.0) {
+        color = backgroundLight > .25 ? '#0b0c0f' : '#ffffff'
+      }
     }
   }
   const style = {}
@@ -86,11 +90,12 @@ export function PlayerName({ player, plain = false }) {
   if (hasBackground) {
     if (backdrop === 'gradient') style.background = `linear-gradient(135deg, ${background}, ${background2})`
     else if (backdrop === 'glass') {
-      style.background = `linear-gradient(135deg, ${alphaColor(background, .34)}, ${alphaColor(background2, .12)})`
-      style.backdropFilter = 'blur(6px)'
+      style.background = `linear-gradient(135deg, ${alphaColor(background, .38)}, ${alphaColor(background2, .16)})`
+      style.backdropFilter = 'blur(10px)'
+      style.WebkitBackdropFilter = 'blur(10px)'
     } else style.background = background
-    const paddingX = clampValue(player.namePaddingX ?? 6, 0, 24)
-    const paddingY = clampValue(player.namePaddingY ?? 2, 0, 16)
+    const paddingX = clampValue(player.namePaddingX ?? 10, 0, 24)
+    const paddingY = clampValue(player.namePaddingY ?? 3, 0, 16)
     const marginX = clampValue(player.nameMarginX ?? 0, 0, 24)
     const marginY = clampValue(player.nameMarginY ?? 0, 0, 24)
     const radius = clampValue(player.nameRadius ?? 999, 0, 999)
@@ -100,9 +105,11 @@ export function PlayerName({ player, plain = false }) {
     style.margin = `${marginY}px ${marginX}px`
     style.borderRadius = `${radius === 999 ? 999 : radius}px`
     style.display = 'inline-block'
-    style.lineHeight = '1.35'
-    if (borderWidth > 0) style.border = `${borderWidth}px solid ${isCustomNameColor(player.nameBorderColor) ? player.nameBorderColor : (color ?? background)}`
-    if (shadow > 0) style.boxShadow = `0 0 ${shadow}px ${alphaColor(isCustomNameColor(player.nameBorderColor) ? player.nameBorderColor : (color ?? background), .45)}`
+    style.lineHeight = '1.3'
+    const glowColor = isCustomNameColor(player.nameBorderColor) ? player.nameBorderColor : background
+    if (borderWidth > 0) style.border = `${borderWidth}px solid ${isCustomNameColor(player.nameBorderColor) ? player.nameBorderColor : (backdrop === 'glass' ? alphaColor(background, .75) : (color ?? background))}`
+    else if (backdrop === 'glass') style.border = `1px solid ${alphaColor(background, .42)}`
+    if (shadow > 0) style.boxShadow = `0 0 ${shadow}px ${alphaColor(glowColor, .62)}, 0 4px 12px rgba(0,0,0,.35)`
   }
   if (player.nameFont === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
   else if (player.nameFont === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"

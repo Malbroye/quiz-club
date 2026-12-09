@@ -1,86 +1,173 @@
-import React, { useEffect, useRef } from 'react'
-import { PlayerAvatar, PlayerBadges, PlayerName, RoleTitle } from './profile.jsx'
-import { defaultBannerLayout } from '../shared/game.js'
+import React from 'react'
+import { Crown, Trophy, Zap } from 'lucide-react'
+import { PlayerName, RoleTitle } from './profile.jsx'
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+const number = new Intl.NumberFormat('fr-FR')
 
-function readPos(layout, key) {
-  const item = layout?.[key] ?? defaultBannerLayout[key]
-  return { x: item.x, y: item.y, s: item.s }
+export function playerPhotoUrl(player) {
+  return player?.photoPreview ?? player?.photo ?? player?.picture ?? null
 }
 
-// Bannière libre (type Figma) : la photo/avatar, le pseudo et les badges sont
-// positionnés en % de la carte et mis à l'échelle. En mode « editable », on peut
-// les glisser pour les déplacer et tirer la poignée pour les redimensionner.
-export function BannerCanvas({ player, editable = false, onLayoutChange, height = 170, style, bare = false, hidePhoto = false }) {
-  const canvasRef = useRef(null)
-  const dragRef = useRef(null)
+function clampPhotoPos(value, fallback = 24) {
+  const n = Number(value)
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fallback
+}
 
-  useEffect(() => () => { dragRef.current = null }, [])
+// Emblème métallique flottant en haut des cartes du Podium (#1 couronne or, #2 coupe argent, #3 blason bronze).
+export function RankCrest({ rank }) {
+  if (rank === 1) {
+    return <div className="lb-crest is-1" aria-hidden="true">
+      <svg viewBox="0 0 56 46" width="54" height="44" fill="none">
+        <defs>
+          <linearGradient id="crest-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fff2a6" />
+            <stop offset="45%" stopColor="#ffd200" />
+            <stop offset="100%" stopColor="#b87d00" />
+          </linearGradient>
+        </defs>
+        <path d="M5 13L16 22L28 6L40 22L51 13L46 39C45.6 41.2 43.8 42.8 41.5 42.8H14.5C12.2 42.8 10.4 41.2 10 39L5 13Z" fill="url(#crest-gold)" stroke="#fff3b0" strokeWidth="1.6" strokeLinejoin="round" />
+        <circle cx="28" cy="5.5" r="3" fill="#fff4b8" />
+        <circle cx="5" cy="12" r="2.4" fill="#ffe066" />
+        <circle cx="51" cy="12" r="2.4" fill="#ffe066" />
+      </svg>
+      <span>1</span>
+    </div>
+  }
+  if (rank === 2) {
+    return <div className="lb-crest is-2" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+        <defs>
+          <linearGradient id="crest-silver" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f5f8fc" />
+            <stop offset="50%" stopColor="#b6c2d1" />
+            <stop offset="100%" stopColor="#6c788a" />
+          </linearGradient>
+        </defs>
+        <path d="M10 8H38V21C38 29 32 35 24 37C16 35 10 29 10 21V8Z" fill="url(#crest-silver)" stroke="#e6eef8" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M10 12H5.5C5.5 18 7.5 22 10 23M38 12H42.5C42.5 18 40.5 22 38 23" stroke="#d0dbe8" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M18 42H30M24 37V42" stroke="#c3cfde" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+      <span>2</span>
+    </div>
+  }
+  return <div className="lb-crest is-3" aria-hidden="true">
+    <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+      <defs>
+        <linearGradient id="crest-bronze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffd0a6" />
+          <stop offset="50%" stopColor="#d4844a" />
+          <stop offset="100%" stopColor="#7a3e16" />
+        </linearGradient>
+      </defs>
+      <path d="M24 5L39 12V24C39 33.2 32.6 39.8 24 43C15.4 39.8 9 33.2 9 24V12L24 5Z" fill="url(#crest-bronze)" stroke="#ffcca0" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+    <span>3</span>
+  </div>
+}
 
-  function begin(event, key, mode) {
-    if (!editable) return
-    event.preventDefault()
-    const rect = canvasRef.current.getBoundingClientRect()
-    const pos0 = readPos(player.layout, key)
-    const drag = { key, mode, pos0, startX: event.clientX, startY: event.clientY, rect }
-    dragRef.current = drag
+// Affiche la photo du joueur EN GRAND dans le cadre (plein cadre ou fondu à gauche)
+// avec réglage indépendant de la hauteur (photoListY en mode liste, photoY en podium).
+export function CardPhotoBackdrop({ player, variant = 'row' }) {
+  const photo = playerPhotoUrl(player)
+  if (!photo) return null
+  const mode = variant === 'podium' ? 'podium' : (player?.photoMode === 'side' ? 'side' : 'full')
+  const posY = variant === 'podium' ? clampPhotoPos(player?.photoY, 24) : clampPhotoPos(player?.photoListY, 24)
+  return <div className={`lb-card-photo is-${mode}`} aria-hidden="true">
+    <img src={photo} alt="" referrerPolicy="no-referrer" style={{ objectPosition: `center ${posY}%` }} />
+  </div>
+}
 
-    const onMove = (ev) => {
-      if (dragRef.current !== drag) return
-      if (drag.mode === 'move') {
-        const x = clamp(drag.pos0.x + ((ev.clientX - drag.startX) / drag.rect.width) * 100, 0, 100)
-        const y = clamp(drag.pos0.y + ((ev.clientY - drag.startY) / drag.rect.height) * 100, 0, 100)
-        onLayoutChange?.({ ...(player.layout ?? {}), [drag.key]: { ...drag.pos0, x, y } })
-      } else {
-        const delta = (ev.clientX - drag.startX) - (ev.clientY - drag.startY)
-        const s = clamp(drag.pos0.s + (delta / drag.rect.width) * 2, 0.4, 3)
-        onLayoutChange?.({ ...(player.layout ?? {}), [drag.key]: { ...drag.pos0, s } })
-      }
-    }
-    const onUp = () => {
-      if (dragRef.current === drag) dragRef.current = null
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
+// Carte Podium style collector :
+// emblème de rang flottant tout en haut, photo réglable en hauteur, pseudo stylisé,
+// pilule de rôle proprement remplie sur la ligne centrale, score et statistiques en bas.
+export function PodiumCollectorCard({ player, rank = 1, points = 0, winRate = 0, wins = 0, self = false, style, onClick, preview = false }) {
+  const photo = playerPhotoUrl(player)
+  const posY = clampPhotoPos(player?.photoY, 24)
+  const showRoleTitle = Boolean(player?.title) && player?.showRoleTitle !== false
+  const Tag = onClick && !preview ? 'button' : 'div'
+  const interactiveProps = onClick && !preview
+    ? { type: 'button', onClick, 'aria-label': `Voir les statistiques de ${player?.name ?? 'ce joueur'}` }
+    : {}
+
+  return <Tag
+    className={`lb-pcard rank-${rank}` + (self ? ' self' : '') + (photo ? ' has-photo' : '') + (preview ? ' is-preview' : '')}
+    style={style}
+    {...interactiveProps}
+  >
+    <RankCrest rank={rank} />
+
+    <div className="lb-pcard-inner">
+      <div className="lb-pcard-media">
+        {photo
+          ? <img className="lb-pcard-img" src={photo} alt="" referrerPolicy="no-referrer" style={{ objectPosition: `center ${posY}%` }} />
+          : <div className="lb-pcard-emoji-stage" aria-hidden="true"><span>{player?.avatar ?? '👾'}</span></div>}
+        <div className="lb-pcard-scrim" aria-hidden="true" />
+        <div className="lb-pcard-hero-content">
+          <div className="lb-pcard-name">
+            <PlayerName player={player ?? { name: 'Ton pseudo' }} />
+          </div>
+        </div>
+      </div>
+
+      <div className="lb-pcard-divider">
+        {showRoleTitle && <RoleTitle player={player} />}
+      </div>
+
+      <div className="lb-pcard-footer">
+        <div className="lb-pcard-score">
+          <strong>{number.format(points)}</strong>
+          <span>PTS</span>
+        </div>
+        <div className="lb-pcard-stats">
+          <span><Trophy size={12} aria-hidden="true" /> {winRate}% Victoires</span>
+          <span className="lb-dot" aria-hidden="true">·</span>
+          <span><Zap size={12} aria-hidden="true" /> {number.format(wins)} victoire{wins > 1 ? 's' : ''}</span>
+        </div>
+      </div>
+    </div>
+  </Tag>
+}
+
+// Aperçu fidèle dans l'éditeur de profil (Podium collector ou ligne du Classement Général).
+export function BannerCanvas({ player, rank = 1, points = 1250, winRate = 25, wins = 4, meta = '78 % · 14 parties · 4 🏆', style, variant = 'podium' }) {
+  if (variant === 'podium') {
+    return <PodiumCollectorCard
+      player={player}
+      rank={rank <= 3 ? rank : 1}
+      points={points}
+      winRate={winRate}
+      wins={wins}
+      style={style}
+      preview
+    />
   }
 
-  const photo = player.photoPreview ?? player.photo
-  const photoMode = player.photoMode === 'side' ? 'side' : 'full'
-  const photoAsBackground = Boolean(photo) && photoMode === 'full'
-  // Photo « plein cadre » = fond bord à bord. Photo « sur un côté » (ou avatar
-  // quand il n'y a pas de photo) = élément déplaçable.
-  const items = [
-    ...(photoAsBackground ? [] : [{ key: 'photo', className: 'banner-item-photo', render: () => (photo ? <img src={photo} alt="" /> : <PlayerAvatar player={player} />) }]),
-    { key: 'name', className: 'banner-item-name', render: () => <PlayerName player={player} /> },
-    ...(player.badge && player.showRoleBadge !== false ? [{ key: 'roleBadge', className: 'banner-item-role-badge', render: () => <span className="banner-role-emoji">{player.badge}</span> }] : []),
-    ...(player.title && player.showRoleTitle !== false ? [{ key: 'roleTitle', className: 'banner-item-role-title', render: () => <RoleTitle player={player} /> }] : []),
-    { key: 'badges', className: 'banner-item-badges', render: () => <PlayerBadges player={player} /> },
-  ]
+  const photo = playerPhotoUrl(player)
+  const showRoleTitle = Boolean(player?.title) && player?.showRoleTitle !== false
 
-  return <div ref={canvasRef} className={'banner-canvas' + (editable ? ' editable' : '') + (bare ? ' is-bare' : '')} style={{ height, ...style }}>
-    {photoAsBackground && !hidePhoto && <img className="banner-photo-bg" src={photo} alt="" />}
-    {photoAsBackground && !hidePhoto && <span className="banner-photo-shade" aria-hidden="true" />}
-    {items.map(({ key, className, render }) => {
-      const pos = readPos(player.layout, key)
-      return <div
-        key={key}
-        className={'banner-item ' + className}
-        style={{ left: pos.x + '%', top: pos.y + '%', '--banner-scale': pos.s }}
-        onPointerDown={editable ? (event) => begin(event, key, 'move') : undefined}
-      >
-        <span className="banner-item-content">{render()}</span>
-        {editable && <button
-          type="button"
-          className="banner-item-resize"
-          aria-label="Redimensionner"
-          title="Glisser pour redimensionner"
-          onPointerDown={(event) => { event.stopPropagation(); begin(event, key, 'resize') }}
-        />}
+  return <div
+    className={'banner-canvas' + (photo ? ' has-photo' : '') + (player?.photoMode === 'side' ? ' photo-side' : '')}
+    style={style}
+  >
+    <CardPhotoBackdrop player={player} variant="row" />
+    <span className={'lb-row-rank' + (rank <= 3 ? ` rank-${rank}` : '')}>
+      {rank === 1 && <Crown size={12} aria-hidden="true" />}
+      #{rank}
+    </span>
+    {!photo && <span className="lb-player-avatar size-md">
+      <span className="lb-player-emoji">{player?.avatar ?? '👾'}</span>
+    </span>}
+    <div className="banner-identity">
+      <div className="banner-name-line">
+        <PlayerName player={player ?? { name: 'Ton pseudo' }} />
+        {showRoleTitle && <RoleTitle player={player} />}
       </div>
-    })}
-    {editable && <p className="banner-canvas-hint">Glisse les éléments pour les déplacer · tire la poignée ⤡ pour les redimensionner.</p>}
+      {meta && <span className="banner-meta">{meta}</span>}
+    </div>
+    {points != null && <div className="lb-row-score is-pill">
+      {rank === 1 && <Trophy size={14} aria-hidden="true" />}
+      <strong>{number.format(points)}</strong>
+      <small>pts</small>
+    </div>}
   </div>
 }
