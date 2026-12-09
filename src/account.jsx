@@ -209,6 +209,10 @@ export function useAccount() {
 
   const setPlayerRole = useCallback((id, changes) => request('/api/admin/player', { method: 'POST', body: JSON.stringify({ id, ...changes }) }), [request])
 
+  const createFakePlayer = useCallback((data) => request('/api/admin/player/fake', { method: 'POST', body: JSON.stringify(data) }), [request])
+
+  const deletePlayer = useCallback((id) => request(`/api/admin/player/${encodeURIComponent(id)}`, { method: 'DELETE' }), [request])
+
   const setStyle = useCallback((next) => request('/api/style', { method: 'POST', body: JSON.stringify(next) }).then((data) => { setStyleState(data.style); return data.style }), [request])
 
   const loadRoles = useCallback(() => request('/api/roles'), [request])
@@ -220,7 +224,7 @@ export function useAccount() {
     return request('/api/stats', { method: 'POST', body: JSON.stringify(stats) }).then(() => true).catch(() => false)
   }, [request, session?.token])
 
-  return { session, googleClientId, style, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, setStyle, loadRoles, setRoles, submitStats }
+  return { session, googleClientId, style, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, setStyle, loadRoles, setRoles, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {
@@ -1612,11 +1616,19 @@ export function AccountPanel({ account }) {
 }
 
 function AdminPanel({ account }) {
-  const { loadAdminPlayers, setPlayerRole, loadRoles } = account
+  const { session, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, loadRoles } = account
   const [players, setPlayers] = useState([])
   const [roles, setRolesList] = useState([])
   const [error, setError] = useState('')
   const [drafts, setDrafts] = useState({})
+  const [confirmDelete, setConfirmDelete] = useState('')
+  const [busyId, setBusyId] = useState('')
+  const [showFakeForm, setShowFakeForm] = useState(false)
+  const [creatingFake, setCreatingFake] = useState(false)
+  const [fakeForm, setFakeForm] = useState({
+    name: '', avatar: '', role: '', mode: 'quiz',
+    totalPoints: '4500', games: '8', wins: '3', correct: '32', wrong: '12', bestStreak: '7',
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -1637,24 +1649,113 @@ function AdminPanel({ account }) {
     }
   }
 
+  async function handleCreateFake(random = false, event) {
+    if (event) event.preventDefault()
+    if (creatingFake) return
+    setCreatingFake(true)
+    setError('')
+    try {
+      const payload = random
+        ? { random: true, role: fakeForm.role || null }
+        : {
+            random: false,
+            name: fakeForm.name,
+            avatar: fakeForm.avatar || undefined,
+            role: fakeForm.role || null,
+            mode: fakeForm.mode,
+            totalPoints: Number(fakeForm.totalPoints) || 0,
+            games: Number(fakeForm.games) || 1,
+            wins: Number(fakeForm.wins) || 0,
+            correct: Number(fakeForm.correct) || 0,
+            wrong: Number(fakeForm.wrong) || 0,
+            bestStreak: Number(fakeForm.bestStreak) || 0,
+          }
+      const data = await createFakePlayer(payload)
+      if (data.player) setPlayers((list) => [...list, data.player])
+      if (!random) setFakeForm((current) => ({ ...current, name: '' }))
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setCreatingFake(false)
+    }
+  }
+
+  async function handleDelete(id) {
+    if (busyId) return
+    setBusyId(id)
+    setError('')
+    try {
+      await deletePlayer(id)
+      setPlayers((list) => list.filter((item) => item.id !== id))
+      setConfirmDelete('')
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setBusyId('')
+    }
+  }
+
   return <section className="admin-panel">
-    <div className="section-head"><h2>Administration · Rôles</h2><ShieldCheck size={20} /></div>
-    <p className="field-note">Attribue un rôle à n’importe quel compte Google.</p>
+    <div className="section-head"><h2>Administration · Joueurs &amp; rôles</h2><ShieldCheck size={20} /></div>
+    <p className="field-note">Gère les rôles, crée des comptes fake pour tester le classement ou supprime un compte.</p>
+    <div className="admin-fake-bar">
+      <button type="button" className="button secondary small" onClick={() => handleCreateFake(true)} disabled={creatingFake}>
+        <Sparkles size={14} /> {creatingFake ? 'Création…' : 'Générer un faux joueur'}
+      </button>
+      <button type="button" className="button secondary small" onClick={() => setShowFakeForm((value) => !value)}>
+        <Plus size={14} /> {showFakeForm ? 'Masquer le formulaire' : 'Compte fake personnalisé'}
+      </button>
+    </div>
+    {showFakeForm && <form className="admin-fake-form" onSubmit={(event) => handleCreateFake(false, event)}>
+      <div className="admin-fake-grid">
+        <label className="field-label">Pseudo<input value={fakeForm.name} maxLength={20} placeholder="Aléatoire si vide" onChange={(event) => setFakeForm((f) => ({ ...f, name: event.target.value }))} /></label>
+        <label className="field-label">Avatar<select value={fakeForm.avatar} onChange={(event) => setFakeForm((f) => ({ ...f, avatar: event.target.value }))}>
+          <option value="">Aléatoire</option>
+          {avatars.map((emoji) => <option key={emoji} value={emoji}>{emoji}</option>)}
+        </select></label>
+        <label className="field-label">Rôle<select value={fakeForm.role} onChange={(event) => setFakeForm((f) => ({ ...f, role: event.target.value }))}>
+          <option value="">Aucun rôle</option>
+          {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
+        </select></label>
+        <label className="field-label">Mode<select value={fakeForm.mode} onChange={(event) => setFakeForm((f) => ({ ...f, mode: event.target.value }))}>
+          {modeMeta.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select></label>
+        <label className="field-label">Points<input type="number" min="0" value={fakeForm.totalPoints} onChange={(event) => setFakeForm((f) => ({ ...f, totalPoints: event.target.value }))} /></label>
+        <label className="field-label">Parties<input type="number" min="1" value={fakeForm.games} onChange={(event) => setFakeForm((f) => ({ ...f, games: event.target.value }))} /></label>
+        <label className="field-label">Victoires<input type="number" min="0" value={fakeForm.wins} onChange={(event) => setFakeForm((f) => ({ ...f, wins: event.target.value }))} /></label>
+        <label className="field-label">Bonnes rép.<input type="number" min="0" value={fakeForm.correct} onChange={(event) => setFakeForm((f) => ({ ...f, correct: event.target.value }))} /></label>
+        <label className="field-label">Mauvaises<input type="number" min="0" value={fakeForm.wrong} onChange={(event) => setFakeForm((f) => ({ ...f, wrong: event.target.value }))} /></label>
+        <label className="field-label">Meilleure série<input type="number" min="0" value={fakeForm.bestStreak} onChange={(event) => setFakeForm((f) => ({ ...f, bestStreak: event.target.value }))} /></label>
+      </div>
+      <button type="submit" className="button primary small" disabled={creatingFake}>
+        <Plus size={14} /> {creatingFake ? 'Création…' : 'Créer ce compte fake'}
+      </button>
+    </form>}
     {error && <p className="error-text" role="alert">{error}</p>}
     {players.length === 0 ? <p className="field-note">Aucun compte enregistré.</p> : <ul className="admin-list">
       {players.map((player) => {
         const value = drafts[player.id]?.role !== undefined ? drafts[player.id].role : (player.role ?? '')
+        const isSelf = session?.player?.id === player.id
+        const isFake = !player.email || String(player.id).startsWith('fake-')
         return <li key={player.id}>
           <RankedAvatar player={player} />
           <div className="admin-player">
             <strong>{player.name}<RoleTitle player={player} /></strong>
-            <small>{player.email}</small>
+            <small>{isFake ? 'Compte fake' : player.email} · {number.format(player.total_points ?? 0)} pts · {number.format(player.games ?? 0)} parties</small>
             <div className="admin-controls">
               <select value={value} onChange={(event) => setDrafts((current) => ({ ...current, [player.id]: { ...current[player.id], role: event.target.value || null } }))}>
                 <option value="">Aucun rôle</option>
                 {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
               </select>
               <button className="button primary small" onClick={() => save(player.id, player)}>OK</button>
+              {!isSelf && (confirmDelete === player.id ? <>
+                <button type="button" className="button primary small admin-delete-confirm" onClick={() => handleDelete(player.id)} disabled={busyId === player.id}>
+                  {busyId === player.id ? '…' : 'Confirmer'}
+                </button>
+                <button type="button" className="button secondary small" onClick={() => setConfirmDelete('')} disabled={busyId === player.id}>Annuler</button>
+              </> : <button type="button" className="button secondary small admin-delete-btn" aria-label={`Supprimer ${player.name}`} title="Supprimer du classement" onClick={() => setConfirmDelete(player.id)}>
+                <Trash2 size={14} />
+              </button>)}
             </div>
           </div>
         </li>

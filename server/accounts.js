@@ -24,6 +24,84 @@ const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().sl
 const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
 const gameModes = ['quiz', 'blind', 'bac', 'intrus', 'pixel', 'price', 'rent', 'geo', 'personality', 'arcade']
 const extraModes = ['bac', 'intrus', 'pixel', 'price']
+const fakeNames = ['Luna', 'Milo', 'Sacha', 'Chloé', 'Théo', 'Nora', 'Léo', 'Zack', 'Iris', 'Kévin', 'Maya', 'Hugo', 'Jade', 'Tom', 'Léa', 'Noah']
+const fakeAvatars = ['👾', '🦊', '🐱', '🐼', '🐸', '🦁', '🐙', '🦄', '🐝', '🦉', '🐧', '🦖', '🚀', '⚡', '🔥', '👑']
+
+function randInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1))
+}
+
+function buildFakeStats(playerId, input = {}) {
+  const int = (value, fallback = 0) => (Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback)
+  const row = emptyStatsRow(playerId)
+  const useRandom = input.random === true || (input.totalPoints === undefined && input.games === undefined)
+  if (useRandom) {
+    const activeModes = gameModes.filter(() => Math.random() < 0.65)
+    if (!activeModes.length) activeModes.push('quiz', 'bac')
+    let totalGames = 0
+    let totalWins = 0
+    let totalPoints = 0
+    for (const mode of activeModes) {
+      const g = randInt(1, 14)
+      const w = mode === 'personality' ? 0 : randInt(0, g)
+      const p = mode === 'personality' ? 0 : g * randInt(450, 2400) + w * randInt(300, 900)
+      const gameKey = mode === 'blind' ? 'blind_tests' : `${mode}_games`
+      row[gameKey] = g
+      row[`${mode}_wins`] = w
+      row[`${mode}_points`] = p
+      totalGames += g
+      totalWins += w
+      totalPoints += p
+    }
+    row.games = totalGames
+    row.wins = totalWins
+    row.total_points = totalPoints
+    row.correct = randInt(10, 140)
+    row.wrong = randInt(4, 65)
+    row.timeouts = randInt(0, 15)
+    row.timed_correct = Math.max(1, Math.floor(row.correct * 0.8))
+    row.response_ms = row.timed_correct * randInt(1800, 6200)
+    row.best_streak = randInt(2, Math.min(18, row.correct))
+    row.best_score = randInt(1200, Math.max(2500, Math.min(18000, totalPoints || 4000)))
+    const themePool = [...quizThemeIds].filter((id) => id !== 'adult')
+    for (let i = 0; i < 3; i += 1) {
+      const id = themePool[randInt(0, themePool.length - 1)]
+      const g = randInt(1, 6)
+      row.quiz_theme_stats[id] = { games: g, wins: randInt(0, g) }
+    }
+    const genrePool = [...blindGenreIds]
+    for (let i = 0; i < 2; i += 1) {
+      const id = genrePool[randInt(0, genrePool.length - 1)]
+      const g = randInt(1, 5)
+      row.blind_genre_stats[id] = { games: g, wins: randInt(0, g) }
+    }
+    row.last_seen = Date.now()
+    return row
+  }
+
+  const mode = gameModes.includes(input.mode) ? input.mode : 'quiz'
+  const games = Math.max(1, int(input.games, 5))
+  const wins = Math.min(games, int(input.wins, 1))
+  const totalPoints = int(input.totalPoints, 3500)
+  const correct = int(input.correct, games * 4)
+  const wrong = int(input.wrong, games * 2)
+  const bestStreak = int(input.bestStreak, Math.min(8, Math.max(1, correct)))
+  row.games = games
+  row.wins = wins
+  row.total_points = totalPoints
+  row[mode === 'blind' ? 'blind_tests' : `${mode}_games`] = games
+  row[`${mode}_wins`] = wins
+  row[`${mode}_points`] = totalPoints
+  row.correct = correct
+  row.wrong = wrong
+  row.timeouts = int(input.timeouts, 0)
+  row.timed_correct = correct
+  row.response_ms = correct * randInt(2100, 4800)
+  row.best_streak = bestStreak
+  row.best_score = int(input.bestScore, Math.round(totalPoints / Math.max(1, games)))
+  row.last_seen = Date.now()
+  return row
+}
 const quizThemeIds = new Set(themeOptions.map(({ id }) => id))
 const blindGenreIds = new Set(blindGenres.map(({ id }) => id))
 
@@ -578,6 +656,41 @@ export function openAccounts(filename) {
     resetLeaderboard() {
       db.exec('DELETE FROM stats; DELETE FROM stats_solo;')
     },
+    createFakePlayer(adminToken, input = {}) {
+      const admin = this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const id = `fake-${randomUUID().slice(0, 8)}`
+      const name = cleanName(input.name) || `${fakeNames[randInt(0, fakeNames.length - 1)]}${randInt(10, 99)}`
+      const avatar = typeof input.avatar === 'string' && input.avatar.trim() ? input.avatar.trim().slice(0, 8) : fakeAvatars[randInt(0, fakeAvatars.length - 1)]
+      const validIds = rolesList().map((item) => item.id)
+      const role = validIds.includes(input.role) ? input.role : null
+      const now = Date.now()
+      insertPlayer.run(id, name, avatar, null, null, null, role, null, null, null, now)
+      const s = buildFakeStats(id, input)
+      upsertStats.run(
+        id, s.games, s.blind_tests, s.quiz_games, s.bac_games, s.intrus_games, s.pixel_games, s.price_games,
+        s.rent_games, s.geo_games, s.personality_games, s.arcade_games,
+        s.wins, s.quiz_wins, s.blind_wins, s.bac_wins, s.intrus_wins, s.pixel_wins, s.price_wins,
+        s.rent_wins, s.geo_wins, s.personality_wins, s.arcade_wins,
+        JSON.stringify(s.quiz_theme_stats), JSON.stringify(s.blind_genre_stats),
+        s.correct, s.wrong, s.timeouts, s.response_ms, s.timed_correct, s.best_streak, s.best_score,
+        s.total_points, s.quiz_points, s.blind_points, s.bac_points, s.intrus_points, s.pixel_points, s.price_points,
+        s.rent_points, s.geo_points, s.personality_points, s.arcade_points, now,
+      )
+      return { ...decorate(playerRow(id)), total_points: s.total_points, games: s.games }
+    },
+    deletePlayer(adminToken, targetId) {
+      const admin = this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      if (!targetId || targetId === admin.id) throw new Error('Tu ne peux pas supprimer ton propre compte.')
+      const target = playerRow(targetId)
+      if (!target) throw new Error('Joueur introuvable.')
+      db.prepare('DELETE FROM sessions WHERE player_id = ?').run(targetId)
+      db.prepare('DELETE FROM stats WHERE player_id = ?').run(targetId)
+      db.prepare('DELETE FROM stats_solo WHERE player_id = ?').run(targetId)
+      db.prepare('DELETE FROM players WHERE id = ?').run(targetId)
+      return true
+    },
     setPlayerRole(adminToken, targetId, changes = {}) {
       const admin = this.playerByToken(adminToken)
       if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
@@ -1031,6 +1144,79 @@ export function openSupabaseAccounts({ url, key }) {
       try { await req('stats_solo?player_id=not.is.null', { method: 'DELETE' }) } catch {}
       try { await req('settings?key=like.solo-stats:*', { method: 'DELETE' }) } catch {}
       try { await req('settings?key=like.mode-stats:*', { method: 'DELETE' }) } catch {}
+    },
+    async createFakePlayer(adminToken, input = {}) {
+      const admin = await this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      const id = `fake-${randomUUID().slice(0, 8)}`
+      const name = cleanName(input.name) || `${fakeNames[randInt(0, fakeNames.length - 1)]}${randInt(10, 99)}`
+      const avatar = typeof input.avatar === 'string' && input.avatar.trim() ? input.avatar.trim().slice(0, 8) : fakeAvatars[randInt(0, fakeAvatars.length - 1)]
+      const list = await rolesList()
+      const validIds = list.map((item) => item.id)
+      const role = validIds.includes(input.role) ? input.role : null
+      const now = Date.now()
+      await req('players', {
+        method: 'POST',
+        body: JSON.stringify({ id, name, avatar, email: null, picture: null, photo: null, role, created_at: now }),
+      })
+      const s = buildFakeStats(id, input)
+      await req('stats', {
+        method: 'POST',
+        body: JSON.stringify({
+          player_id: id,
+          games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games,
+          rent_games: s.rent_games, personality_games: s.personality_games, arcade_games: s.arcade_games,
+          wins: s.wins, quiz_wins: s.quiz_wins, blind_wins: s.blind_wins,
+          rent_wins: s.rent_wins, personality_wins: s.personality_wins, arcade_wins: s.arcade_wins,
+          quiz_theme_stats: s.quiz_theme_stats, blind_genre_stats: s.blind_genre_stats,
+          correct: s.correct, wrong: s.wrong, timeouts: s.timeouts,
+          response_ms: s.response_ms, timed_correct: s.timed_correct, best_streak: s.best_streak, best_score: s.best_score,
+          total_points: s.total_points, quiz_points: s.quiz_points, blind_points: s.blind_points,
+          rent_points: s.rent_points, personality_points: s.personality_points, arcade_points: s.arcade_points,
+          last_seen: now,
+        }),
+      })
+      if (s.geo_games || s.geo_wins || s.geo_points) {
+        try {
+          await req(`stats?player_id=eq.${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ geo_games: s.geo_games, geo_wins: s.geo_wins, geo_points: s.geo_points }),
+          })
+        } catch { /* Colonnes geo optionnelles tant que schema.sql n'est pas ré-exécuté */ }
+      }
+      const extraPatch = {}
+      for (const m of extraModes) {
+        if (s[`${m}_games`] || s[`${m}_wins`] || s[`${m}_points`]) {
+          extraPatch[`${m}_games`] = s[`${m}_games`]
+          extraPatch[`${m}_wins`] = s[`${m}_wins`]
+          extraPatch[`${m}_points`] = s[`${m}_points`]
+        }
+      }
+      if (Object.keys(extraPatch).length) {
+        try {
+          await req(`stats?player_id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(extraPatch) })
+        } catch { /* Colonnes optionnelles */ }
+        await setSetting(extraModeSettingKey(id, 'multi'), JSON.stringify(extraPatch))
+      }
+      const design = list.find((item) => item.id === role) ?? null
+      return {
+        id, name, avatar, email: null, picture: null, photo: null, role, created_at: now,
+        badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null,
+        pillFont: design?.font ?? null, pillSolid: design?.solid === true,
+        total_points: s.total_points, games: s.games,
+      }
+    },
+    async deletePlayer(adminToken, targetId) {
+      const admin = await this.playerByToken(adminToken)
+      if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
+      if (!targetId || targetId === admin.id) throw new Error('Tu ne peux pas supprimer ton propre compte.')
+      const target = await getPlayer(targetId)
+      if (!target) throw new Error('Joueur introuvable.')
+      await req(`players?id=eq.${encodeURIComponent(targetId)}`, { method: 'DELETE' })
+      try { await req(`settings?key=eq.${encodeURIComponent(soloSettingKey(targetId))}`, { method: 'DELETE' }) } catch {}
+      try { await req(`settings?key=eq.${encodeURIComponent(extraModeSettingKey(targetId, 'multi'))}`, { method: 'DELETE' }) } catch {}
+      try { await req(`settings?key=eq.${encodeURIComponent(extraModeSettingKey(targetId, 'solo'))}`, { method: 'DELETE' }) } catch {}
+      return true
     },
     async setPlayerRole(adminToken, targetId, changes = {}) {
       const admin = await this.playerByToken(adminToken)

@@ -228,6 +228,24 @@ app.post('/api/admin/player', async (request, response) => {
   }
 })
 
+app.post('/api/admin/player/fake', async (request, response) => {
+  try {
+    const player = await accounts.createFakePlayer(bearerToken(request), request.body ?? {})
+    response.json({ ok: true, player })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+app.delete('/api/admin/player/:id', async (request, response) => {
+  try {
+    await accounts.deletePlayer(bearerToken(request), request.params.id)
+    response.json({ ok: true })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
 app.get('/api/style', async (_request, response) => response.json({ ok: true, style: await accounts.getStyle() }))
 
 app.post('/api/style', async (request, response) => {
