@@ -220,7 +220,7 @@ export function useAccount() {
     return request('/api/stats', { method: 'POST', body: JSON.stringify(stats) }).then(() => true).catch(() => false)
   }, [request, session?.token])
 
-  return { session, googleClientId, style, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, setStyle, loadRoles, setRoles, submitStats }
+  return { session, googleClientId, style, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, setStyle, loadRoles, setRoles, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {
