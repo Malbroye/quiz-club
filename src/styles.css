@@ -1415,17 +1415,18 @@ input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px col
 .lb-filter-summary span::before { content: "· "; }
 
 .lb-ranking { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.lb-rank-row { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-dark); cursor: pointer; transition: border-color .15s, background .15s; }
+.lb-rank-row { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-dark); cursor: pointer; transition: border-color .15s, background .15s; }
 .lb-rank-row:hover { border-color: var(--line-strong); background: var(--panel); }
 .lb-rank-row.self { border-color: var(--gold-line); background: linear-gradient(135deg, var(--gold-soft), var(--panel-dark) 70%); box-shadow: 0 0 0 1px var(--gold-line) inset; }
-.lb-rank-badge { position: absolute; z-index: 2; top: 8px; left: 10px; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 750; }
+.lb-rank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lb-rank-badge { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 750; }
 .lb-rank-badge.top { border-color: transparent; background: transparent; }
-.lb-rank-medal { font-size: 20px; line-height: 1; }
+.lb-rank-medal { font-size: 18px; line-height: 1; }
 .lb-rank-badge.top > span:last-child { color: var(--gold); font-size: 10px; }
-.lb-rank-points { position: absolute; z-index: 2; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 5px; color: var(--gold); font-size: 20px; font-weight: 850; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lb-rank-points { display: inline-flex; align-items: center; gap: 5px; color: var(--gold); font-size: 20px; font-weight: 850; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lb-rank-points svg { color: var(--gold); }
 .lb-rank-points small { color: var(--muted); font-size: 10px; font-weight: 600; }
-.lb-rank-banner { position: relative; min-height: 112px; margin: 20px -2px 2px; }
+.lb-rank-banner { position: relative; min-height: 116px; margin: 0; }
 .lb-rank-main { min-width: 0; display: grid; gap: 4px; }
 .lb-rank-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lb-rank-top strong { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; font-size: 14px; }
@@ -1494,6 +1495,7 @@ input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px col
 .profile-live-badges .lb-rank-modes { margin-top: 1px; }
 /* Bannière libre (drag & drop type Figma) */
 .banner-canvas { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-dark); }
+.banner-canvas.is-bare { border: 0; border-radius: 0; background: transparent; }
 .banner-item { position: absolute; transform: translate(-50%, -50%) scale(var(--banner-scale, 1)); transform-origin: center; }
 .banner-item-content { display: inline-flex; align-items: center; gap: 6px; }
 .banner-item-photo img { display: block; width: 92px; height: 92px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line-strong); box-shadow: 0 8px 22px #0007; image-rendering: auto; }

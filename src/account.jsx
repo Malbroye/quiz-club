@@ -494,12 +494,14 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
           aria-label={`Voir les statistiques de ${row.name}`}
         >
-          <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
-            {row.rank <= 3 && row.showRankMedal !== false && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
-            <span>#{row.rank}</span>
-          </span>
-          <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
-          <div className="lb-rank-banner"><BannerCanvas player={row} height={112} /></div>
+          <div className="lb-rank-head">
+            <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
+              {row.rank <= 3 && row.showRankMedal !== false && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
+              <span>#{row.rank}</span>
+            </span>
+            <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
+          </div>
+          <div className="lb-rank-banner"><BannerCanvas player={row} height={116} bare /></div>
           <div className="lb-rank-main">
             <div className="lb-rank-top">
               <strong>
@@ -927,7 +929,7 @@ export function ProfileEditor({ account, player, onSaved, onClose, className = '
     </div>
 
     <div className="profile-editor-canvas">
-      <BannerCanvas player={preview} editable onLayoutChange={(layout) => change({ layout })} height={190} style={cardFrame(draft)} />
+      <BannerCanvas player={preview} editable onLayoutChange={(layout) => change({ layout })} height={160} style={cardFrame(draft)} />
     </div>
 
     <div className="profile-editor-grid">

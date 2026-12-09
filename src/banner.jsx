@@ -12,7 +12,7 @@ function readPos(layout, key) {
 // Bannière libre (type Figma) : la photo/avatar, le pseudo et les badges sont
 // positionnés en % de la carte et mis à l'échelle. En mode « editable », on peut
 // les glisser pour les déplacer et tirer la poignée pour les redimensionner.
-export function BannerCanvas({ player, editable = false, onLayoutChange, height = 170, style }) {
+export function BannerCanvas({ player, editable = false, onLayoutChange, height = 170, style, bare = false }) {
   const canvasRef = useRef(null)
   const dragRef = useRef(null)
 
@@ -54,7 +54,7 @@ export function BannerCanvas({ player, editable = false, onLayoutChange, height 
     { key: 'badges', className: 'banner-item-badges', render: () => <PlayerBadges player={player} /> },
   ]
 
-  return <div ref={canvasRef} className={'banner-canvas' + (editable ? ' editable' : '')} style={{ height, ...style }}>
+  return <div ref={canvasRef} className={'banner-canvas' + (editable ? ' editable' : '') + (bare ? ' is-bare' : '')} style={{ height, ...style }}>
     {items.map(({ key, className, render }) => {
       const pos = readPos(player.layout, key)
       return <div
