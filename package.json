@@ -3,19 +3,23 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "node server/index.js --dev",
     "server": "node server/index.js",
     "media:download": "node scripts/download-media.js",
     "media:scrape": "node scripts/download-media.js --scrapling",
     "rents:scrape": "node scripts/download-rents.js",
+    "geo:scrape": "node scripts/download-geo.js",
     "build": "vite build && node scripts/standalone.js",
     "start": "node server/index.js"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.0",
     "express": "^4.22.2",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.546.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

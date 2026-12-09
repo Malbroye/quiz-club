@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Banknote, BarChart3, Check, ChevronLeft, ChevronRight, CircleHelp, Crown, Disc3, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LogOut, Palette, Pencil, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, X, Zap } from 'lucide-react'
+import { ArrowLeft, Banknote, BarChart3, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LogOut, Palette, Pencil, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
 import { PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
-import { BannerCanvas, CardPhotoBackdrop, PodiumCollectorCard, playerPhotoUrl } from './banner.jsx'
+import { BannerCanvas, CardPhotoBackdrop, PodiumCollectorCard, playerPhotoUrl, readPhotoListY, readPhotoY } from './banner.jsx'
 
 const sessionKey = 'qc-account'
 const number = new Intl.NumberFormat('fr-FR')
@@ -203,7 +203,7 @@ export function useAccount() {
     return data.player
   }, [request, session?.token])
 
-  const loadLeaderboard = useCallback(() => request('/api/leaderboard'), [request])
+  const loadLeaderboard = useCallback((scope = 'multi') => request(`/api/leaderboard?scope=${scope === 'solo' ? 'solo' : 'multi'}`), [request])
 
   const loadAdminPlayers = useCallback(() => request('/api/admin/players'), [request])
 
@@ -260,9 +260,15 @@ export function RankedAvatar({ player, size = 'tiny', showAvatar = true }) {
   </span>
 }
 
-export function AccountButton({ session, onOpen }) {
-  if (!session) return <button className="header-help" onClick={onOpen} aria-label="Connexion"><UserRound size={17} /> <span>Connexion</span></button>
-  return <button className="header-help account-chip" onClick={onOpen} aria-label="Mon compte et classement"><AccountAvatar player={session.player} size="tiny" /><span className="account-chip-name">{session.player.name}</span></button>
+export function AccountButton({ session, onOpen, status }) {
+  if (!session) return <button className="header-help account-login-btn" onClick={onOpen} aria-label="Connexion"><UserRound size={17} /> <span>Connexion</span></button>
+  return <button className="header-help account-chip" onClick={onOpen} aria-label="Mon compte et classement">
+    <AccountAvatar player={session.player} size="tiny" />
+    <span className="account-chip-meta">
+      <span className="account-chip-name">{session.player.name}</span>
+      {status && <span className="account-chip-status" data-tone={status.tone}><i aria-hidden="true" />{status.label}</span>}
+    </span>
+  </button>
 }
 
 function Tooltip({ tip, children, inline = false }) {
@@ -321,11 +327,12 @@ function StatTile({ label, value, accent = false, hint }) {
 function modeCounts(stats) {
   const blind = stats?.blind_tests ?? 0
   const rent = stats?.rent_games ?? 0
+  const geo = stats?.geo_games ?? 0
   const personality = stats?.personality_games ?? 0
   const arcade = stats?.arcade_games ?? 0
   const games = stats?.games ?? 0
-  const quiz = stats?.quiz_games ?? Math.max(0, games - blind - rent - personality - arcade)
-  return { quiz, blind, rent, personality, arcade }
+  const quiz = stats?.quiz_games ?? Math.max(0, games - blind - rent - geo - personality - arcade)
+  return { quiz, blind, rent, geo, personality, arcade }
 }
 
 function modeWins(stats) {
@@ -333,6 +340,7 @@ function modeWins(stats) {
     quiz: stats?.quiz_wins ?? 0,
     blind: stats?.blind_wins ?? 0,
     rent: stats?.rent_wins ?? 0,
+    geo: stats?.geo_wins ?? 0,
     personality: stats?.personality_wins ?? 0,
     arcade: stats?.arcade_wins ?? 0,
   }
@@ -373,11 +381,12 @@ function modePoints(stats) {
   const quiz = stats?.quiz_points ?? 0
   const blind = stats?.blind_points ?? 0
   const rent = stats?.rent_points ?? 0
+  const geo = stats?.geo_points ?? 0
   const personality = stats?.personality_points ?? 0
   const arcade = stats?.arcade_points ?? 0
   // Compatibilité avec les anciennes lignes : les points non détaillés vont au quiz.
-  const detailed = quiz + blind + rent + personality + arcade
-  return { global: total, quiz: detailed ? quiz : total, blind, rent, personality, arcade }
+  const detailed = quiz + blind + rent + geo + personality + arcade
+  return { global: total, quiz: detailed ? quiz : total, blind, rent, geo, personality, arcade }
 }
 
 const modePointFilters = [
@@ -385,6 +394,7 @@ const modePointFilters = [
   { id: 'quiz', label: 'Quiz', filterLabel: 'Quiz', field: 'quiz_points', hint: 'Points gagnés dans les quiz classiques, illustrés et adultes.' },
   { id: 'blind', label: 'Blind test', filterLabel: 'Blind tests', field: 'blind_points', hint: 'Points gagnés dans les Blind Tests Musicaux.' },
   { id: 'rent', label: 'Loyers', filterLabel: 'Loyers', field: 'rent_points', hint: 'Points gagnés dans Devine le Loyer, bonus de victoire inclus.' },
+  { id: 'geo', label: 'Où suis-je ?', filterLabel: 'Où suis-je ?', field: 'geo_points', hint: 'Points gagnés dans Où suis-je ? (GeoGuessr), bonus de victoire inclus.' },
   { id: 'arcade', label: 'Arcade', filterLabel: 'Arcade', field: 'arcade_points', hint: 'Points gagnés dans Snake des potes.' },
 ]
 
@@ -392,6 +402,7 @@ const modeMeta = [
   { id: 'quiz', label: 'Quiz', Icon: CircleHelp, hint: 'Parties de quiz classique, illustré ou adulte.' },
   { id: 'blind', label: 'Blind test', Icon: Disc3, hint: 'Parties de Blind Test Musical.' },
   { id: 'rent', label: 'Loyers', Icon: Banknote, hint: 'Parties de Devine le Loyer, classique ou battle.' },
+  { id: 'geo', label: 'Où suis-je ?', Icon: Compass, hint: 'Parties de Où suis-je ? (exploration 360°).' },
   { id: 'personality', label: 'Questionnaires', Icon: HeartHandshake, hint: 'Tests de personnalité terminés.' },
   { id: 'arcade', label: 'Arcade', Icon: Gamepad2, hint: 'Parties de Snake des potes terminées.' },
 ]
@@ -956,8 +967,8 @@ function readProfileDraft(source) {
     modeBadges: Array.isArray(style.modeBadges) ? [...style.modeBadges] : [],
     layout: style.layout && typeof style.layout === 'object' ? { ...defaultBannerLayout, ...style.layout } : defaultBannerLayout,
     photoMode: style.photoMode === 'side' ? 'side' : 'full',
-    photoY: Number.isFinite(Number(style.photoY)) ? Math.min(100, Math.max(0, Number(style.photoY))) : 24,
-    photoListY: Number.isFinite(Number(style.photoListY)) ? Math.min(100, Math.max(0, Number(style.photoListY))) : 24,
+    photoY: readPhotoY(style),
+    photoListY: readPhotoListY(style),
   }
 }
 
@@ -1015,12 +1026,17 @@ export function ProfileEditor({ account, player, rank = 1, stats, onSaved, onClo
   const [error, setError] = useState('')
   const [photoBusy, setPhotoBusy] = useState(false)
   const dirty = useRef(false)
+  const justSaved = useRef(false)
   const loadedId = useRef(player?.id)
 
   useEffect(() => {
     if (loadedId.current === player?.id && dirty.current) return
     setDraft(readProfileDraft(player))
-    setSaved(false)
+    if (justSaved.current) {
+      justSaved.current = false
+    } else {
+      setSaved(false)
+    }
     setError('')
     dirty.current = false
     loadedId.current = player?.id
@@ -1098,11 +1114,25 @@ export function ProfileEditor({ account, player, rank = 1, stats, onSaved, onClo
     setSaving(true); setError('')
     try {
       const { name: _name, avatar, photo, ...banner } = draft
-      await account.updateProfile({ name, avatar, photo: photo ?? null, banner })
+      const photoY = Number.isFinite(Number(draft.photoY)) ? Math.min(100, Math.max(0, Number(draft.photoY))) : 24
+      const photoListY = Number.isFinite(Number(draft.photoListY)) ? Math.min(100, Math.max(0, Number(draft.photoListY))) : 24
+      const nextLayout = {
+        ...defaultBannerLayout,
+        ...(banner.layout && typeof banner.layout === 'object' ? banner.layout : {}),
+        photo: { x: photoListY, y: photoY, s: 2 },
+      }
+      justSaved.current = true
+      await account.updateProfile({
+        name,
+        avatar,
+        photo: photo ?? null,
+        banner: { ...banner, photoY, photoListY, layout: nextLayout },
+      })
       dirty.current = false
       setSaved(true)
       onSaved?.()
     } catch (problem) {
+      justSaved.current = false
       setError(problem.message)
     } finally {
       setSaving(false)
@@ -1479,12 +1509,13 @@ export function AccountPanel({ account }) {
   const { session, logout, loadProfile, loadLeaderboard } = account
   const [profile, setProfile] = useState(null)
   const [leaderboard, setLeaderboard] = useState([])
+  const [scope, setScope] = useState('multi')
   const [tab, setTab] = useState('style')
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    loadLeaderboard()
+    loadLeaderboard(scope)
       .then((data) => { if (!cancelled) setLeaderboard(data.players ?? []) })
       .catch((problem) => { if (!cancelled) setError(problem.message) })
     if (session) {
@@ -1493,15 +1524,21 @@ export function AccountPanel({ account }) {
         .catch(() => {})
     }
     return () => { cancelled = true }
-  }, [session?.token, loadLeaderboard, loadProfile, session])
+  }, [session?.token, scope, loadLeaderboard, loadProfile, session])
 
-  const stats = profile?.stats
+  const stats = scope === 'solo' ? (profile?.soloStats ?? null) : profile?.stats
+  const activeRank = scope === 'solo' ? (profile?.soloRank ?? profile?.rank) : profile?.rank
   const isGuest = !session
 
   const refresh = () => {
     loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
-    loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+    loadLeaderboard(scope).then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
   }
+
+  const scopeToggle = <div className="lb-scope-switch is-compact" role="group" aria-label="Type de statistiques">
+    <button type="button" className="lb-scope-btn" aria-pressed={scope === 'multi'} onClick={() => setScope('multi')}><Users size={13} aria-hidden="true" /> Multijoueur</button>
+    <button type="button" className="lb-scope-btn" aria-pressed={scope === 'solo'} onClick={() => setScope('solo')}><UserRound size={13} aria-hidden="true" /> Solo</button>
+  </div>
 
   return <div className="account-panel">
     <section className="account-head">
@@ -1524,7 +1561,7 @@ export function AccountPanel({ account }) {
       <>
         <LoginMenu account={account} onError={setError} />
         <section className="account-board">
-          <div className="section-head"><h2>Classement</h2><Trophy size={20} /></div>
+          <div className="section-head"><h2>Classement</h2>{scopeToggle}</div>
           <GlobalRankingList leaderboard={leaderboard} selfId={null} showPodium={false} />
         </section>
       </>
@@ -1536,12 +1573,14 @@ export function AccountPanel({ account }) {
           <button type="button" role="tab" aria-selected={tab === 'board'} onClick={() => setTab('board')}><Trophy size={14} /> Classement</button>
         </div>
 
-        {tab === 'style' && <ProfileEditor account={account} player={profile?.player ?? session.player} rank={profile?.rank ?? 1} stats={stats} onSaved={refresh} />}
+        {tab === 'style' && <ProfileEditor account={account} player={profile?.player ?? session.player} rank={profile?.rank ?? 1} stats={profile?.stats} onSaved={refresh} />}
         {tab === 'stats' && <section className="account-profile">
+          <div className="account-scope-bar">{scopeToggle}</div>
           <PlayerStatsGrid stats={stats} />
-          {profile && <p className="account-rank">Classement : <strong>#{profile.rank}</strong> sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}.</p>}
+          {profile && <p className="account-rank">Classement ({scope === 'solo' ? 'Solo' : 'Multijoueur'}) : <strong>#{activeRank}</strong> sur {number.format(profile.totalPlayers)} joueur{profile.totalPlayers > 1 ? 's' : ''}.</p>}
         </section>}
         {tab === 'board' && <section className="account-board is-flat">
+          <div className="account-scope-bar">{scopeToggle}</div>
           <GlobalRankingList leaderboard={leaderboard} selfId={session?.player?.id} showPodium={false} />
         </section>}
       </>
@@ -1723,6 +1762,7 @@ export function LeaderboardPage({ account, onClose }) {
   const { session, googleClientId, loginWithGoogle, logout, loadProfile, loadLeaderboard } = account
   const [profile, setProfile] = useState(null)
   const [leaderboard, setLeaderboard] = useState([])
+  const [scope, setScope] = useState('multi')
   const [mode, setMode] = useState('global')
   const [error, setError] = useState('')
   const [backend, setBackend] = useState(null)
@@ -1740,20 +1780,20 @@ export function LeaderboardPage({ account, onClose }) {
 
   useEffect(() => {
     let cancelled = false
-    loadLeaderboard().then((data) => { if (!cancelled) setLeaderboard(data.players ?? []) }).catch((problem) => { if (!cancelled) setError(problem.message) })
+    loadLeaderboard(scope).then((data) => { if (!cancelled) setLeaderboard(data.players ?? []) }).catch((problem) => { if (!cancelled) setError(problem.message) })
     if (session) loadProfile().then((data) => { if (!cancelled && data) setProfile(data) }).catch(() => {})
     return () => { cancelled = true }
-  }, [session?.token, loadLeaderboard, loadProfile])
+  }, [session?.token, scope, loadLeaderboard, loadProfile])
 
   useEffect(() => {
     if (!session) return
     function refreshProfileData() {
       loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
-      loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+      loadLeaderboard(scope).then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
     }
     window.addEventListener('qc-profile-updated', refreshProfileData)
     return () => window.removeEventListener('qc-profile-updated', refreshProfileData)
-  }, [session?.token, loadProfile, loadLeaderboard])
+  }, [session?.token, scope, loadProfile, loadLeaderboard])
 
   useEffect(() => {
     if (!editorOpen) return
@@ -1770,10 +1810,10 @@ export function LeaderboardPage({ account, onClose }) {
     .map((row, index) => ({ ...row, rank: index + 1 }))
 
   const me = profile?.player ?? session?.player
-  const myStats = profile?.stats
   const myIndex = session?.player?.id ? ranked.findIndex((row) => row.id === session.player.id) : -1
   const myRankedRow = myIndex >= 0 ? ranked[myIndex] : null
-  const myRank = myRankedRow?.rank ?? profile?.rank ?? null
+  const myStats = (scope === 'solo' ? (profile?.soloStats ?? myRankedRow) : (profile?.stats ?? myRankedRow))
+  const myRank = myRankedRow?.rank ?? (scope === 'solo' ? profile?.soloRank : profile?.rank) ?? null
   const myPoints = myRankedRow?.activePoints ?? myStats?.total_points ?? 0
   const abovePlayer = myIndex > 0 ? ranked[myIndex - 1] : null
   const pointsToNext = abovePlayer ? Math.max(1, abovePlayer.activePoints - myPoints) : 0
@@ -1790,7 +1830,7 @@ export function LeaderboardPage({ account, onClose }) {
 
   const refreshAll = () => {
     loadProfile().then((data) => { if (data) setProfile(data) }).catch(() => {})
-    loadLeaderboard().then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
+    loadLeaderboard(scope).then((data) => setLeaderboard(data.players ?? [])).catch(() => {})
   }
 
   return <main className="game-page leaderboard-page lb-page">
@@ -1799,12 +1839,20 @@ export function LeaderboardPage({ account, onClose }) {
         <div className="lb-title-row">
           <h1 className="display lb-heading">Classement</h1>
           <span className={'lb-season-pill' + (backend?.comptes === 'supabase' ? ' is-live' : '')}>
-            SAISON 1 · EN COURS
+            {scope === 'solo' ? 'MODE SOLO' : 'SAISON 1 · MULTI'}
           </span>
         </div>
-        <p className="lb-subtitle">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} jouée{totalGames > 1 ? 's' : ''}</p>
+        <p className="lb-subtitle">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} {scope === 'solo' ? 'en solo' : 'en multijoueur'}</p>
       </div>
       <div className="lb-topbar-right">
+        <div className="lb-scope-switch" role="group" aria-label="Filtrer Solo ou Multijoueur">
+          <button type="button" className="lb-scope-btn" aria-pressed={scope === 'multi'} onClick={() => setScope('multi')}>
+            <Users size={14} aria-hidden="true" /> Multijoueur
+          </button>
+          <button type="button" className="lb-scope-btn" aria-pressed={scope === 'solo'} onClick={() => setScope('solo')}>
+            <UserRound size={14} aria-hidden="true" /> Solo
+          </button>
+        </div>
         <div className="lb-filters" role="group" aria-label="Filtrer par mode">
           {modePointFilters.map(({ id, label, filterLabel, hint }) => <Tooltip key={id} tip={hint} inline>
             <button type="button" className="lb-filter" aria-pressed={mode === id} onClick={() => setMode(id)}>{filterLabel ?? label}</button>
@@ -1830,9 +1878,9 @@ export function LeaderboardPage({ account, onClose }) {
     </section>}
 
     <div className="lb-dashboard">
-      <section className="lb-table-card" aria-label="Classement Général">
+      <section className="lb-table-card" aria-label={scope === 'solo' ? 'Classement Solo' : 'Classement Multijoueur'}>
         <div className="lb-table-head">
-          <h2>Classement Général</h2>
+          <h2>{scope === 'solo' ? 'Classement Solo' : 'Classement Multijoueur'}</h2>
           <span className="lb-table-hint">Clique sur un joueur pour ses stats</span>
         </div>
 

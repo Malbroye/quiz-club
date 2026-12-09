@@ -133,7 +133,7 @@ function openRentRound(room, now) {
       points: 0, error: null, accuracyPoints: 0, speedPoints: 0, correct: false, damage: 0,
     }
     if (!eliminated && player.bot) {
-      entry.botAt = now + Math.round(duration * (0.16 + Math.random() * 0.42))
+      entry.botAt = now + Math.round(Math.min(24_000, duration * (0.07 + Math.random() * 0.28)))
       entry.botGuess = botGuess(listing.rent, player.id)
     }
     entries.set(player.id, entry)
@@ -198,7 +198,7 @@ function finishRentRound(room, now) {
     if (room.local && room.players.get(room.hostId)?.eliminated) session.battleOver = true
   }
   room.ranking = rentRanking(room)
-  session.nextAt = room.local ? 0 : now + rentRevealDuration
+  session.nextAt = 0
   session.finishedAt = now
   room.phase = 'rents-reveal'
 }
@@ -268,7 +268,6 @@ export function actRents(room, id, action, now = Date.now()) {
 
   if (type === 'next' && room.phase === 'rents-reveal') {
     if (action.round !== session.index) throw new Error('Cette manche est déjà terminée.')
-    if (!room.local && now < session.nextAt) throw new Error('Laisse quelques secondes pour lire le résultat.')
     advanceRents(room, now)
     return
   }
@@ -312,7 +311,7 @@ export function tickRents(room, now = Date.now()) {
     }
     return changed
   }
-  if (room.phase === 'rents-reveal' && !room.local && now >= session.nextAt) {
+  if (room.phase === 'rents-reveal' && !room.local && session.nextAt > 0 && now >= session.nextAt) {
     advanceRents(room, now)
     return true
   }
@@ -357,6 +356,7 @@ export function rentsView(room, id, now = Date.now()) {
     openedAt: round?.openedAt ?? 0,
     deadline: entry?.deadline ?? 0,
     answered: round ? [...round.entries].filter(([playerId, item]) => item.locked && !room.players.get(playerId)?.eliminated).length : 0,
+    answeredIds: round ? [...round.entries].filter(([playerId, item]) => item.locked && !room.players.get(playerId)?.eliminated).map(([playerId]) => playerId) : [],
     listing: listed && {
       id: listed.id,
       market: listed.market,

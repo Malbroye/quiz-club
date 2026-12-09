@@ -3,8 +3,10 @@ import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { act, addPlayer, createRoom, creatorsCode, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
+import { normalizeSeenHistory } from '../shared/questionSelector.js'
 import { aimArcade, arcadeFrame, arcadeStep, tickArcade } from '../shared/arcade.js'
 import { rentWinBonus } from '../shared/rents.js'
+import { geoWinBonus } from '../shared/geo.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
 import { openAccounts, openSupabaseAccounts, verifyGoogleIdToken } from './accounts.js'
 
@@ -29,7 +31,7 @@ const rooms = new Map((storage?.load() ?? []).map((record) => {
   return [record.room.code, record]
 }))
 // Historique global des questions déjà posées (survit au redémarrage via SQLite).
-const globalHistory = new Set(storage?.loadHistory?.() ?? [])
+let globalHistory = normalizeSeenHistory(storage?.loadHistory?.())
 // On accepte plusieurs noms de variables (souvent mal nommées sur Render).
 // L'URL Supabase est PUBLIQUE (pas un secret) : on la met en secours si elle manque,
 // pour que la présence de la clé suffise à activer Supabase.
@@ -90,14 +92,17 @@ app.post('/api/me', async (request, response) => {
   response.json({ ok: true, player })
 })
 
-app.get('/api/leaderboard', async (_request, response) => {
-  response.json({ ok: true, players: await accounts.leaderboard(100) })
+app.get('/api/leaderboard', async (request, response) => {
+  const scope = request.query?.scope === 'solo' ? 'solo' : 'multi'
+  response.json({ ok: true, scope, players: await accounts.leaderboard(100, scope) })
 })
 
 app.post('/api/stats', async (request, response) => {
   const me = await accounts.me(bearerToken(request))
   if (!me) return response.status(401).json({ ok: false, error: 'Connecte-toi pour enregistrer tes scores.' })
-  await accounts.recordStats(me.player.id, request.body ?? {})
+  // Les stats envoyées par le client viennent toujours du mode solo local :
+  // elles ne peuvent jamais gonfler le classement multijoueur.
+  await accounts.recordStats(me.player.id, { ...(request.body ?? {}), scope: 'solo' })
   response.json({ ok: true })
 })
 
@@ -147,6 +152,7 @@ app.get('/api/open-rooms', (_request, response) => {
     players: record.room.players.size,
     personality: Boolean(record.room.personality),
     rents: Boolean(record.room.rents),
+    geo: Boolean(record.room.geo),
     blind: record.room.settings.blindGenres.length > 0,
     groupHome: record.room.groupHome,
   }))
@@ -180,6 +186,7 @@ if (isDevelopment) {
 
 function roomMode(room) {
   if (room.rents) return 'rent'
+  if (room.geo) return 'geo'
   if (room.personality) return 'personality'
   if (room.arcade) return 'arcade'
   return room.settings.blindGenres.length > 0 ? 'blind' : 'quiz'
@@ -220,9 +227,14 @@ async function recordFinalStats(record) {
   const mode = roomMode(record.room)
   const quizLike = mode === 'quiz' || mode === 'blind'
   const winner = gameWinner(record.room, mode)
+  const humanCount = [...record.room.players.values()].filter((player) => !player.bot).length
+  // Une partie en ligne jouée seul (avec ou sans bots) compte en Solo,
+  // pour empêcher le grind en solitaire sur le classement Multijoueur.
+  const scope = humanCount >= 2 ? 'multi' : 'solo'
   for (const player of record.room.players.values()) {
     if (player.bot || !player.accountId) continue
     const stats = {
+      scope,
       mode,
       won: Boolean(winner && winner.id === player.id),
       themes: mode === 'quiz' ? record.room.settings.themes : [],
@@ -242,6 +254,9 @@ async function recordFinalStats(record) {
     } else if (mode === 'rent') {
       stats.points = (player.score ?? 0) + (player.id === winner?.id ? rentWinBonus : 0)
       stats.bestScore = player.score ?? 0
+    } else if (mode === 'geo') {
+      stats.points = (player.score ?? 0) + (player.id === winner?.id ? geoWinBonus : 0)
+      stats.bestScore = player.score ?? 0
     } else if (mode === 'arcade') {
       stats.points = player.score ?? 0
       stats.bestScore = player.score ?? 0
@@ -253,7 +268,7 @@ async function recordFinalStats(record) {
 function publish(record, now = Date.now()) {
   const previousPhase = record.lastPhase
   record.lastPhase = record.room.phase
-  const finalPhases = new Set(['final', 'rents-final', 'personality-final', 'arcade-final'])
+  const finalPhases = new Set(['final', 'rents-final', 'geo-final', 'personality-final', 'arcade-final'])
   if (finalPhases.has(record.room.phase) && previousPhase !== record.room.phase) {
     recordFinalStats(record).catch((error) => console.error('Stats non enregistrées :', error?.message || error))
   }
@@ -368,6 +383,11 @@ io?.on('connection', (socket) => {
         rentDuration: payload.rentDuration,
         rentMarket: payload.rentMarket,
         rentBattle: payload.rentBattle === true,
+        geoGuess: payload.geoGuess === true,
+        geoTotal: payload.geoTotal,
+        geoDuration: payload.geoDuration,
+        geoMap: payload.geoMap,
+        geoAllowSearch: payload.geoAllowSearch === true,
         groupHome: payload.groupHome === true,
       })
       player = created.player
@@ -438,7 +458,82 @@ io?.on('connection', (socket) => {
     }
   })
 
-  handle('action', (input, now) => {
+async function verifyStreetViewLocation(loc) {
+  const raw = String(loc?.panoIdOrUrl || '').trim()
+  if (raw && !raw.startsWith('streetview:')) return { ok: true }
+  let lat = Number(loc?.lat)
+  let lng = Number(loc?.lng)
+  if (raw.startsWith('streetview:')) {
+    const parts = raw.slice('streetview:'.length).split(',').map(Number)
+    if (Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+      lat = parts[0]
+      lng = parts[1]
+    }
+  }
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return { ok: false }
+  try {
+    const payload = [
+      ['apiv3'],
+      [[null, null, lat, lng], 50],
+      [null, ['fr', 'FR'], null, null, null, null, null, null, [2], null, [[[2, true, 2]]]],
+      [[2, 6]],
+    ]
+    const resp = await fetch('https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/SingleImageSearch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json+protobuf' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(2500),
+    })
+    if (!resp.ok) return { ok: true }
+    const data = await resp.json()
+    const node = data?.[1]
+    const sourceType = node?.[1]?.[0]
+    const panoId = node?.[1]?.[1]
+    if (sourceType !== 2 || typeof panoId !== 'string' || panoId.length < 12) return { ok: false }
+    const coord = node?.[5]?.[0]?.[1]?.[0]
+    const snapLat = Number(coord?.[2])
+    const snapLng = Number(coord?.[3])
+    const heading = Number(node?.[5]?.[0]?.[1]?.[2]?.[0])
+    return {
+      ok: true,
+      lat: Number.isFinite(snapLat) ? snapLat : lat,
+      lng: Number.isFinite(snapLng) ? snapLng : lng,
+      heading: Number.isFinite(heading) ? Math.round(((heading % 360) + 360) % 360) : (Number(loc?.heading) || 0),
+    }
+  } catch {
+    return { ok: true }
+  }
+}
+
+async function ensureGeoRoundStreetView(record, now) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const session = record.room.geo
+    if (!session || record.room.phase !== 'geo' || !session.round?.location) return
+    const loc = session.round.location
+    const check = await verifyStreetViewLocation(loc)
+    if (check.ok) {
+      if (Number.isFinite(check.lat) && Number.isFinite(check.lng)) {
+        const updated = {
+          ...loc,
+          lat: Number(check.lat.toFixed(5)),
+          lng: Number(check.lng.toFixed(5)),
+          heading: check.heading,
+          panoIdOrUrl: `streetview:${check.lat.toFixed(5)},${check.lng.toFixed(5)},${check.heading}`,
+        }
+        session.round.location = updated
+        session.deck[session.index] = updated
+      }
+      return
+    }
+    try {
+      act(record.room, record.room.hostId, { type: 'geo-reroll', round: session.index }, now)
+    } catch {
+      return
+    }
+  }
+}
+
+  handle('action', async (input, now) => {
     const session = socket.data.session
     if (!session) throw new Error('Rejoins un salon pour jouer.')
     if (input?.type === 'leave') {
@@ -449,10 +544,13 @@ io?.on('connection', (socket) => {
     // Historique global des questions vues, conservé côté serveur (mémoire),
     // pour que les questions ne se répètent pas même si le cache du navigateur
     // est vidé ou si l'hôte change d'appareil.
-    if (input?.type === 'start') {
-      input.history = mergeQuestionHistory(input.history, [...globalHistory])
+    if (input?.type === 'start' || input?.type === 'ready') {
+      input.history = mergeQuestionHistory(input.history, globalHistory)
     }
     act(record.room, id, input, now)
+    if (record.room.geo && record.room.phase === 'geo' && (input?.type === 'start' || input?.type === 'next' || input?.type === 'geo-reroll')) {
+      await ensureGeoRoundStreetView(record, Date.now())
+    }
     if (input?.type === 'kick') {
       for (const [token, playerId] of record.tokens) {
         if (playerId === input.playerId) {
@@ -465,8 +563,8 @@ io?.on('connection', (socket) => {
         }
       }
     }
-    for (const questionId of record.room.questionHistory) globalHistory.add(questionId)
-    if (input?.type === 'start') storage?.saveHistory([...globalHistory])
+    globalHistory = mergeQuestionHistory(globalHistory, record.room.questionHistory)
+    if (input?.type === 'start' || input?.type === 'next') storage?.saveHistory(globalHistory)
     publish(record, now)
   })
 

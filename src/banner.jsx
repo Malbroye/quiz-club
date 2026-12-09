@@ -13,6 +13,21 @@ function clampPhotoPos(value, fallback = 24) {
   return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fallback
 }
 
+// Lit la hauteur de la photo (Podium ou Liste) depuis photoY/photoListY, avec
+// repli sur layout.photo (x = liste, y = podium quand s === 2) pour rester
+// 100 % compatible même si le serveur n'a pas encore redémarré.
+export function readPhotoY(player) {
+  if (player?.photoY != null && Number.isFinite(Number(player.photoY))) return clampPhotoPos(player.photoY, 24)
+  if (player?.layout?.photo?.s === 2 && Number.isFinite(Number(player.layout.photo.y))) return clampPhotoPos(player.layout.photo.y, 24)
+  return 24
+}
+
+export function readPhotoListY(player) {
+  if (player?.photoListY != null && Number.isFinite(Number(player.photoListY))) return clampPhotoPos(player.photoListY, 24)
+  if (player?.layout?.photo?.s === 2 && Number.isFinite(Number(player.layout.photo.x))) return clampPhotoPos(player.layout.photo.x, 24)
+  return 24
+}
+
 // Emblème métallique flottant en haut des cartes du Podium (#1 couronne or, #2 coupe argent, #3 blason bronze).
 export function RankCrest({ rank }) {
   if (rank === 1) {
@@ -71,7 +86,7 @@ export function CardPhotoBackdrop({ player, variant = 'row' }) {
   const photo = playerPhotoUrl(player)
   if (!photo) return null
   const mode = variant === 'podium' ? 'podium' : (player?.photoMode === 'side' ? 'side' : 'full')
-  const posY = variant === 'podium' ? clampPhotoPos(player?.photoY, 24) : clampPhotoPos(player?.photoListY, 24)
+  const posY = variant === 'podium' ? readPhotoY(player) : readPhotoListY(player)
   return <div className={`lb-card-photo is-${mode}`} aria-hidden="true">
     <img src={photo} alt="" referrerPolicy="no-referrer" style={{ objectPosition: `center ${posY}%` }} />
   </div>
@@ -82,7 +97,7 @@ export function CardPhotoBackdrop({ player, variant = 'row' }) {
 // pilule de rôle proprement remplie sur la ligne centrale, score et statistiques en bas.
 export function PodiumCollectorCard({ player, rank = 1, points = 0, winRate = 0, wins = 0, self = false, style, onClick, preview = false }) {
   const photo = playerPhotoUrl(player)
-  const posY = clampPhotoPos(player?.photoY, 24)
+  const posY = readPhotoY(player)
   const showRoleTitle = Boolean(player?.title) && player?.showRoleTitle !== false
   const Tag = onClick && !preview ? 'button' : 'div'
   const interactiveProps = onClick && !preview

@@ -6,21 +6,27 @@ import { ReadyControl } from './ready.jsx'
 
 const letters = 'ABCD'
 
-export function PersonalitySetup({ testId, setTestId, mode, setMode, grouped }) {
-  return <>
-    <fieldset className="personality-setup">
-      <legend className="field-label">Choisis ton test</legend>
-      {Object.entries(personalityTests).map(([id, test]) => <label className="personality-test-option" key={id}>
-        <input type="radio" name="personality-test" value={id} checked={testId === id} onChange={() => setTestId(id)} />
-        <span><strong>{test.title}</strong><small>{test.description}</small></span>
-      </label>)}
-    </fieldset>
-    {!grouped && <fieldset className="personality-formats">
-      <legend className="field-label">Avec qui ?</legend>
-      <label><input type="radio" name="personality-mode" checked={mode === 'create'} onChange={() => setMode('create')} /> Entre amis</label>
-      <label><input type="radio" name="personality-mode" checked={mode === 'local'} onChange={() => setMode('local')} /> En solo</label>
-    </fieldset>}
-  </>
+export function PersonalitySetup({ testId, setTestId }) {
+  return <div className="creator-fields">
+    <div className="creator-field">
+      <span className="creator-label">Choisis un questionnaire</span>
+      <div className="creator-test-list">
+        {Object.entries(personalityTests).map(([id, test]) => <button
+          type="button"
+          key={id}
+          className="creator-test-card"
+          aria-pressed={testId === id}
+          onClick={() => setTestId(id)}
+        >
+          <span className="creator-test-copy">
+            <strong>{test.title}</strong>
+            <small>{test.description}</small>
+          </span>
+          <span className="creator-test-count">{test.questions.length} Q</span>
+        </button>)}
+      </div>
+    </div>
+  </div>
 }
 
 export function PersonalityIntro({ testId }) {

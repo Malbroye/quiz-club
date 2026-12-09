@@ -2,6 +2,15 @@ import { illustratedCategory, adultCategory, questions, themeOptions, blindGenre
 import { actPersonality, getPersonalityTest, personalityView, tickPersonality } from './personality.js'
 import { actArcade, arcadeFrame, arcadeLimit } from './arcade.js'
 import { actRents, createRentsState, rentsView, tickRents } from './rents.js'
+import { actGeo, createGeoState, geoView, tickGeo } from './geo.js'
+import {
+  createEmptySeenHistory,
+  markQuestionsPlayed,
+  mergeSeenHistories,
+  resolveThemeKey,
+  seededShuffle,
+  selectQuestionsForTheme,
+} from './questionSelector.js'
 
 export const avatars = ['👾', '🦊', '🐸', '🤖', '🐙', '🦄', '👻', '🐼', '🐱', '👽', '🦖', '🐝']
 export const nameColors = [
@@ -23,7 +32,7 @@ export const nameDecorations = ['none', 'underline', 'boxed']
 export const nameAnimations = ['none', 'shimmer', 'pulse']
 export const nameBackdrops = ['none', 'solid', 'gradient', 'glass']
 export const cardDesigns = ['none', 'gradient', 'glow', 'neon', 'gold', 'glass', 'rainbow', 'stripes', 'sunset', 'ocean', 'fire', 'dashed']
-export const profileModes = ['quiz', 'blind', 'rent', 'personality', 'arcade']
+export const profileModes = ['quiz', 'blind', 'rent', 'geo', 'personality', 'arcade']
 export const profileBadgePalette = ['⭐', '🔥', '👑', '🎯', '🚀', '💎', '🎵', '🏆', '🦊', '👾', '💫', '⚡', '🍀', '🎮', '🧠', '😎']
 
 // Éléments de la bannière que l'on peut déplacer et redimensionner librement
@@ -104,9 +113,14 @@ export function sanitizeNameStyle(input = {}) {
   }
   if (isAvatarPhoto(source.photoPreview, maxAvatarPreviewLength)) style.photoPreview = source.photoPreview
   style.photoMode = source.photoMode === 'side' ? 'side' : 'full'
-  style.photoY = clampNumber(source.photoY, 0, 100, 24)
-  style.photoListY = clampNumber(source.photoListY, 0, 100, 24)
   style.layout = sanitizeLayout(source.layout)
+  const layoutPhotoFallback = style.layout?.photo?.s === 2 ? style.layout.photo : null
+  style.photoY = source.photoY != null && Number.isFinite(Number(source.photoY))
+    ? clampNumber(source.photoY, 0, 100, 24)
+    : clampNumber(layoutPhotoFallback?.y, 0, 100, 24)
+  style.photoListY = source.photoListY != null && Number.isFinite(Number(source.photoListY))
+    ? clampNumber(source.photoListY, 0, 100, 24)
+    : clampNumber(layoutPhotoFallback?.x, 0, 100, 24)
   return style
 }
 
@@ -196,16 +210,7 @@ const botSkill = [0.74, 0.55, 0.4]
 const questionIds = new Set(questions.map(({ id }) => id))
 
 export function mergeQuestionHistory(history, recent) {
-  const ordered = new Set()
-  for (const list of [history, recent]) {
-    if (!Array.isArray(list)) continue
-    for (const id of list) {
-      if (!questionIds.has(id)) continue
-      ordered.delete(id)
-      ordered.add(id)
-    }
-  }
-  return [...ordered]
+  return mergeSeenHistories(history, recent)
 }
 
 export function makeCode() {
@@ -439,18 +444,19 @@ export function addPlayer(room, profile, id = Array.from(crypto.getRandomValues(
   return player
 }
 
-export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, groupHome = false } = {}) {
+export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, geoGuess = false, geoTotal, geoDuration, geoMap, geoAllowSearch = false, groupHome = false } = {}) {
   if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
   if (arcade && (local || personalityTest)) throw new Error('L’arène se joue dans son propre salon en ligne.')
-  if (rentGuess && (arcade || personalityTest !== undefined)) throw new Error('Choisis un seul jeu.')
+  if ([arcade, personalityTest !== undefined, rentGuess, geoGuess].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
   const room = {
     code, local, players: new Map(), hostId: null, phase: 'lobby', settings: settingsFrom(defaultSettings),
-    deck: [], questionHistory: [], round: null, index: -1, ranking: [], touched: now, groupHome: !local && groupHome,
+    deck: [], questionHistory: createEmptySeenHistory(), round: null, index: -1, ranking: [], touched: now, groupHome: !local && groupHome,
     open: true,
   }
   if (personalityTest) room.personality = { testId: personalityTest, answers: {}, run: 0 }
   if (arcade) room.arcade = {}
   if (rentGuess) room.rents = createRentsState({ total: rentTotal, duration: rentDuration, market: rentMarket, battle: rentBattle })
+  if (geoGuess) room.geo = createGeoState({ total: geoTotal, duration: geoDuration, map: geoMap, allowSearch: geoAllowSearch })
   const player = addPlayer(room, profile)
   if (local && !room.personality) {
     botNames.forEach((name, index) => addPlayer(room, {
@@ -496,21 +502,27 @@ function rank(room) {
 
 const formatBlindAnswer = (track) => `${track.blind.artist} — ${track.blind.title}`
 
-function buildBlindChoices(question, pool) {
+function buildBlindChoices(question, pool, rng = Math.random) {
   const correct = formatBlindAnswer(question)
-  const distractors = shuffle(pool.filter((track) => track.id !== question.id && track.blind?.genre === question.blind.genre))
+  const distractors = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind?.genre === question.blind.genre), rng)
     .slice(0, 3)
     .map(formatBlindAnswer)
-  return shuffle([correct, ...distractors])
+  return seededShuffle([correct, ...distractors], rng)
 }
 
-function makeDeck(settings, history) {
+function makeDeck(settings, history, now = Date.now()) {
   const pool = questionPool(settings.themes, settings.blindGenres, settings.adultCountries, settings.adultFamousOnly, settings.blindDecade, settings.adultPornhubTop, settings.adultRecent)
-  const seen = new Set(history)
-  const fresh = pool.filter(({ id }) => !seen.has(id))
-  const freshLimit = Math.min(settings.total, fresh.length)
-  const categoryIds = [...new Set(pool.map((question) => question.category))]
-  const groups = shuffle(categoryIds.map((id) => shuffle(fresh.filter((question) => question.category === id))))
+  const themeKey = resolveThemeKey(settings)
+  const { selected, rng, nextHistory } = selectQuestionsForTheme({
+    pool,
+    themeId: themeKey,
+    count: settings.total,
+    history,
+    now,
+  })
+  const freshLimit = selected.length
+  const categoryIds = [...new Set(selected.map((question) => question.category))]
+  const groups = seededShuffle(categoryIds.map((id) => seededShuffle(selected.filter((question) => question.category === id), rng)), rng)
   const takeQuestion = (preferredGroups, match, prefer = match) => {
     for (const group of preferredGroups) {
       const preferred = group.findIndex((question) => match(question) && prefer(question))
@@ -534,27 +546,20 @@ function makeDeck(settings, history) {
   const binary = mediaCount < freshLimit && !ordered.some(isBinary) && takeQuestion(groups, isBinary)
   if (binary) ordered.push(binary)
   while (ordered.length < freshLimit) {
-    for (const group of shuffle(groups.filter((group) => group.length))) ordered.push(group.pop())
-  }
-  if (ordered.length < settings.total) {
-    const byId = new Map(pool.map((question) => [question.id, question]))
-    for (const id of history) {
-      if (byId.has(id)) ordered.push(byId.get(id))
-      if (ordered.length === settings.total) break
-    }
+    for (const group of seededShuffle(groups.filter((group) => group.length), rng)) ordered.push(group.pop())
   }
   const deck = ordered.slice(0, settings.total)
-  if (binary) {
-    const position = mediaCount + Math.floor(Math.random() * (freshLimit - mediaCount))
+  if (binary && freshLimit > mediaCount) {
+    const position = mediaCount + Math.floor(rng() * (freshLimit - mediaCount))
     ;[deck[mediaCount], deck[position]] = [deck[position], deck[mediaCount]]
   }
   // Évite de revoir un même leurre plusieurs fois dans la partie : chaque texte de
   // choix (bonne réponse ou leurre) n'apparaît qu'une seule fois dans le deck.
   const used = new Set()
-  const answerPool = shuffle(pool.filter((question) => !question.blind && !isBinary(question)).map((question) => question.choices[question.answer]))
-  return deck.map((question) => {
+  const answerPool = seededShuffle(pool.filter((question) => !question.blind && !isBinary(question)).map((question) => question.choices[question.answer]), rng)
+  const built = deck.map((question) => {
     if (question.blind) {
-      const choices = buildBlindChoices(question, pool)
+      const choices = buildBlindChoices(question, pool, rng)
       return { ...question, choices, answer: choices.indexOf(formatBlindAnswer(question)) }
     }
     if (isBinary(question)) return { ...question }
@@ -569,15 +574,16 @@ function makeDeck(settings, history) {
       }
     }
     for (const text of chosen) used.add(text)
-    const indexes = shuffle(chosen.map((_, index) => index))
+    const indexes = seededShuffle(chosen.map((_, index) => index), rng)
     return { ...question, choices: indexes.map((index) => chosen[index]), answer: indexes.indexOf(0) }
   })
+  return { deck: built, nextHistory }
 }
 
 function openRound(room, now) {
   room.index += 1
   const question = room.deck[room.index]
-  room.questionHistory = mergeQuestionHistory(room.questionHistory, [question.id])
+  room.questionHistory = markQuestionsPlayed(room.questionHistory, [question], resolveThemeKey(room.settings), now)
   const duration = room.settings.duration * 1000
   const typedMode = room.settings.typedAnswer
   const entries = new Map()
@@ -724,6 +730,14 @@ function readyGate(room) {
     const { round, run } = room.personality
     return { key: `personality/${version}/${run}/${round}`, action: { type: 'next', step: round, run }, minimum: 1 }
   }
+  if (room.phase === 'rents-reveal' && room.rents) {
+    const { index, run } = room.rents
+    return { key: `rents/${version}/${run}/${index}`, action: { type: 'next', round: index }, minimum: 1 }
+  }
+  if (room.phase === 'geo-reveal' && room.geo) {
+    const { index, run } = room.geo
+    return { key: `geo/${version}/${run}/${index}`, action: { type: 'next', round: index }, minimum: 1 }
+  }
   return null
 }
 
@@ -752,6 +766,7 @@ function tickReady(room, now) {
 export function tick(room, now = Date.now()) {
   if (tickReady(room, now)) return true
   if (room.rents) return tickRents(room, now)
+  if (room.geo) return tickGeo(room, now)
   if (room.phase === 'personality') return tickPersonality(room)
   if (room.phase !== 'question') return false
   const { entries, question } = room.round
@@ -790,7 +805,11 @@ export function act(room, id, action, now = Date.now()) {
     if (room.readiness?.key !== gate.key) room.readiness = { key: gate.key, votes: {} }
     room.readiness.votes[id] = action.ready
     if (action.ready && gate.action.type === 'start' && id === room.hostId) {
-      room.readiness.history = mergeQuestionHistory(action.history, [])
+      room.readiness.history = mergeQuestionHistory(room.readiness.history, action.history)
+    } else if (action.ready && gate.action.type === 'start') {
+      // En multijoueur, on fusionne l'historique de chaque joueur qui clique Prêt
+      // pour éviter toute question vue récemment par l'un des participants.
+      room.readiness.history = mergeQuestionHistory(room.readiness.history, action.history)
     }
     room.touched = now
     tickReady(room, now)
@@ -826,18 +845,20 @@ export function act(room, id, action, now = Date.now()) {
     room.personality = undefined
     room.arcade = undefined
     room.rents = undefined
+    room.geo = undefined
     return
   }
   if (type === 'prepare' && (room.groupHome || (room.phase === 'lobby' && id === room.hostId))) {
-    const { personalityTest, arcade, rentGuess, theme, history, rentTotal, rentDuration, rentMarket, rentBattle, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
+    const { personalityTest, arcade, rentGuess, geoGuess, theme, history, rentTotal, rentDuration, rentMarket, rentBattle, geoTotal, geoDuration, geoMap, geoAllowSearch, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
     if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
-    if ([arcade === true, personalityTest !== undefined, rentGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
+    if ([arcade === true, personalityTest !== undefined, rentGuess === true, geoGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
     if (arcade === true && room.players.size > arcadeLimit) throw new Error('L’arcade accueille trois joueurs maximum.')
     resetReady(room)
     room.personality = personalityTest ? { testId: personalityTest, answers: {}, run: 0 } : undefined
     room.arcade = arcade === true ? {} : undefined
     room.rents = rentGuess === true ? createRentsState({ total: rentTotal, duration: rentDuration, market: rentMarket, battle: rentBattle }) : undefined
-    if (!room.personality && !room.arcade && !room.rents) {
+    room.geo = geoGuess === true ? createGeoState({ total: geoTotal, duration: geoDuration, map: geoMap, allowSearch: geoAllowSearch }) : undefined
+    if (!room.personality && !room.arcade && !room.rents && !room.geo) {
       room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
       if (theme !== undefined) room.settings = settingsFrom({ ...room.settings, themes: theme ? [theme] : [], blindGenres: [] })
       if (Array.isArray(blindGenres) && blindGenres.length) {
@@ -866,6 +887,12 @@ export function act(room, id, action, now = Date.now()) {
   }
   if (room.rents) {
     actRents(room, id, action, now)
+    if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
+    room.touched = now
+    return
+  }
+  if (room.geo) {
+    actGeo(room, id, action, now)
     if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
     room.touched = now
     return
@@ -922,7 +949,9 @@ export function act(room, id, action, now = Date.now()) {
       else resetPlayer(candidate, room.settings)
     }
     const history = mergeQuestionHistory(action.history, room.questionHistory)
-    room.deck = makeDeck(room.settings, history)
+    const { deck, nextHistory } = makeDeck(room.settings, history, now)
+    room.questionHistory = nextHistory
+    room.deck = deck
     room.ranking = []
     room.index = -1
     openRound(room, now)
@@ -1036,6 +1065,7 @@ export function view(room, id, now = Date.now()) {
     personality: room.personality && personalityView(room, id),
     arcade: room.arcade && { frame: arcadeFrame(room, now) },
     rents: room.rents ? rentsView(room, id, now) : undefined,
+    geo: room.geo ? geoView(room, id) : undefined,
     players: [...room.players.values()].filter((player) => phase !== 'lobby' || player.connected).map(publicPlayer),
     stock: phase === 'lobby' ? room.settings.jokers : self.stock,
     question: round && {
@@ -1052,6 +1082,7 @@ export function view(room, id, now = Date.now()) {
       source: revealed ? round.question.source : undefined,
     },
     answered: round ? [...round.entries.values()].filter((item) => item.locked && (item.choices.length || item.typed || typeof item.text === 'string')).length : 0,
+    answeredIds: round ? [...round.entries].filter(([, item]) => item.locked && (item.choices.length || item.typed || typeof item.text === 'string')).map(([playerId]) => playerId) : [],
     personal: entry && {
       start: round.openedAt, deadline: entry.deadline, choices: entry.choices, locked: entry.locked,
       used: entry.used, eliminated: entry.eliminated, poll: entry.used.poll ? pollFor(room, id) : null,
