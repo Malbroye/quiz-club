@@ -12,7 +12,7 @@ function readPos(layout, key) {
 // Bannière libre (type Figma) : la photo/avatar, le pseudo et les badges sont
 // positionnés en % de la carte et mis à l'échelle. En mode « editable », on peut
 // les glisser pour les déplacer et tirer la poignée pour les redimensionner.
-export function BannerCanvas({ player, editable = false, onLayoutChange, height = 170, style, bare = false }) {
+export function BannerCanvas({ player, editable = false, onLayoutChange, height = 170, style, bare = false, hidePhoto = false }) {
   const canvasRef = useRef(null)
   const dragRef = useRef(null)
 
@@ -48,13 +48,17 @@ export function BannerCanvas({ player, editable = false, onLayoutChange, height 
   }
 
   const photo = player.photoPreview ?? player.photo
+  // La photo importée remplit toute la bannière en fond (nette, bord à bord).
+  // Sans photo, l'avatar emoji reste un élément déplaçable.
   const items = [
-    { key: 'photo', className: 'banner-item-photo', render: () => (photo ? <img src={photo} alt="" /> : <PlayerAvatar player={player} />) },
+    ...(photo ? [] : [{ key: 'photo', className: 'banner-item-photo', render: () => <PlayerAvatar player={player} /> }]),
     { key: 'name', className: 'banner-item-name', render: () => <PlayerName player={player} /> },
     { key: 'badges', className: 'banner-item-badges', render: () => <PlayerBadges player={player} /> },
   ]
 
   return <div ref={canvasRef} className={'banner-canvas' + (editable ? ' editable' : '') + (bare ? ' is-bare' : '')} style={{ height, ...style }}>
+    {photo && !hidePhoto && <img className="banner-photo-bg" src={photo} alt="" />}
+    {photo && !hidePhoto && <span className="banner-photo-shade" aria-hidden="true" />}
     {items.map(({ key, className, render }) => {
       const pos = readPos(player.layout, key)
       return <div

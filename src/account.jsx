@@ -484,24 +484,28 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global' }) {
         const percent = accuracyPercent(row)
         const active = row.activePoints ?? row.total_points ?? 0
         const self = Boolean(selfId && row.id === selfId)
+        const photo = row.photoPreview ?? row.photo
         return <li
           key={row.id}
           className={'lb-rank-row' + (self ? ' self' : '') + (row.rank <= 3 ? ' top' : '')}
-          style={cardFrame(row)}
           role="button"
           tabIndex={0}
           onClick={() => setSelected(row)}
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(row) } }}
           aria-label={`Voir les statistiques de ${row.name}`}
         >
-          <div className="lb-rank-head">
-            <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
-              {row.rank <= 3 && row.showRankMedal !== false && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
-              <span>#{row.rank}</span>
-            </span>
-            <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
+          <div className="lb-rank-card" style={cardFrame(row)}>
+            {photo && <img className="lb-rank-photo-bg" src={photo} alt="" />}
+            {photo && <span className="lb-rank-photo-shade" aria-hidden="true" />}
+            <div className="lb-rank-head">
+              <span className={'lb-rank-badge' + (row.rank <= 3 ? ' top' : '')}>
+                {row.rank <= 3 && row.showRankMedal !== false && <span className="lb-rank-medal" aria-hidden="true">{['🥇', '🥈', '🥉'][row.rank - 1]}</span>}
+                <span>#{row.rank}</span>
+              </span>
+              <span className="lb-rank-points">{row.rank === 1 && <Trophy size={15} aria-hidden="true" />}{number.format(active)} <small>pts</small></span>
+            </div>
+            <div className="lb-rank-banner"><BannerCanvas player={row} height={104} bare hidePhoto /></div>
           </div>
-          <div className="lb-rank-banner"><BannerCanvas player={row} height={116} bare /></div>
           <div className="lb-rank-main">
             <div className="lb-rank-top">
               <strong>
