@@ -3589,36 +3589,54 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   user-select: none;
   pointer-events: none;
 }
-.home-egg-orbit {
+.home-egg-stage {
+  --tile-w: 168px;
+  --tile-h: 148px;
   position: fixed;
-  top: 50vh;
+  inset: 0;
   z-index: 75;
-  margin-left: -32px;
-  margin-top: -32px;
+  overflow: hidden;
   pointer-events: none;
-  will-change: transform;
-  animation: sticker-egg-loop 78s linear infinite;
 }
-.home-egg-orbit:hover,
-.home-egg-orbit:focus-within {
+.home-egg-stage:has(.home-sticker-egg:hover),
+.home-egg-stage:has(.home-sticker-egg:focus-visible) {
   z-index: 95;
+}
+.home-egg-pattern {
+  position: absolute;
+  top: calc(var(--tile-h) * -1);
+  left: calc(var(--tile-w) * -1);
+  will-change: transform;
+  animation: sticker-diagonal-loop 26s linear infinite;
+  pointer-events: none;
+}
+.home-egg-pattern:has(.home-sticker-egg:hover),
+.home-egg-pattern:has(.home-sticker-egg:focus-visible) {
   animation-play-state: paused;
+}
+.home-egg-cell {
+  position: absolute;
+  width: var(--tile-w);
+  height: var(--tile-h);
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--tilt, 0deg));
+  pointer-events: none;
 }
 .home-sticker-egg {
   position: static;
-  width: 64px;
-  height: 64px;
+  width: 74px;
+  height: 74px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   display: grid;
   place-items: center;
-  font-size: 46px;
+  font-size: 56px;
   line-height: 1;
   opacity: 1;
   animation: none;
-  transform: rotate(var(--egg-tilt, 12deg));
   pointer-events: auto;
   cursor: pointer;
   touch-action: manipulation;
@@ -3626,8 +3644,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 .home-sticker-egg span {
   display: block;
-  opacity: .42;
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .5));
+  opacity: .24;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .55));
   transition: opacity .16s ease, transform .14s ease;
 }
 .home-sticker-egg:hover span,
@@ -3642,19 +3660,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(calc(var(--tile-w) * -3), calc(var(--tile-h) * -4), 0); }
 }
-@keyframes sticker-egg-loop {
-  from { transform: translate3d(calc(var(--tile-w) * 4.5), calc(var(--tile-h) * 6), 0); }
-  to { transform: translate3d(calc(var(--tile-w) * -4.5), calc(var(--tile-h) * -6), 0); }
-}
 @media (max-width: 645px) {
-  .home-sticker-stage {
+  .home-sticker-stage,
+  .home-egg-stage {
     --tile-w: 118px;
     --tile-h: 108px;
   }
-  .home-sticker-pattern { animation-duration: 22s; }
-  .home-egg-orbit { animation-duration: 66s; }
+  .home-sticker-pattern,
+  .home-egg-pattern { animation-duration: 22s; }
   .home-sticker-head { width: 52px; height: 52px; opacity: .2; }
-  .home-sticker-egg { width: 48px; height: 48px; font-size: 34px; }
+  .home-sticker-egg { width: 52px; height: 52px; font-size: 40px; }
+  .home-sticker-egg span { opacity: .2; }
 }
 
 /* ==========================================================================

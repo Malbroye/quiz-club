@@ -442,19 +442,33 @@ const stickerGrid = Array.from({ length: stickerRows }, (_, row) => ({
   }),
 }))
 
+function pickEggSpot(previous) {
+  const minRow = 3
+  const maxRow = 7
+  const minCol = 2
+  const maxCol = 7
+  let row
+  let col
+  do {
+    row = minRow + Math.floor(Math.random() * (maxRow - minRow + 1))
+    col = minCol + Math.floor(Math.random() * (maxCol - minCol + 1))
+  } while (previous && previous.row === row && previous.col === col)
+  return { row, col }
+}
+
 const HomeStickers = React.memo(function HomeStickers({ paused }) {
   const portrait = imageCatalog['timothee-chalamet']
   const prefix = location.protocol === 'file:' ? './' : '/'
   const soundSrc = `${prefix}chalamet.mp3`
   const [open, setOpen] = useState(false)
   const [portraitSrc, setPortraitSrc] = useState(null)
-  const [eggSpot] = useState(() => ({
-    x: Math.round(18 + Math.random() * 64),
-    tilt: Math.round(-16 + Math.random() * 32),
-    delay: -(30 + Math.random() * 18).toFixed(2),
-  }))
+  const [eggSpot, setEggSpot] = useState(() => pickEggSpot())
+  const lastEggSpot = useRef(eggSpot)
+  const respawnTimer = useRef(null)
   const taps = useRef({ count: 0, last: 0 })
   const sound = useRef(null)
+
+  useEffect(() => () => clearTimeout(respawnTimer.current), [])
 
   useEffect(() => {
     if (paused) return
@@ -487,33 +501,60 @@ const HomeStickers = React.memo(function HomeStickers({ paused }) {
     const now = performance.now()
     const count = now - taps.current.last <= 600 ? taps.current.count + 1 : 1
     taps.current = { count: count % 4, last: now }
-    if (count === 4) setOpen(true)
+    if (count === 4) {
+      taps.current = { count: 0, last: 0 }
+      setEggSpot(null)
+      setOpen(true)
+    }
   }
+
+  function closeEgg() {
+    setOpen(false)
+    clearTimeout(respawnTimer.current)
+    const delay = 4000 + Math.round(Math.random() * 5000)
+    respawnTimer.current = setTimeout(() => {
+      const next = pickEggSpot(lastEggSpot.current)
+      lastEggSpot.current = next
+      setEggSpot(next)
+    }, delay)
+  }
+
+  const eggCell = eggSpot ? stickerGrid[eggSpot.row]?.cells[eggSpot.col] : null
 
   return <div className="home-stickers">
     <audio ref={sound} src={soundSrc} preload="auto" hidden />
     <div className="home-sticker-stage">
       <div className="home-sticker-pattern" aria-hidden="true">
         {stickerGrid.map(({ row, stagger, cells }) => <div key={row} className={'home-sticker-row' + (stagger ? ' is-stagger' : '')}>
-          {cells.map(({ col, kind, tilt }) => <div key={col} className="home-sticker-cell" style={{ '--tilt': `${tilt}deg` }}>
-            <img className="home-sticker-head" src={`${prefix}${kind}.png`} alt="" decoding="async" draggable={false} />
-          </div>)}
+          {cells.map(({ col, kind, tilt }) => {
+            const isEggCell = eggSpot && row === eggSpot.row && col === eggSpot.col
+            return <div key={col} className="home-sticker-cell" style={{ '--tilt': `${tilt}deg` }}>
+              {!isEggCell && <img className="home-sticker-head" src={`${prefix}${kind}.png`} alt="" decoding="async" draggable={false} />}
+            </div>
+          })}
         </div>)}
       </div>
     </div>
-    <div
-      className="home-egg-orbit"
-      style={{ left: `${eggSpot.x}vw`, animationDelay: `${eggSpot.delay}s` }}
-    >
-      <button
-        type="button"
-        className="home-egg home-sticker-egg"
-        aria-label="Œuf"
-        style={{ '--egg-tilt': `${eggSpot.tilt}deg` }}
-        onClick={crackEgg}
-      ><span aria-hidden="true">🥚</span></button>
-    </div>
-    {open && <Modal title="Timothée Chalamet" className="home-egg-reveal" closeOnBackdrop={false} close={() => setOpen(false)}>
+    {eggSpot && eggCell && <div className="home-egg-stage">
+      <div className="home-egg-pattern">
+        <div
+          className="home-egg-cell"
+          style={{
+            top: `calc(var(--tile-h) * ${eggSpot.row})`,
+            left: `calc(var(--tile-w) * ${eggSpot.col + (eggSpot.row % 2 === 1 ? 0.5 : 0)})`,
+            '--tilt': `${eggCell.tilt}deg`,
+          }}
+        >
+          <button
+            type="button"
+            className="home-egg home-sticker-egg"
+            aria-label="Œuf"
+            onClick={crackEgg}
+          ><span aria-hidden="true">🥚</span></button>
+        </div>
+      </div>
+    </div>}
+    {open && <Modal title="Timothée Chalamet" className="home-egg-reveal" closeOnBackdrop={false} close={closeEgg}>
       {portraitSrc && <img src={portraitSrc} alt="" />}
     </Modal>}
   </div>
