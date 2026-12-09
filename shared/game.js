@@ -513,14 +513,29 @@ function rank(room) {
   )
 }
 
-const formatBlindAnswer = (track) => `${track.blind.artist} — ${track.blind.title}`
+const blindQuestionModes = [
+  { id: 'both', prompt: 'Quel artiste et quel titre entends-tu ?', format: (track) => `${track.blind.artist} — ${track.blind.title}` },
+  { id: 'title', prompt: 'Quel est le titre de ce morceau ?', format: (track) => track.blind.title },
+  { id: 'artist', prompt: 'Quel est l’artiste de ce morceau ?', format: (track) => track.blind.artist },
+]
 
 function buildBlindChoices(question, pool, rng = Math.random) {
-  const correct = formatBlindAnswer(question)
-  const distractors = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind?.genre === question.blind.genre), rng)
-    .slice(0, 3)
-    .map(formatBlindAnswer)
-  return seededShuffle([correct, ...distractors], rng)
+  const mode = blindQuestionModes[Math.floor(rng() * blindQuestionModes.length)]
+  const correct = mode.format(question)
+  const seen = new Set([correct.trim().toLowerCase()])
+  const sameGenre = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind?.genre === question.blind.genre), rng)
+  const otherGenres = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind && track.blind.genre !== question.blind.genre), rng)
+  const distractors = []
+  for (const track of [...sameGenre, ...otherGenres]) {
+    const label = mode.format(track)
+    const key = label.trim().toLowerCase()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    distractors.push(label)
+    if (distractors.length === 3) break
+  }
+  const choices = seededShuffle([correct, ...distractors], rng)
+  return { prompt: mode.prompt, choices, answer: choices.indexOf(correct) }
 }
 
 function makeDeck(settings, history, now = Date.now()) {
@@ -572,8 +587,7 @@ function makeDeck(settings, history, now = Date.now()) {
   const answerPool = seededShuffle(pool.filter((question) => !question.blind && !isBinary(question)).map((question) => question.choices[question.answer]), rng)
   const built = deck.map((question) => {
     if (question.blind) {
-      const choices = buildBlindChoices(question, pool, rng)
-      return { ...question, choices, answer: choices.indexOf(formatBlindAnswer(question)) }
+      return { ...question, ...buildBlindChoices(question, pool, rng) }
     }
     if (isBinary(question)) return { ...question }
     // L'Intrus : les quatre éléments (et leurs images) restent exactement ceux
