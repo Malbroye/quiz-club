@@ -103,14 +103,21 @@ function titleCase(s) {
   }).join(' ')
 }
 
-const GENRE_ORDER = ['blind-francais', 'blind-90-2000', 'blind-fr-2000', 'blind-2020s', 'blind-rap', 'blind-rock']
+const GENRE_ORDER = [
+  'blind-francais', 'blind-80s', 'blind-90-2000', 'blind-fr-2000', 'blind-2020s',
+  'blind-pop', 'blind-rap', 'blind-rock', 'blind-electro', 'blind-cine',
+]
 const blindGenres = [
   { id: 'blind-francais', name: 'Classique Français', icon: 'music', tag: 'Variété · chanson française culte' },
+  { id: 'blind-80s', name: 'Années 80', icon: 'music', tag: 'Hits 80’s français & internationaux' },
   { id: 'blind-90-2000', name: 'Années 1990-2000', icon: 'music', tag: 'Hits 90’s & 2000' },
   { id: 'blind-fr-2000', name: 'Chanson française 2000-2016', icon: 'music', tag: 'Pop & variété française' },
   { id: 'blind-2020s', name: 'Années 2020', icon: 'music', tag: 'Hits récents' },
+  { id: 'blind-pop', name: 'Pop Internationale', icon: 'music', tag: 'Tubes pop US & UK' },
   { id: 'blind-rap', name: 'Rap Français', icon: 'music', tag: 'Classiques & hits actuels' },
   { id: 'blind-rock', name: 'Rock', icon: 'music', tag: 'Classiques internationaux & français' },
+  { id: 'blind-electro', name: 'Électro & Dance', icon: 'music', tag: 'French Touch, club & dance' },
+  { id: 'blind-cine', name: 'Cinéma & BO', icon: 'music', tag: 'Musiques & bandes originales cultes' },
 ]
 
 // Corrections manuelles (titre sans tiret, artiste inversé, etc.) — clé = youtubeId

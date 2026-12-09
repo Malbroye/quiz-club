@@ -6,11 +6,15 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 const PLAYLISTS = [
   { genre: 'blind-francais', name: 'Classique Français', list: 'PLzCXY-dIMh-VNZ8xB0_EqBGaV-AGBwdBL' },
+  { genre: 'blind-80s', name: 'Années 80', list: ['PLmXxqSJJq-yXrCPGIT2gn8b34JjOrl4Xf', 'PLun_CS7whKh6quHrLiNrApbDBq-EOspBc'] },
   { genre: 'blind-90-2000', name: 'Années 1990-2000', list: 'PLwlugWU0QJTuAcPFZzaQ7vl2UVwnYVKe8' },
   { genre: 'blind-fr-2000', name: 'Chanson française 2000-2016', list: 'PLbAtcpPKcyrnUf0BIOHwibLk_pzsm2DRN' },
+  { genre: 'blind-2020s', name: 'Années 2020', list: 'PLCyVw7TMSAuPlB0two-dng6ZyYoDz6OxU' },
+  { genre: 'blind-pop', name: 'Pop Internationale', list: 'PLplXQ2cg9B_qrCVd1J_iId5SvP8Kf_BfS' },
   { genre: 'blind-rap', name: 'Rap Français', list: 'PLZt2YpN30WNWSgtys4Uif2zjXnY29Yj3N' },
   { genre: 'blind-rock', name: 'Rock', list: 'PL0GvsLQil0MmYC96KEs_7dTNsLm1PS6JX' },
-  { genre: 'blind-2020s', name: 'Années 2020', list: 'PLCyVw7TMSAuPlB0two-dng6ZyYoDz6OxU' },
+  { genre: 'blind-electro', name: 'Électro & Dance', list: ['PLlRLo2zVtyOiekkyLXlhMSwzZ74Y1F4Lz', 'PLj3mmR7QACLpQ4f68fBB84INPVtHwo0wZ'] },
+  { genre: 'blind-cine', name: 'Cinéma & BO', list: ['PLEiHuyQJJ1QVYQehdUjHap0MNJOGt6Kpa', 'PLDzOgN2eqZ2u-FNvSYns1P1gNclVK--CU'] },
 ]
 
 async function getText(url, opts = {}) {
@@ -79,7 +83,14 @@ const result = {}
 for (const { genre, name, list } of PLAYLISTS) {
   process.stdout.write(`${name} … `)
   try {
-    const { items, rounds } = await extractPlaylist(list)
+    const listIds = Array.isArray(list) ? list : [list]
+    const items = []
+    let rounds = 0
+    for (const id of listIds) {
+      const part = await extractPlaylist(id)
+      items.push(...part.items)
+      rounds += part.rounds
+    }
     // dédoublonnage
     const seen = new Set()
     const unique = items.filter((it) => it.id && !seen.has(it.id) && seen.add(it.id))
