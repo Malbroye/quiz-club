@@ -5558,6 +5558,7 @@ body:has(.question-page) .room-chat-dock {
 .donor-empty { margin: 0; }
 /* Admin : édition des badges multiples */
 .admin-badges-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.admin-badges-label { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .admin-badges-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .admin-badge-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line); font-size: 13px; }
 .admin-badge-remove { border: 0; background: transparent; color: var(--muted); font-size: 11px; line-height: 1; padding: 0 2px; cursor: pointer; }

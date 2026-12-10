@@ -1699,7 +1699,7 @@ export function AccountPanel({ account }) {
   </div>
 }
 
-function AdminPanel({ account }) {
+export function AdminPanel({ account }) {
   const { session, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, loadRoles } = account
   const [players, setPlayers] = useState([])
   const [roles, setRolesList] = useState([])
@@ -1858,6 +1858,7 @@ function AdminPanel({ account }) {
               </button>)}
             </div>
             <div className="admin-badges-row">
+              <span className="admin-badges-label">🎖️ Badges</span>
               <div className="admin-badges-chips">
                 {(player.badges ?? []).map((badge, index) => (
                   <span key={index} className="admin-badge-chip">{badge}
@@ -1869,9 +1870,10 @@ function AdminPanel({ account }) {
                 className="admin-badge-input"
                 value={badgeDrafts[player.id] !== undefined ? badgeDrafts[player.id] : (player.badges ?? []).join(' ')}
                 placeholder="Badges (ex. 💎 ⭐ 🎮)"
-                title="Jusqu’à 4 badges, séparés par un espace. Clique sur OK pour enregistrer."
+                title="Jusqu’à 4 badges, séparés par un espace."
                 onChange={(event) => setBadgeDrafts((current) => ({ ...current, [player.id]: event.target.value }))}
               />
+              <button type="button" className="button secondary small" title="Enregistrer les badges" onClick={() => save(player.id, player)}>Enregistrer</button>
             </div>
           </div>
         </li>
