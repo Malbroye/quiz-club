@@ -2010,6 +2010,7 @@ function App() {
   const [donorLink, setDonorLink] = useState('')
   const [donationBusy, setDonationBusy] = useState(false)
   const [donationError, setDonationError] = useState('')
+  const [centimeNotice, setCentimeNotice] = useState('')
   const donateByCard = async () => {
     setDonationBusy(true)
     setDonationError('')
@@ -2019,6 +2020,25 @@ function App() {
     } catch (error) {
       setDonationError(error?.message || 'Paiement par carte indisponible pour l’instant.')
       setDonationBusy(false)
+    }
+  }
+  // Clin d'œil symbolique de 1 centime : pas de paiement Stripe (frais > montant),
+  // enregistré uniquement en local, limité à un par 24 h pour éviter le spam.
+  const handleCentime = () => {
+    const key = 'qc-centime-donation'
+    const wait = 24 * 60 * 60 * 1000
+    try {
+      const last = Number(localStorage.getItem(key) || 0)
+      const now = Date.now()
+      if (last && now - last < wait) {
+        const leftH = Math.ceil((wait - (now - last)) / 3600000)
+        setCentimeNotice(`Tu as déjà fait un clin d’œil aujourd’hui 💛 — reviens dans ${leftH} h.`)
+        return
+      }
+      localStorage.setItem(key, String(now))
+      setCentimeNotice('Merci pour le clin d’œil ! 💛 1 centime n’apporte rien (rien n’est débité), mais c’est gentil. Tu pourras recommencer dans 24 h.')
+    } catch {
+      setCentimeNotice('Merci pour le clin d’œil ! 💛')
     }
   }
   const [soloThemes, setSoloThemes] = useState([])
@@ -2955,7 +2975,12 @@ function App() {
                 {donationBusy ? 'Redirection…' : '💳 Payer par carte'}
               </button>
             </div>
-            <p className="field-note support-fee-note">Paiement sécurisé par Stripe. Les frais de carte (~1,5 % + 0,25 €) sont ajoutés automatiquement : ta carte est débitée du don + frais, et le site reçoit ton montant net.</p>
+            <div className="support-centime">
+              <button type="button" className="support-centime-btn" onClick={handleCentime}>🪙 Clin d’œil symbolique (1 centime)</button>
+              <small>1 centime n’apporte rien (rien n’est débité), mais c’est gentil — un seul par 24 h. Le vrai don minimum est de 1 €.</small>
+              {centimeNotice && <p className="support-centime-notice" role="status">{centimeNotice}</p>}
+            </div>
+            <p className="field-note support-fee-note">Minimum 1 € par don. Paiement sécurisé par Stripe : les frais de carte (~1,5 % + 0,25 €) sont ajoutés automatiquement, ta carte est débitée du don + frais et le site reçoit ton montant net.</p>
             {donationAmount >= 5 && <p className="field-note support-perk-note">
               {donationAmount >= 10
                 ? '💎 Ton badge Top donateur et ta place dans le classement seront activés manuellement sous 24 h à 48 h selon mes disponibilités.'
