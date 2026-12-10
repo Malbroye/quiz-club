@@ -3604,10 +3604,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .header-nav .header-player { display: none; }
 }
 
-/* Navbar en mode icônes seules quand la place manque : sous 1720px, le conteneur
-   d'en-tête plafonne à 1280px et les libellés débordent (ex. à 1440px). On ne garde
-   que les icônes (le libellé reste accessible via aria-label / infobulle au survol). */
-@media (min-width: 646px) and (max-width: 1719px) {
+/* Navbar en mode icônes seules quand la place manque : sous 1680px, le conteneur
+   d'en-tête plafonne à 1280px et les libellés débordent. On ne garde que les icônes
+   (le libellé reste accessible via aria-label / infobulle au survol). */
+@media (min-width: 646px) and (max-width: 1679px) {
   .header-nav .header-help { padding-left: 10px; padding-right: 10px; }
   .header-nav .header-help > span:not(.nav-count-badge) { display: none; }
   .header-nav .header-player > span { display: none; }
@@ -4009,8 +4009,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .site-header .header-player { order: 12; }
   .site-header .header-player.has-account { display: none; }
   .site-header .group-home-button { order: 13; }
-  .site-header .quit-button,
-  .site-header .rules-button { order: 14; }
+  .site-header .quit-button { order: 14; }
 
   /* Boutons biseautés gris foncé plat avec texte bien droit */
   .site-header .header-help {
