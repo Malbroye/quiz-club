@@ -4,6 +4,7 @@ import { actArcade, arcadeFrame, arcadeLimit } from './arcade.js'
 import { actRents, createRentsState, rentsView, tickRents } from './rents.js'
 import { actBac, bacView, createBacState, tickBac } from './bac.js'
 import { actBomb, bombView, createBombState, tickBomb } from './bomb.js'
+import { actFill, createFillState, fillView, tickFill } from './fill.js'
 import { actGeo, createGeoState, geoView, tickGeo } from './geo.js'
 import {
   createEmptySeenHistory,
@@ -449,10 +450,10 @@ export function addPlayer(room, profile, id = Array.from(crypto.getRandomValues(
   return player
 }
 
-export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), settings, personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, geoGuess = false, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess = false, bacRounds, bacDuration, bacBlitz = false, bombGuess = false, bombMode, bombLives, bombDuration, groupHome = false } = {}) {
+export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), settings, personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, geoGuess = false, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess = false, bacRounds, bacDuration, bacBlitz = false, bombGuess = false, bombMode, bombLives, bombDuration, fillGuess = false, fillRounds, fillDuration, groupHome = false } = {}) {
   if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
   if (arcade && (local || personalityTest)) throw new Error('L’arène se joue dans son propre salon en ligne.')
-  if ([arcade, personalityTest !== undefined, rentGuess, geoGuess, bacGuess, bombGuess].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
+  if ([arcade, personalityTest !== undefined, rentGuess, geoGuess, bacGuess, bombGuess, fillGuess].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
   const room = {
     code, local, players: new Map(), hostId: null, phase: 'lobby', settings: settings ? settingsFrom(settings) : settingsFrom(defaultSettings),
     deck: [], questionHistory: createEmptySeenHistory(), round: null, index: -1, ranking: [], touched: now, groupHome: !local && groupHome,
@@ -464,6 +465,7 @@ export function createRoom(profile, { local = false, code = makeCode(), now = Da
   if (geoGuess) room.geo = createGeoState({ total: geoTotal, duration: geoDuration, map: geoMap, allowSearch: geoAllowSearch })
   if (bacGuess) room.bac = createBacState({ rounds: bacRounds, duration: bacDuration, blitz: bacBlitz })
   if (bombGuess) room.bomb = createBombState({ mode: bombMode, lives: bombLives, duration: bombDuration })
+  if (fillGuess) room.fill = createFillState({ rounds: fillRounds, duration: fillDuration })
   const player = addPlayer(room, profile)
   if (local && !room.personality) {
     botNames.forEach((name, index) => addPlayer(room, {
@@ -501,7 +503,7 @@ function rotateHost(room) {
 
 // Une partie se termine : l'hôte passe au joueur humain suivant, pour que
 // chacun choisisse le thème du prochain jeu (tous modes confondus).
-const finalPhaseSet = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'personality-final', 'arcade-final'])
+const finalPhaseSet = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'personality-final', 'arcade-final'])
 function rotateHostAtFinal(room, phaseBefore) {
   if (room.local) return
   if (finalPhaseSet.has(room.phase) && !finalPhaseSet.has(phaseBefore)) rotateHost(room)
@@ -818,6 +820,7 @@ export function tick(room, now = Date.now()) {
   if (room.geo) return tickGeo(room, now)
   if (room.bac) return tickBac(room, now)
   if (room.bomb) return tickBomb(room, now)
+  if (room.fill) return tickFill(room, now)
   if (room.phase === 'personality') return tickPersonality(room)
   if (room.phase !== 'question') return false
   const { entries, question } = room.round
@@ -900,12 +903,13 @@ export function act(room, id, action, now = Date.now()) {
     room.geo = undefined
     room.bac = undefined
     room.bomb = undefined
+    room.fill = undefined
     return
   }
   if (type === 'prepare' && (room.groupHome || (room.phase === 'lobby' && id === room.hostId))) {
-    const { personalityTest, arcade, rentGuess, geoGuess, bacGuess, bombGuess, theme, themes, history, rentTotal, rentDuration, rentMarket, rentBattle, geoTotal, geoDuration, geoMap, geoAllowSearch, bacRounds, bacDuration, bacBlitz, bombMode, bombLives, bombDuration, blindGenres, total, duration, speedBonus, typedAnswer, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
+    const { personalityTest, arcade, rentGuess, geoGuess, bacGuess, bombGuess, fillGuess, theme, themes, history, rentTotal, rentDuration, rentMarket, rentBattle, geoTotal, geoDuration, geoMap, geoAllowSearch, bacRounds, bacDuration, bacBlitz, bombMode, bombLives, bombDuration, fillRounds, fillDuration, blindGenres, total, duration, speedBonus, typedAnswer, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
     if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
-    if ([arcade === true, personalityTest !== undefined, rentGuess === true, geoGuess === true, bacGuess === true, bombGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
+    if ([arcade === true, personalityTest !== undefined, rentGuess === true, geoGuess === true, bacGuess === true, bombGuess === true, fillGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
     if (arcade === true && room.players.size > arcadeLimit) throw new Error('L’arcade accueille trois joueurs maximum.')
     resetReady(room)
     room.personality = personalityTest ? { testId: personalityTest, answers: {}, run: 0 } : undefined
@@ -914,7 +918,8 @@ export function act(room, id, action, now = Date.now()) {
     room.geo = geoGuess === true ? createGeoState({ total: geoTotal, duration: geoDuration, map: geoMap, allowSearch: geoAllowSearch }) : undefined
     room.bac = bacGuess === true ? createBacState({ rounds: bacRounds, duration: bacDuration, blitz: bacBlitz }) : undefined
     room.bomb = bombGuess === true ? createBombState({ mode: bombMode, lives: bombLives, duration: bombDuration }) : undefined
-    if (!room.personality && !room.arcade && !room.rents && !room.geo && !room.bac && !room.bomb) {
+    room.fill = fillGuess === true ? createFillState({ rounds: fillRounds, duration: fillDuration }) : undefined
+    if (!room.personality && !room.arcade && !room.rents && !room.geo && !room.bac && !room.bomb && !room.fill) {
       room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
       if (Array.isArray(blindGenres) && blindGenres.length) {
         room.settings = settingsFrom({
@@ -976,6 +981,13 @@ export function act(room, id, action, now = Date.now()) {
   }
   if (room.bomb) {
     actBomb(room, id, action, now)
+    if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
+    rotateHostAtFinal(room, phaseBefore)
+    room.touched = now
+    return
+  }
+  if (room.fill) {
+    actFill(room, id, action, now)
     if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
     rotateHostAtFinal(room, phaseBefore)
     room.touched = now
@@ -1165,6 +1177,7 @@ export function view(room, id, now = Date.now()) {
     geo: room.geo ? geoView(room, id) : undefined,
     bac: room.bac ? bacView(room, id, now) : undefined,
     bomb: room.bomb ? bombView(room, id, now) : undefined,
+    fill: room.fill ? fillView(room, id) : undefined,
     players: [...room.players.values()].filter((player) => phase !== 'lobby' || player.connected).map(publicPlayer),
     stock: phase === 'lobby' ? room.settings.jokers : self.stock,
     question: round && {

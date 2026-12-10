@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Bomb, Check, Clock3, Flame, Heart, Send, Skull, Sparkles, TimerReset, Trophy, Zap } from 'lucide-react'
+import { ArrowLeft, Bomb, Check, Clock3, Flame, Heart, Send, Skull, Sparkles, TimerReset, Trophy, X, Zap } from 'lucide-react'
 import {
   bombDefaults, bombDurationOptions, bombLivesOptions, bombModes,
 } from '../shared/bomb.js'
@@ -92,6 +92,7 @@ export function BombRound({ state, action, clockOffset, reconnecting, error, see
   const inputRef = useRef(null)
   const { seconds, ratio } = useBombClock(bomb.deadline, bomb.openedAt, clockOffset)
   const activePlayer = state.players.find((p) => p.id === bomb.turnPlayerId)
+  const isHost = state.local || state.selfId === state.hostId
   const urgent = seconds <= 3
 
   useEffect(() => {
@@ -206,10 +207,34 @@ export function BombRound({ state, action, clockOffset, reconnecting, error, see
       <section className="panel bomb-feed-panel" aria-label="Derniers mots">
         <div className="section-head"><h2 className="display">Fil rapide</h2><Zap size={18} /></div>
         {bomb.feed.length === 0 ? <p className="field-note">La partie vient de démarrer…</p> : <ul className="bomb-feed">
-          {bomb.feed.map((item, idx) => <li key={idx} className={item.type}>
+          {bomb.feed.map((item, idx) => <li key={item.id ?? idx} className={[item.type, item.rejected ? 'is-rejected' : '', item.validated ? 'is-validated' : ''].filter(Boolean).join(' ')}>
             {item.type === 'boom'
               ? <><Skull size={14} /> <span><strong>{item.playerName}</strong> a explosé sur <em>{item.word}</em>{item.eliminated ? ' (éliminé !)' : ''}</span></>
-              : <><Check size={14} /> <span><strong>{item.playerName}</strong>{item.promptLabel ? <small> ({item.promptLabel})</small> : ''} : <b>{item.word}</b> <small>+{item.points}</small></span></>}
+              : <>
+                  <Check size={14} />
+                  <span>
+                    <strong>{item.playerName}</strong>{item.promptLabel ? <small> ({item.promptLabel})</small> : ''} : <b>{item.word}</b>{' '}
+                    {item.rejected ? <small className="bomb-rejected-tag">Refusé (-1 ♥)</small> : <small>+{item.points}</small>}
+                  </span>
+                  {isHost && item.id && <span className="bomb-verdict-btns">
+                    <button
+                      type="button"
+                      className={'bomb-verdict-btn is-ok' + (item.validated ? ' is-active' : '')}
+                      disabled={reconnecting}
+                      title="Valider ce mot (garde le cœur)"
+                      aria-label={`Valider ${item.word}`}
+                      onClick={() => action({ type: 'bomb-verdict', itemId: item.id, accepted: true })}
+                    ><Check size={13} /></button>
+                    <button
+                      type="button"
+                      className={'bomb-verdict-btn is-no' + (item.rejected ? ' is-active' : '')}
+                      disabled={reconnecting}
+                      title="Refuser ce mot (-1 vie)"
+                      aria-label={`Refuser ${item.word}`}
+                      onClick={() => action({ type: 'bomb-verdict', itemId: item.id, accepted: false })}
+                    ><X size={13} /></button>
+                  </span>}
+                </>}
           </li>)}
         </ul>}
       </section>

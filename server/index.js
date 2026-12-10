@@ -338,6 +338,7 @@ function roomMode(room) {
   if (room.geo) return 'geo'
   if (room.bac) return 'bac'
   if (room.bomb) return 'bomb'
+  if (room.fill) return 'fill'
   if (room.personality) return 'personality'
   if (room.arcade) return 'arcade'
   if (room.settings.blindGenres.length > 0) return 'blind'
@@ -411,7 +412,7 @@ async function recordFinalStats(record) {
     } else if (mode === 'geo') {
       stats.points = (player.score ?? 0) + (player.id === winner?.id ? geoWinBonus : 0)
       stats.bestScore = player.score ?? 0
-    } else if (mode === 'bac' || mode === 'bomb' || mode === 'arcade') {
+    } else if (mode === 'bac' || mode === 'bomb' || mode === 'fill' || mode === 'arcade') {
       stats.points = player.score ?? 0
       stats.bestScore = player.score ?? 0
     }
@@ -422,7 +423,7 @@ async function recordFinalStats(record) {
 function publish(record, now = Date.now()) {
   const previousPhase = record.lastPhase
   record.lastPhase = record.room.phase
-  const finalPhases = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'personality-final', 'arcade-final'])
+  const finalPhases = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'personality-final', 'arcade-final'])
   if (finalPhases.has(record.room.phase) && previousPhase !== record.room.phase) {
     recordFinalStats(record).catch((error) => console.error('Stats non enregistrées :', error?.message || error))
   }
@@ -551,6 +552,9 @@ io?.on('connection', (socket) => {
         bombMode: payload.bombMode,
         bombLives: payload.bombLives,
         bombDuration: payload.bombDuration,
+        fillGuess: payload.fillGuess === true,
+        fillRounds: payload.fillRounds,
+        fillDuration: payload.fillDuration,
         groupHome: payload.groupHome === true,
       })
       player = created.player

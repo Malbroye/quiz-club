@@ -343,8 +343,9 @@ export function actBomb(room, id, action, now = Date.now()) {
     player.streak += 1
     player.bestStreak = Math.max(player.bestStreak, player.streak)
     session.usedWords.push(raw)
+    const feedId = `pass-${session.turn}-${now}`
     session.lastEvent = { type: 'pass', playerId: id, playerName: player.name, word: raw, promptLabel: session.prompt?.label ?? '', promptKind: session.prompt?.kind ?? 'theme', points, at: now }
-    session.feed = [{ type: 'pass', playerName: player.name, word: raw, promptLabel: session.prompt?.label ?? '', promptKind: session.prompt?.kind ?? 'theme', points, at: now }, ...session.feed].slice(0, 8)
+    session.feed = [{ id: feedId, type: 'pass', playerId: id, playerName: player.name, word: raw, promptLabel: session.prompt?.label ?? '', promptKind: session.prompt?.kind ?? 'theme', points, rejected: false, validated: false, at: now }, ...session.feed].slice(0, 8)
     room.ranking = bombRanking(room)
     const nextId = nextAliveAfter(room, id)
     if (!nextId) {
@@ -352,6 +353,55 @@ export function actBomb(room, id, action, now = Date.now()) {
       return
     }
     startTurn(room, nextId, now)
+    return
+  }
+
+  if (type === 'bomb-verdict' && room.phase === 'bomb') {
+    if (!room.local && id !== room.hostId) throw new Error('Seul l’hôte peut valider ou refuser un mot.')
+    const item = session.feed.find((x) => x.id === action.itemId && x.type === 'pass')
+    if (!item) return
+    const target = room.players.get(item.playerId)
+    if (!target) return
+    const reject = action.accepted === false
+    if (reject && !item.rejected) {
+      item.rejected = true
+      item.validated = false
+      target.score = Math.max(0, (target.score ?? 0) - (item.points ?? 0))
+      target.wordsCount = Math.max(0, (target.wordsCount ?? 0) - 1)
+      target.correctCount = Math.max(0, (target.correctCount ?? 0) - 1)
+      target.lives = Math.max(0, (target.lives ?? 1) - 1)
+      target.streak = 0
+      if (target.lives === 0) target.eliminated = true
+      session.lastEvent = {
+        type: 'boom',
+        playerId: target.id,
+        playerName: target.name,
+        prompt: item.word,
+        eliminated: target.eliminated,
+        at: now,
+      }
+      room.ranking = bombRanking(room)
+      const alive = alivePlayers(room)
+      if (alive.length <= 1) {
+        room.phase = 'bomb-final'
+        return
+      }
+      if (session.turnPlayerId === target.id && target.eliminated) {
+        const nextId = nextAliveAfter(room, target.id) ?? alive[0].id
+        startTurn(room, nextId, now)
+      }
+    } else if (!reject) {
+      if (item.rejected) {
+        item.rejected = false
+        target.score = (target.score ?? 0) + (item.points ?? 0)
+        target.wordsCount = (target.wordsCount ?? 0) + 1
+        target.correctCount = (target.correctCount ?? 0) + 1
+        target.lives = Math.min(session.lives, (target.lives ?? 0) + 1)
+        if (target.lives > 0) target.eliminated = false
+        room.ranking = bombRanking(room)
+      }
+      item.validated = true
+    }
     return
   }
 

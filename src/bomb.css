@@ -211,3 +211,31 @@
   .bomb-bottom-grid { grid-template-columns: 1fr; }
 }
 
+
+.bomb-feed li.is-rejected b { text-decoration: line-through; opacity: .65; }
+.bomb-feed li.is-rejected { border-color: rgba(239, 68, 68, .45); background: rgba(239, 68, 68, .08); }
+.bomb-feed li.is-validated { border-color: rgba(34, 197, 94, .4); }
+.bomb-rejected-tag { color: #f87171 !important; font-weight: 700; }
+.bomb-verdict-btns { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex-shrink: 0; }
+.bomb-verdict-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-dark);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.bomb-verdict-btn.is-ok:hover, .bomb-verdict-btn.is-ok.is-active {
+  border-color: rgba(34, 197, 94, .6);
+  background: rgba(34, 197, 94, .18);
+  color: #4ade80;
+}
+.bomb-verdict-btn.is-no:hover, .bomb-verdict-btn.is-no.is-active {
+  border-color: rgba(239, 68, 68, .65);
+  background: rgba(239, 68, 68, .18);
+  color: #f87171;
+}

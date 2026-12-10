@@ -5081,3 +5081,31 @@ body:has(.question-page) .room-chat-dock {
   from { transform: translateX(-10%); }
   to { transform: translateX(135%); }
 }
+
+.version-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(18, 20, 24, .92);
+  backdrop-filter: blur(8px);
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .38);
+  transition: border-color .15s, color .15s, transform .12s;
+}
+.version-pill.is-floating {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+}
+.version-pill span { display: grid; gap: 1px; line-height: 1.25; }
+.version-pill strong { color: var(--text); font-size: 11.5px; font-weight: 650; }
+.version-pill small { color: var(--gold); font-size: 10.5px; font-weight: 700; }
+.version-pill:hover { border-color: var(--gold-line); transform: translateY(-1px); }
+.version-pill svg { color: var(--gold); flex: none; }

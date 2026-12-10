@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Banknote, BarChart3, Bomb, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Eye, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LayoutGrid, LogOut, Palette, Pencil, PenLine, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
+import { ArrowLeft, Banknote, BarChart3, Bomb, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Eye, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LayoutGrid, LogOut, MessageSquareQuote, Palette, Pencil, PenLine, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
 import { PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
@@ -390,6 +390,7 @@ function modeCounts(stats) {
   const blind = stats?.blind_tests ?? 0
   const bac = stats?.bac_games ?? 0
   const bomb = stats?.bomb_games ?? 0
+  const fill = stats?.fill_games ?? 0
   const intrus = stats?.intrus_games ?? 0
   const pixel = stats?.pixel_games ?? 0
   const price = stats?.price_games ?? 0
@@ -398,8 +399,8 @@ function modeCounts(stats) {
   const personality = stats?.personality_games ?? 0
   const arcade = stats?.arcade_games ?? 0
   const games = stats?.games ?? 0
-  const quiz = stats?.quiz_games ?? Math.max(0, games - blind - bac - bomb - intrus - pixel - price - rent - geo - personality - arcade)
-  return { quiz, blind, bac, bomb, intrus, pixel, price, rent, geo, personality, arcade }
+  const quiz = stats?.quiz_games ?? Math.max(0, games - blind - bac - bomb - fill - intrus - pixel - price - rent - geo - personality - arcade)
+  return { quiz, blind, bac, bomb, fill, intrus, pixel, price, rent, geo, personality, arcade }
 }
 
 function modeWins(stats) {
@@ -408,6 +409,7 @@ function modeWins(stats) {
     blind: stats?.blind_wins ?? 0,
     bac: stats?.bac_wins ?? 0,
     bomb: stats?.bomb_wins ?? 0,
+    fill: stats?.fill_wins ?? 0,
     intrus: stats?.intrus_wins ?? 0,
     pixel: stats?.pixel_wins ?? 0,
     price: stats?.price_wins ?? 0,
@@ -454,6 +456,7 @@ function modePoints(stats) {
   const blind = stats?.blind_points ?? 0
   const bac = stats?.bac_points ?? 0
   const bomb = stats?.bomb_points ?? 0
+  const fill = stats?.fill_points ?? 0
   const intrus = stats?.intrus_points ?? 0
   const pixel = stats?.pixel_points ?? 0
   const price = stats?.price_points ?? 0
@@ -462,8 +465,8 @@ function modePoints(stats) {
   const personality = stats?.personality_points ?? 0
   const arcade = stats?.arcade_points ?? 0
   // Compatibilité avec les anciennes lignes : les points non détaillés vont au quiz.
-  const detailed = quiz + blind + bac + bomb + intrus + pixel + price + rent + geo + personality + arcade
-  return { global: total, quiz: detailed ? quiz : total, blind, bac, bomb, intrus, pixel, price, rent, geo, personality, arcade }
+  const detailed = quiz + blind + bac + bomb + fill + intrus + pixel + price + rent + geo + personality + arcade
+  return { global: total, quiz: detailed ? quiz : total, blind, bac, bomb, fill, intrus, pixel, price, rent, geo, personality, arcade }
 }
 
 const modePointFilters = [
@@ -472,6 +475,7 @@ const modePointFilters = [
   { id: 'blind', label: 'Blind test', filterLabel: 'Blind tests', field: 'blind_points', hint: 'Points gagnés dans les Blind Tests Musicaux.' },
   { id: 'bac', label: 'Petit Bac', filterLabel: 'Petit Bac', field: 'bac_points', hint: 'Points gagnés au Petit Bac.' },
   { id: 'bomb', label: 'La Bombe', filterLabel: 'La Bombe', field: 'bomb_points', hint: 'Points gagnés à La Bombe / Mot Rapide.' },
+  { id: 'fill', label: 'Texte à Trous', filterLabel: 'Texte à Trous', field: 'fill_points', hint: 'Points gagnés à Complète la Phrase.' },
   { id: 'intrus', label: 'L’Intrus', filterLabel: 'L’Intrus', field: 'intrus_points', hint: 'Points gagnés dans L’Intrus.' },
   { id: 'pixel', label: 'Pixel', filterLabel: 'Pixel', field: 'pixel_points', hint: 'Points gagnés dans le mode Pixel.' },
   { id: 'price', label: 'Juste Prix', filterLabel: 'Juste Prix', field: 'price_points', hint: 'Points gagnés dans Le Juste Prix, bonus de victoire inclus.' },
@@ -485,6 +489,7 @@ const modeMeta = [
   { id: 'blind', label: 'Blind test', Icon: Disc3, hint: 'Parties de Blind Test Musical.' },
   { id: 'bac', label: 'Petit Bac', Icon: PenLine, hint: 'Parties de Petit Bac terminées.' },
   { id: 'bomb', label: 'La Bombe', Icon: Bomb, hint: 'Parties de La Bombe terminées.' },
+  { id: 'fill', label: 'Texte à Trous', Icon: MessageSquareQuote, hint: 'Parties de Complète la Phrase terminées.' },
   { id: 'intrus', label: 'L’Intrus', Icon: Eye, hint: 'Parties de L’Intrus terminées.' },
   { id: 'pixel', label: 'Pixel', Icon: LayoutGrid, hint: 'Parties du mode Pixel terminées.' },
   { id: 'price', label: 'Le Juste Prix', Icon: Banknote, hint: 'Parties de Le Juste Prix terminées.' },
