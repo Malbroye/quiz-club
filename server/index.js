@@ -87,6 +87,9 @@ app.get('/health', (_request, response) => response.json({
   comptes: useSupabase ? 'supabase' : 'sqlite',
   supabaseUrl: Boolean(supabaseUrl),
   supabaseKey: Boolean(supabaseKey),
+  stripeKey: Boolean(process.env.STRIPE_SECRET_KEY),
+  stripeWebhook: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+  resendKey: Boolean(process.env.RESEND_API_KEY),
 }))
 
 // Résout l'image d'aperçu (og:image / image_src) d'une page citée en source
