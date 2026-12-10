@@ -762,6 +762,29 @@ export function openAccounts(filename) {
     deleteReport(id) {
       deleteReportRow.run(String(id))
     },
+    getSeenQuestions(token) {
+      const player = this.playerByToken(token)
+      if (!player) return {}
+      try {
+        const raw = JSON.parse(selectSetting.get(`seen-questions:${player.id}`)?.value ?? '{}')
+        return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+      } catch { return {} }
+    },
+    markSeenQuestions(token, ids = []) {
+      const player = this.playerByToken(token)
+      if (!player) return {}
+      const current = this.getSeenQuestions(token)
+      const unique = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => typeof id === 'string' && id.trim()))]
+      if (!unique.length) return current
+      const next = { ...current }
+      for (const id of unique) next[id] = (Number(next[id]) || 0) + 1
+      upsertSetting.run(`seen-questions:${player.id}`, JSON.stringify(next))
+      return next
+    },
+    loadGlobalHistory() {
+      return null
+    },
+    saveGlobalHistory() {},
   }
 }
 
@@ -1305,6 +1328,35 @@ export function openSupabaseAccounts({ url, key }) {
     },
     async deleteReport(id) {
       await req(`quiz_reports?id=eq.${encodeURIComponent(String(id))}`, { method: 'DELETE' })
+    },
+    async getSeenQuestions(token) {
+      const player = await this.playerByToken(token)
+      if (!player) return {}
+      try {
+        const rows = await req(`settings?key=eq.${encodeURIComponent(`seen-questions:${player.id}`)}&select=value`)
+        const raw = JSON.parse(rows?.[0]?.value ?? '{}')
+        return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+      } catch { return {} }
+    },
+    async markSeenQuestions(token, ids = []) {
+      const player = await this.playerByToken(token)
+      if (!player) return {}
+      const current = await this.getSeenQuestions(token)
+      const unique = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => typeof id === 'string' && id.trim()))]
+      if (!unique.length) return current
+      const next = { ...current }
+      for (const id of unique) next[id] = (Number(next[id]) || 0) + 1
+      await setSetting(`seen-questions:${player.id}`, JSON.stringify(next))
+      return next
+    },
+    async loadGlobalHistory() {
+      try {
+        const rows = await req('settings?key=eq.global-question-history&select=value')
+        return rows?.[0]?.value ? JSON.parse(rows[0].value) : null
+      } catch { return null }
+    },
+    async saveGlobalHistory(history) {
+      try { await setSetting('global-question-history', JSON.stringify(history)) } catch { /* noop */ }
     },
   }
 }

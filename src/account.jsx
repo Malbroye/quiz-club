@@ -7,6 +7,14 @@ import { Backdrop } from './backdrop.jsx'
 import { BannerCanvas, CardPhotoBackdrop, PodiumCollectorCard, playerPhotoUrl, readPhotoListY, readPhotoY } from './banner.jsx'
 
 const sessionKey = 'qc-account'
+const seenQuestionsKey = 'qc-seen-questions-v1'
+
+function readLocalSeenQuestions() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(seenQuestionsKey) || '{}')
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  } catch { return {} }
+}
 const number = new Intl.NumberFormat('fr-FR')
 const responseSeconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -147,6 +155,7 @@ export function useAccount() {
   const [session, setSession] = useState(readSession)
   const [googleClientId, setGoogleClientId] = useState('')
   const [style, setStyleState] = useState(null)
+  const [seenQuestions, setSeenQuestions] = useState(readLocalSeenQuestions)
 
   useEffect(() => {
     fetch('/api/config').then((response) => response.json()).then((config) => setGoogleClientId(config.googleClientId || '')).catch(() => {})
@@ -224,7 +233,36 @@ export function useAccount() {
     return request('/api/stats', { method: 'POST', body: JSON.stringify(stats) }).then(() => true).catch(() => false)
   }, [request, session?.token])
 
-  return { session, googleClientId, style, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, setStyle, loadRoles, setRoles, submitStats }
+  useEffect(() => {
+    if (!session?.token) return
+    let cancelled = false
+    request('/api/seen-questions').then((data) => {
+      if (cancelled || !data?.seen) return
+      setSeenQuestions((local) => {
+        const merged = { ...local }
+        for (const [id, count] of Object.entries(data.seen)) {
+          merged[id] = Math.max(Number(merged[id]) || 0, Number(count) || 0)
+        }
+        try { localStorage.setItem(seenQuestionsKey, JSON.stringify(merged)) } catch { /* noop */ }
+        return merged
+      })
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [request, session?.token])
+
+  const markQuestionSeen = useCallback((id) => {
+    if (typeof id !== 'string' || !id) return
+    setSeenQuestions((current) => {
+      const next = { ...current, [id]: (Number(current[id]) || 0) + 1 }
+      try { localStorage.setItem(seenQuestionsKey, JSON.stringify(next)) } catch { /* noop */ }
+      return next
+    })
+    if (session?.token) {
+      request('/api/seen-questions', { method: 'POST', body: JSON.stringify({ ids: [id] }) }).catch(() => {})
+    }
+  }, [request, session?.token])
+
+  return { session, googleClientId, style, seenQuestions, markQuestionSeen, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, setStyle, loadRoles, setRoles, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {

@@ -4119,6 +4119,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     grid-template-columns: 245px minmax(0, 1fr) 290px;
     grid-template-areas: "jokers question ranking";
   }
+  .quiz-jokers-col,
   .quiz-jokers,
   .quiz-side {
     position: sticky;
@@ -4127,12 +4128,40 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* Colonne gauche : JOKERS */
-.quiz-jokers {
+.quiz-jokers-col {
   grid-area: jokers;
+  display: grid;
+  gap: 10px;
+}
+.quiz-jokers {
   display: grid;
   gap: 12px;
   padding: 15px;
   border-radius: 14px;
+}
+.question-seen-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+}
+.question-seen-pill.is-new {
+  border-color: #49d17d55;
+  background: #49d17d14;
+  color: #8cf0b1;
+}
+.question-seen-pill.is-seen {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold);
 }
 .quiz-jokers-head {
   display: flex;

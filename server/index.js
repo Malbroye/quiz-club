@@ -32,6 +32,9 @@ const rooms = new Map((storage?.load() ?? []).map((record) => {
 }))
 // Historique global des questions déjà posées (survit au redémarrage via SQLite).
 let globalHistory = normalizeSeenHistory(storage?.loadHistory?.())
+Promise.resolve(accounts.loadGlobalHistory?.()).then((saved) => {
+  if (saved) globalHistory = mergeQuestionHistory(globalHistory, saved)
+}).catch(() => {})
 // On accepte plusieurs noms de variables (souvent mal nommées sur Render).
 // L'URL Supabase est PUBLIQUE (pas un secret) : on la met en secours si elle manque,
 // pour que la présence de la clé suffise à activer Supabase.
@@ -144,6 +147,21 @@ app.post('/api/stats', async (request, response) => {
   // elles ne peuvent jamais gonfler le classement multijoueur.
   await accounts.recordStats(me.player.id, { ...(request.body ?? {}), scope: 'solo' })
   response.json({ ok: true })
+})
+
+app.get('/api/seen-questions', async (request, response) => {
+  const token = bearerToken(request)
+  const player = await accounts.playerByToken(token)
+  if (!player) return response.status(401).json({ ok: false, error: 'Non connecté.' })
+  response.json({ ok: true, seen: await accounts.getSeenQuestions(token) })
+})
+
+app.post('/api/seen-questions', async (request, response) => {
+  const token = bearerToken(request)
+  const player = await accounts.playerByToken(token)
+  if (!player) return response.status(401).json({ ok: false, error: 'Non connecté.' })
+  const ids = Array.isArray(request.body?.ids) ? request.body.ids.slice(0, 100) : []
+  response.json({ ok: true, seen: await accounts.markSeenQuestions(token, ids) })
 })
 
 // ---------------------------------------------------------------------------
@@ -703,7 +721,10 @@ async function ensureGeoRoundStreetView(record, now) {
       }
     }
     globalHistory = mergeQuestionHistory(globalHistory, record.room.questionHistory)
-    if (input?.type === 'start' || input?.type === 'next') storage?.saveHistory(globalHistory)
+    if (input?.type === 'start' || input?.type === 'next') {
+      storage?.saveHistory(globalHistory)
+      accounts.saveGlobalHistory?.(globalHistory)
+    }
     publish(record, now)
   })
 

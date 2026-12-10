@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Banknote, BarChart3, Brain, Building2, Check,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Compass, Copy, Crown, Disc3, Eye, Film, Flag, Flame, Gamepad2, Globe2, LayoutGrid, Music, PawPrint, Pencil, PenLine,
-  HeartHandshake, Image, MapPin, Maximize2, Play, Plus, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
+  HeartHandshake, Image, MapPin, Maximize2, Play, Plus, RotateCcw, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
 import { act, avatars, blindClipDurations, blindCounts, blindDecades, counts, createRoom, defaultSettings, durations, jokerFitsQuestion, jokers, maxSpeedBonus, mergeQuestionHistory, normalizeRoomCode, questionCounts, questionPool, revealDuration, roomCodeLength, tick, view } from '../shared/game.js'
@@ -1425,8 +1425,16 @@ function TypedAnswer({ play, locked, reconnecting, guessed, inputRef }) {
   </form>
 }
 
-function Question({ state, action, clockOffset, error, reconnecting, speech, onReport }) {
+function Question({ state, action, clockOffset, error, reconnecting, speech, onReport, seenQuestions, markQuestionSeen }) {
   const { question, personal, settings } = state
+  const seenSnapshot = useRef({ id: null, count: 0 })
+  if (seenSnapshot.current.id !== question.id) {
+    seenSnapshot.current = { id: question.id, count: Number(seenQuestions?.[question.id]) || 0 }
+  }
+  const seenBefore = seenSnapshot.current.count
+  useEffect(() => {
+    if (question?.id) markQuestionSeen?.(question.id)
+  }, [question?.id])
   const isBinary = question.choices.length === 2
   // Mode Pixel : pas d'énoncé, seule l'image qui se dépixélise compte.
   const pixelQuestion = question.pixel === true
@@ -1494,39 +1502,49 @@ function Question({ state, action, clockOffset, error, reconnecting, speech, onR
     </button>}
   </div>
 
+  const seenPill = <div className={'question-seen-pill ' + (seenBefore > 0 ? 'is-seen' : 'is-new')} title={seenBefore > 0 ? `Tu as déjà eu cette question ${seenBefore} fois` : 'Première fois que tu vois cette question'}>
+    {seenBefore > 0
+      ? <><RotateCcw size={13} aria-hidden="true" /> <span>{seenBefore > 1 ? `Déjà vue (${seenBefore}×)` : 'Déjà vue'}</span></>
+      : <><Sparkles size={13} aria-hidden="true" /> <span>Première fois</span></>}
+  </div>
+
   return <main className="page-width-wide game-page question-page">
     <div className="quiz-round-grid" data-jokers={activeJokers.length > 0}>
-      {activeJokers.length > 0 && <aside className="panel quiz-jokers" aria-label="Tes jokers">
-        <div className="quiz-jokers-head">
-          <h2><Zap size={16} aria-hidden="true" /> Jokers</h2>
-          <span className="quiz-jokers-badge">Disponibles</span>
-        </div>
-        <div className="quiz-joker-list">{activeJokers.map(({ id, name, description }) => {
-          const Icon = jokerIcons[id]
-          const available = choicesHidden ? id === 'time' : jokerFitsQuestion(id, question.choices.length)
-          const count = state.stock[id] ?? 0
-          const usedHere = Boolean(personal.used[id])
-          const isDisabled = !available || locked || reconnecting || !count || usedHere
-          const tip = choicesHidden && id !== 'time' ? 'Indisponible en mode Réponse libre' : available ? description : 'Indisponible sur les Vrai/Faux'
-          const subLabel = !available ? 'Indisponible' : usedHere ? 'Utilisé' : count > 0 ? 'Disponible' : 'Épuisé'
-          return <button className="quiz-joker" type="button" key={id} disabled={isDisabled} title={tip} onClick={() => play({ type: 'joker', joker: id })}>
-            <span className="quiz-joker-icon"><Icon size={17} aria-hidden="true" /></span>
-            <span className="quiz-joker-copy">
-              <strong>{name}</strong>
-              <small>{subLabel}</small>
-            </span>
-            <span className="quiz-joker-count">[{count}]</span>
-          </button>
-        })}</div>
-        {isBinary && !choicesHidden && (settings.jokers.half > 0 || settings.jokers.double > 0) && <p className="field-note">50/50 et Double chance sont réservés aux QCM.</p>}
-        {choicesHidden && (settings.jokers.half > 0 || settings.jokers.poll > 0 || settings.jokers.double > 0) && <p className="field-note">En mode Réponse libre, seul le joker +10 secondes est disponible.</p>}
-      </aside>}
+      {activeJokers.length > 0 && <div className="quiz-jokers-col">
+        <aside className="panel quiz-jokers" aria-label="Tes jokers">
+          <div className="quiz-jokers-head">
+            <h2><Zap size={16} aria-hidden="true" /> Jokers</h2>
+            <span className="quiz-jokers-badge">Disponibles</span>
+          </div>
+          <div className="quiz-joker-list">{activeJokers.map(({ id, name, description }) => {
+            const Icon = jokerIcons[id]
+            const available = choicesHidden ? id === 'time' : jokerFitsQuestion(id, question.choices.length)
+            const count = state.stock[id] ?? 0
+            const usedHere = Boolean(personal.used[id])
+            const isDisabled = !available || locked || reconnecting || !count || usedHere
+            const tip = choicesHidden && id !== 'time' ? 'Indisponible en mode Réponse libre' : available ? description : 'Indisponible sur les Vrai/Faux'
+            const subLabel = !available ? 'Indisponible' : usedHere ? 'Utilisé' : count > 0 ? 'Disponible' : 'Épuisé'
+            return <button className="quiz-joker" type="button" key={id} disabled={isDisabled} title={tip} onClick={() => play({ type: 'joker', joker: id })}>
+              <span className="quiz-joker-icon"><Icon size={17} aria-hidden="true" /></span>
+              <span className="quiz-joker-copy">
+                <strong>{name}</strong>
+                <small>{subLabel}</small>
+              </span>
+              <span className="quiz-joker-count">[{count}]</span>
+            </button>
+          })}</div>
+          {isBinary && !choicesHidden && (settings.jokers.half > 0 || settings.jokers.double > 0) && <p className="field-note">50/50 et Double chance sont réservés aux QCM.</p>}
+          {choicesHidden && (settings.jokers.half > 0 || settings.jokers.poll > 0 || settings.jokers.double > 0) && <p className="field-note">En mode Réponse libre, seul le joker +10 secondes est disponible.</p>}
+        </aside>
+        {seenPill}
+      </div>}
 
       <section className="panel quiz-question-card" aria-labelledby="round-question" ref={cardRef}>
         <div className="quiz-card-meta">
           <div className="quiz-card-tags">
             <span className="quiz-round-number">Question {state.index + 1} / {settings.total}</span>
             <span className="category-tag"><CategoryIcon category={category} size={14} /> {category.name}{countryName && ' · ' + countryName}{isBinary && ' · Vrai/Faux'}</span>
+            {activeJokers.length === 0 && seenPill}
             {onReport && <ReportButton question={question} onOpen={onReport} />}
           </div>
           <div className="clock" role="timer" aria-label={seconds + ' secondes restantes'}>
@@ -2235,7 +2253,7 @@ function App() {
     {game.notice && <div className="connection-banner" role="status">{game.notice}</div>}
     {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate, openProfile }} openRooms={() => setModal('rooms')} /> : <>
     {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode, undefined, true)} />}
-    {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} onReport={setReportTarget} />}
+    {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} onReport={setReportTarget} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} onReport={setReportTarget} />}
     {state?.phase === 'final' && <Final state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'personality' && <PersonalityRound state={state} action={game.action} reconnecting={game.reconnecting} speech={speech} error={game.error} />}
