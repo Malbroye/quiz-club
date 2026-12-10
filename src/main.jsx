@@ -1177,10 +1177,10 @@ function ImageReference({ image, multiple, reveal }) {
     {src
       ? reveal
         ? <button ref={zoomButton} type="button" className="image-zoom" aria-haspopup="dialog" aria-label={alt ? `Agrandir l’image. ${alt}` : 'Agrandir l’image'} onClick={() => setExpanded(true)}>
-            <img src={src} alt={alt} onError={() => setAttempt((value) => value + 1)} referrerPolicy="no-referrer" />
+            <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setAttempt((value) => value + 1)} referrerPolicy="no-referrer" />
             <span className="image-zoom-icon" aria-hidden="true"><Maximize2 size={17} /></span>
           </button>
-        : <img className="question-image-full" src={src} alt={alt} onError={() => setAttempt((value) => value + 1)} referrerPolicy="no-referrer" />
+        : <img className="question-image-full" src={src} alt={alt} loading="lazy" decoding="async" onError={() => setAttempt((value) => value + 1)} referrerPolicy="no-referrer" />
       : <div className="media-unavailable">Image indisponible dans cet aperçu.</div>}
     {expanded && src && <Modal title="Image agrandie" className="image-modal" close={closeImage}>
       <img src={src} alt={alt} referrerPolicy="no-referrer" />

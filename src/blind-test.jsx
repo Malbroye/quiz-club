@@ -11,6 +11,7 @@ function loadYouTubeApi() {
     const tag = document.createElement('script')
     const timer = setTimeout(() => {
       window.onYouTubeIframeAPIReady = previous
+      ytApi = null
       reject(new Error('Lecteur YouTube indisponible.'))
     }, 9000)
     window.onYouTubeIframeAPIReady = () => {
@@ -21,6 +22,7 @@ function loadYouTubeApi() {
     tag.onerror = () => {
       clearTimeout(timer)
       window.onYouTubeIframeAPIReady = previous
+      ytApi = null
       reject(new Error('Lecteur YouTube indisponible.'))
     }
     tag.src = 'https://www.youtube.com/iframe_api'
@@ -77,7 +79,8 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2, midStart = f
         setFailed(true)
         return
       }
-      player.loadVideoById({ videoId: id, startSeconds: clip ? 0 : startTime })
+      player.loadVideoById({ videoId: id, startSeconds: clip ? 0 : startTime, suggestedQuality: 'tiny' })
+      try { player.setPlaybackQuality?.('tiny') } catch { /* noop */ }
     }
 
     // attend la durée, tire une position aléatoire, joue un court extrait
@@ -128,24 +131,30 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2, midStart = f
       .then((YT) => {
         if (cancelled) return
         playerRef.current = new YT.Player(mount, {
-          width: '1',
-          height: '1',
+          width: '256',
+          height: '144',
+          videoId: youtubeId,
           playerVars: {
-            autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3,
+            autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3,
             modestbranding: 1, playsinline: 1, rel: 0,
+            start: clip ? 0 : startTime,
+            origin: window.location.origin,
           },
           events: {
             onReady: (event) => {
               if (cancelled) return
               setReady(true)
               event.target.setVolume(volumeRef.current)
-              loadNext(event.target)
+              try { event.target.setPlaybackQuality?.('tiny') } catch { /* noop */ }
               if (clip) startClip(event.target)
               else if (midStart) startMid(event.target)
               else { loopStartRef.current = startTime; event.target.playVideo() }
             },
             onStateChange: (event) => {
               if (cancelled) return
+              if (event.data === YT.PlayerState.BUFFERING || event.data === YT.PlayerState.PLAYING) {
+                try { event.target.setPlaybackQuality?.('tiny') } catch { /* noop */ }
+              }
               setPlaying(event.data === YT.PlayerState.PLAYING)
               if (event.data === YT.PlayerState.ENDED && !clip) event.target.seekTo(loopStartRef.current, true)
             },
@@ -230,7 +239,7 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2, midStart = f
 // Révélation : miniature YouTube + titre + artiste (affichée uniquement en phase de correction).
 export function BlindReveal({ media, blind }) {
   if (!blind) return null
-  const thumb = media?.youtubeId ? `https://i.ytimg.com/vi/${media.youtubeId}/hqdefault.jpg` : null
+  const thumb = media?.youtubeId ? `https://i.ytimg.com/vi/${media.youtubeId}/mqdefault.jpg` : null
   const watch = media?.youtubeId ? `https://www.youtube.com/watch?v=${media.youtubeId}` : null
   return (
     <figure className="blind-reveal">

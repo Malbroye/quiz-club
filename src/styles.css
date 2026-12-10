@@ -707,8 +707,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .blindtest-entry > svg { color: var(--gold); }
 
 .blind-player { display: grid; gap: 10px; }
-.blind-player-host { position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-.blind-player-host iframe { width: 0 !important; height: 0 !important; }
+.blind-player-host { position: fixed; left: -9999px; top: 0; width: 256px; height: 144px; overflow: hidden; opacity: .001; pointer-events: none; }
+.blind-player-host iframe { width: 256px !important; height: 144px !important; }
+
 
 .blind-visual { display: flex; align-items: center; gap: 14px; padding: 6px 4px; }
 .blind-disc { color: var(--muted); transition: color .2s ease; }
