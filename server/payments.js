@@ -290,6 +290,7 @@ function renderDonationEmail(payload) {
       <div style="background:linear-gradient(135deg,#ff2d6f 0%,#ff5a36 100%);padding:26px 28px 30px;color:#ffffff">
         <div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.9">La Bande de Quiz</div>
         <div style="font-size:22px;font-weight:800;margin-top:6px">💳 Nouveau don reçu</div>
+        <div style="font-size:14px;opacity:.95;margin-top:8px">De la part de <strong>${escapeHtml(payload.pseudo || payload.email)}</strong>${payload.pseudo ? ' · ' + escapeHtml(payload.email) : ''}</div>
         <div style="font-size:42px;font-weight:900;line-height:1.1;margin-top:16px">${payload.total}</div>
         <div style="font-size:13px;opacity:.92;margin-top:3px">${payload.net} net après frais Stripe (${payload.fee})</div>
         ${testBadge}
