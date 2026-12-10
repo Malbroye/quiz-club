@@ -2007,13 +2007,14 @@ function App() {
   const [leaderboardOpen, setLeaderboardOpen] = useState(false)
   const [groupPreview, setGroupPreview] = useState(false)
   const [donationAmount, setDonationAmount] = useState(5)
+  const [donorLink, setDonorLink] = useState('')
   const [donationBusy, setDonationBusy] = useState(false)
   const [donationError, setDonationError] = useState('')
   const donateByCard = async () => {
     setDonationBusy(true)
     setDonationError('')
     try {
-      const data = await account.request('/api/stripe/checkout', { method: 'POST', body: JSON.stringify({ amount: donationAmount }) })
+      const data = await account.request('/api/stripe/checkout', { method: 'POST', body: JSON.stringify({ amount: donationAmount, donorLink: donationAmount >= 10 ? donorLink.trim() : '' }) })
       window.location.href = data.url
     } catch (error) {
       setDonationError(error?.message || 'Paiement par carte indisponible pour l’instant.')
@@ -2942,6 +2943,11 @@ function App() {
                 <button key={value} type="button" className={'support-amount-pill' + (donationAmount === value ? ' is-active' : '')} onClick={() => setDonationAmount(value)}>{value} €</button>
               ))}
             </div>
+            {donationAmount >= 10 && <label className="support-link-field">
+              <span>🔗 Lien à mettre en avant (optionnel)</span>
+              <input type="url" inputMode="url" placeholder="https://mon-site.fr" value={donorLink} onChange={(event) => setDonorLink(event.target.value)} />
+              <small>Affiché sur ton profil (à côté de tes rôles) uniquement après validation par l’admin.</small>
+            </label>}
             <div className="support-stripe-row">
               <label className="sr-only" htmlFor="donation-amount">Montant du don (€)</label>
               <input id="donation-amount" type="number" inputMode="decimal" min="1" max="1000" step="0.5" value={donationAmount} onChange={(event) => setDonationAmount(Number(event.target.value))} />

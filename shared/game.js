@@ -118,6 +118,10 @@ export function sanitizeNameStyle(input = {}) {
   if (typeof source.donorMessage === 'string' && source.donorMessage.trim()) {
     style.donorMessage = source.donorMessage.trim().slice(0, 80)
   }
+  if (typeof source.donorLink === 'string') {
+    const donorLink = source.donorLink.trim().slice(0, 240)
+    if (/^https?:\/\//i.test(donorLink)) style.donorLink = donorLink
+  }
   if (Array.isArray(source.modeBadges)) {
     style.modeBadges = [...new Set(source.modeBadges.filter((mode) => profileModes.includes(mode)))].slice(0, profileModes.length)
   }

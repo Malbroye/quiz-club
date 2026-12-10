@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, Flag, MessageCircle, RefreshCw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { questions as allQuestions } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
-import { AdminPanel, DonationAdmin, GoogleSignInButton } from './account.jsx'
+import { AdminPanel, DonationAdmin, DonorLinksAdmin, GoogleSignInButton } from './account.jsx'
 import './report.css'
 
 // Motifs proposés selon le type de signalement.
@@ -237,12 +237,14 @@ export function AdminReports({ account }) {
     <header className="admin-head">
       <div>
         <p className="field-label">Espace créateur</p>
-        <h1>{tab === 'donations' ? 'Dons & donateurs' : tab === 'players' ? 'Joueurs & rôles' : 'Signalements & erreurs'}</h1>
+        <h1>{tab === 'donations' ? 'Dons & donateurs' : tab === 'players' ? 'Joueurs & rôles' : tab === 'links' ? 'Liens donateurs' : 'Signalements & erreurs'}</h1>
         <p>{tab === 'donations'
           ? 'Les dons validés et le classement des donateurs. Ajoute un don à la main depuis ton email PayPal.'
           : tab === 'players'
             ? 'Coche plusieurs rôles (pastilles) par compte : bêta testeur, donateur, admin… selon les rôles que tu as créés.'
-            : (reports == null ? 'Chargement…' : reports.length === 0 ? 'Rien à traiter, tout est propre !' : `${reports.length} signalement${reports.length > 1 ? 's' : ''} à traiter`)}</p>
+            : tab === 'links'
+              ? 'Valide (ou refuse) les liens demandés par les donateurs de 10 € et plus avant de les afficher sur leur profil.'
+              : (reports == null ? 'Chargement…' : reports.length === 0 ? 'Rien à traiter, tout est propre !' : `${reports.length} signalement${reports.length > 1 ? 's' : ''} à traiter`)}</p>
       </div>
       <div className="admin-head-actions">
         {tab === 'reports' && <>
@@ -265,6 +267,7 @@ export function AdminReports({ account }) {
     <nav className="admin-tabs" aria-label="Sections de l’espace créateur">
       <button type="button" aria-pressed={tab === 'donations'} onClick={() => setTab('donations')}>💎 Dons & donateurs</button>
       <button type="button" aria-pressed={tab === 'players'} onClick={() => setTab('players')}>👥 Joueurs & rôles</button>
+      <button type="button" aria-pressed={tab === 'links'} onClick={() => setTab('links')}>🔗 Liens</button>
       <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>🚩 Signalements{reports?.length ? ` (${reports.length})` : ''}</button>
     </nav>
 
@@ -272,6 +275,8 @@ export function AdminReports({ account }) {
       <DonationAdmin account={account} heading={false} />
     ) : tab === 'players' ? (
       <AdminPanel account={account} />
+    ) : tab === 'links' ? (
+      <DonorLinksAdmin account={account} />
     ) : <>
       {wipeNotice && <p className="admin-wipe-notice" role="status"><Check size={16} aria-hidden="true" /> {wipeNotice}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}

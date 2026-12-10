@@ -407,10 +407,34 @@ app.post('/api/stripe/checkout', async (request, response) => {
   try {
     const player = await accounts.playerByToken(bearerToken(request))
     const origin = request.headers.origin || `https://${request.headers.host}`
-    const session = await createCheckoutSession({ amount: request.body?.amount, player, origin })
+    const rawLink = typeof request.body?.donorLink === 'string' ? request.body.donorLink.trim() : ''
+    const donorLink = /^https?:\/\/[^\s]+$/i.test(rawLink) ? rawLink.slice(0, 240) : ''
+    const session = await createCheckoutSession({ amount: request.body?.amount, player, origin, donorLink })
+    // Garde une demande de lien (à valider par l'admin avant affichage sur le profil).
+    if (donorLink && accounts.addDonorLinkRequest) {
+      try { await accounts.addDonorLinkRequest({ player, url: donorLink, amount: request.body?.amount }) } catch { /* non bloquant */ }
+    }
     response.json({ ok: true, ...session })
   } catch (error) {
     response.status(400).json({ ok: false, error: error.message })
+  }
+})
+
+// Demandes de lien à afficher sur le profil des donateurs (validation admin).
+app.get('/api/admin/donor-links', async (request, response) => {
+  try {
+    response.json({ ok: true, links: await accounts.listDonorLinks(bearerToken(request)) })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+app.post('/api/admin/donor-links/:id', async (request, response) => {
+  try {
+    const links = await accounts.reviewDonorLink(bearerToken(request), request.params.id, request.body?.action === 'approve' ? 'approve' : 'reject')
+    response.json({ ok: true, links })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
   }
 })
 

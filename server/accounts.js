@@ -58,6 +58,25 @@ function sanitizeDonation(item) {
   }
 }
 
+// Demande de lien à afficher sur le profil (réservée aux dons de 10 € et plus,
+// validée par l'admin avant affichage).
+function sanitizeDonorLink(item) {
+  if (!item || typeof item !== 'object') return null
+  const url = typeof item.url === 'string' ? item.url.trim().slice(0, 240) : ''
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) return null
+  const playerId = typeof item.playerId === 'string' && item.playerId.trim() ? item.playerId.trim().slice(0, 128) : null
+  const email = cleanEmail(item.email)
+  return {
+    id: typeof item.id === 'string' && item.id ? item.id.slice(0, 64) : randomUUID(),
+    playerId,
+    email: email || null,
+    url,
+    amount: Math.round((Number(item.amount) || 0) * 100) / 100,
+    status: ['pending', 'approved', 'rejected'].includes(item.status) ? item.status : 'pending',
+    createdAt: Number(item.createdAt) > 0 ? Math.floor(Number(item.createdAt)) : Date.now(),
+  }
+}
+
 // Un don est rattaché au compte via playerId (lien manuel ou email reconnu à l'ajout).
 // Les dons plus anciens sans playerId retombent sur l'email du compte Google.
 function donationMatchesPlayer(donation, player) {
@@ -117,6 +136,18 @@ function roleIdsFor(styled) {
   const list = Array.isArray(styled?.roles) ? styled.roles.filter((id) => typeof id === 'string') : []
   if (list.length) return list
   return styled?.role ? [styled.role] : []
+}
+
+function donorLinkPayload(links, players) {
+  const byId = new Map(players.map((player) => [player.id, player]))
+  const byEmail = new Map(players.filter((player) => player.email).map((player) => [player.email.toLowerCase(), player]))
+  return (links ?? []).slice().sort((a, b) => b.createdAt - a.createdAt).map((link) => {
+    const player = link.playerId ? byId.get(link.playerId) : (link.email ? byEmail.get(link.email) : null)
+    return {
+      ...link,
+      player: player ? { id: player.id, name: player.name, email: player.email ?? null, avatar: player.avatar, picture: player.picture ?? null } : null,
+    }
+  })
 }
 
 function donorAdminPayload(donations, players) {
@@ -636,6 +667,21 @@ export function openAccounts(filename) {
     return clean
   }
 
+  function readDonorLinks() {
+    try {
+      const parsed = JSON.parse(selectSetting.get('donor-links')?.value ?? '[]')
+      return Array.isArray(parsed) ? parsed.map(sanitizeDonorLink).filter(Boolean) : []
+    } catch {
+      return []
+    }
+  }
+
+  function writeDonorLinks(list) {
+    const clean = (Array.isArray(list) ? list : []).map(sanitizeDonorLink).filter(Boolean)
+    upsertSetting.run('donor-links', JSON.stringify(clean))
+    return clean
+  }
+
   function allPlayers() {
     return selectAllPlayers.all().map(parseBanner)
   }
@@ -900,6 +946,44 @@ export function openAccounts(filename) {
       writeDonations(next)
       return donorAdminPayload(readDonations(), allPlayers())
     },
+    // Enregistre une demande de lien (appelée au lancement d'un don par carte).
+    addDonorLinkRequest({ player, url, amount } = {}) {
+      const link = sanitizeDonorLink({ url, amount, playerId: player?.id ?? null, email: player?.email ?? null })
+      if (!link) return null
+      const links = readDonorLinks()
+      const next = links.filter((entry) => !(entry.status === 'pending' && entry.url === link.url && entry.playerId === link.playerId))
+      next.push(link)
+      writeDonorLinks(next)
+      return link
+    },
+    listDonorLinks(adminToken) {
+      const admin = this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      return donorLinkPayload(readDonorLinks(), allPlayers())
+    },
+    reviewDonorLink(adminToken, id, action) {
+      const admin = this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const links = readDonorLinks()
+      const link = links.find((entry) => entry.id === id)
+      if (!link) throw new Error('Demande introuvable.')
+      if (action === 'approve') {
+        let player = link.playerId ? playerRow(link.playerId) : null
+        if (!player && link.email) {
+          const match = db.prepare('SELECT id FROM players WHERE lower(email) = ?').get(link.email)
+          player = match ? playerRow(match.id) : null
+        }
+        if (!player) throw new Error('Aucun compte lié à cette demande : associe un email/compte d’abord.')
+        const nextBanner = { ...parseBanner(player), donorLink: link.url }
+        updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle(nextBanner)), player.id)
+        link.status = 'approved'
+        link.playerId = player.id
+      } else {
+        link.status = 'rejected'
+      }
+      writeDonorLinks(links)
+      return donorLinkPayload(readDonorLinks(), allPlayers())
+    },
 
     resetLeaderboard() {
       db.exec('DELETE FROM stats; DELETE FROM stats_solo;')
@@ -1109,6 +1193,25 @@ export function openSupabaseAccounts({ url, key }) {
     const clean = (Array.isArray(list) ? list : []).map(sanitizeDonation).filter(Boolean)
     await setSetting('donations', JSON.stringify(clean))
     donationsCache = { at: Date.now(), list: clean }
+    return clean
+  }
+
+  let donorLinksCache = { at: 0, list: [] }
+  async function donorLinksList(force = false) {
+    if (!force && Date.now() - donorLinksCache.at < 30000) return donorLinksCache.list
+    try {
+      const rows = await req('settings?key=eq.donor-links&select=value')
+      const parsed = JSON.parse(rows?.[0]?.value ?? '[]')
+      donorLinksCache = { at: Date.now(), list: Array.isArray(parsed) ? parsed.map(sanitizeDonorLink).filter(Boolean) : [] }
+    } catch {
+      return donorLinksCache.list
+    }
+    return donorLinksCache.list
+  }
+  async function writeDonorLinks(list) {
+    const clean = (Array.isArray(list) ? list : []).map(sanitizeDonorLink).filter(Boolean)
+    await setSetting('donor-links', JSON.stringify(clean))
+    donorLinksCache = { at: Date.now(), list: clean }
     return clean
   }
   async function allPlayers() {
@@ -1529,6 +1632,44 @@ export function openSupabaseAccounts({ url, key }) {
       const next = (await donationsList(true)).filter((entry) => entry.id !== id)
       await writeDonations(next)
       return donorAdminPayload(donationsCache.list, await allPlayers())
+    },
+
+    async addDonorLinkRequest({ player, url, amount } = {}) {
+      const link = sanitizeDonorLink({ url, amount, playerId: player?.id ?? null, email: player?.email ?? null })
+      if (!link) return null
+      const links = await donorLinksList(true)
+      const next = links.filter((entry) => !(entry.status === 'pending' && entry.url === link.url && entry.playerId === link.playerId))
+      next.push(link)
+      await writeDonorLinks(next)
+      return link
+    },
+    async listDonorLinks(adminToken) {
+      const admin = await this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      return donorLinkPayload(await donorLinksList(true), await allPlayers())
+    },
+    async reviewDonorLink(adminToken, id, action) {
+      const admin = await this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const links = await donorLinksList(true)
+      const link = links.find((entry) => entry.id === id)
+      if (!link) throw new Error('Demande introuvable.')
+      if (action === 'approve') {
+        let player = link.playerId ? await getPlayer(link.playerId) : null
+        if (!player && link.email) {
+          const rows = await req(`players?email=eq.${encodeURIComponent(link.email.toLowerCase())}&select=*`)
+          player = Array.isArray(rows) ? rows[0] : null
+        }
+        if (!player) throw new Error('Aucun compte lié à cette demande : associe un email/compte d’abord.')
+        const nextBanner = { ...parseBanner(player), donorLink: link.url }
+        await patchPlayer(player.id, { banner_data: JSON.stringify(sanitizeNameStyle(nextBanner)) })
+        link.status = 'approved'
+        link.playerId = player.id
+      } else {
+        link.status = 'rejected'
+      }
+      await writeDonorLinks(links)
+      return donorLinkPayload(donorLinksCache.list, await allPlayers())
     },
 
     async resetLeaderboard() {

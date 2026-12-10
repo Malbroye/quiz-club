@@ -144,7 +144,7 @@ export function grossUp(net) {
 }
 
 // Crée une session de paiement Stripe (Checkout hébergé) pour un don.
-export async function createCheckoutSession({ amount, player, origin }) {
+export async function createCheckoutSession({ amount, player, origin, donorLink }) {
   const stripe = getStripe()
   if (!stripe) throw new Error('Paiement par carte indisponible : Stripe n’est pas configuré.')
   const net = Number(amount)
@@ -174,6 +174,7 @@ export async function createCheckoutSession({ amount, player, origin }) {
       feeCents: String(feeCents),
       playerId: player?.id ?? '',
       playerName: player?.name ?? '',
+      donorLink: typeof donorLink === 'string' ? donorLink.slice(0, 240) : '',
     },
     success_url: `${baseUrl}/?don=merci`,
     cancel_url: `${baseUrl}/?don=annule`,
@@ -224,6 +225,7 @@ export async function handleStripeWebhook({ rawBody, signature, accounts, adminE
     net: eur(netCents),
     fee: eur(feeCents),
     total: eur(totalCents),
+    donorLink: session.metadata?.donorLink || null,
     date: new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }),
   }
 
@@ -304,6 +306,7 @@ function renderDonationEmail(payload) {
           ${row('Total débité', payload.total)}
           ${row('Date', payload.date)}
           ${row('Référence', '<span style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:600;color:#6b6b85">' + escapeHtml(payload.id) + '</span>')}
+          ${payload.donorLink ? row('Lien à afficher', '<a href="' + escapeHtml(payload.donorLink) + '" style="color:#c81e5b;font-weight:700;text-decoration:none">' + escapeHtml(payload.donorLink) + '</a>') : ''}
         </table>
       </div>
       <div style="padding:16px 28px 26px">

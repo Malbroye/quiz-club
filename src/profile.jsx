@@ -127,6 +127,21 @@ export function PlayerName({ player, plain = false }) {
   return <span className={'player-name' + (hasBackground ? ' player-name-backed' : '') + (bannered ? ' player-name-bannered' : '')} style={Object.keys(style).length ? style : undefined}>{player.name}</span>
 }
 
+export function DonorLinkBadge({ player, className = '' }) {
+  const url = typeof player?.donorLink === 'string' ? player.donorLink : ''
+  if (!/^https?:\/\//i.test(url)) return null
+  let label = url
+  try { label = new URL(url).hostname.replace(/^www\./, '') } catch { /* garde l'URL brute */ }
+  return <a
+    className={'donor-link-badge' + (className ? ' ' + className : '')}
+    href={url}
+    target="_blank"
+    rel="noopener noreferrer nofollow"
+    onClick={(event) => event.stopPropagation()}
+    title={url}
+  >🔗 {label}</a>
+}
+
 export function PlayerBadges({ player, className = '' }) {
   const badges = Array.isArray(player?.badges) ? player.badges.map((badge) => String(badge ?? '').trim()).filter(Boolean) : []
   if (!badges.length) return null

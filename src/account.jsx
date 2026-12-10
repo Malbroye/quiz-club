@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Award, Banknote, BarChart3, Bomb, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Eye, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LayoutGrid, LogOut, MessageSquareQuote, Palette, Pencil, PenLine, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
-import { PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
+import { DonorLinkBadge, PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
@@ -250,6 +250,8 @@ export function useAccount() {
   const saveDonation = useCallback((data) => request('/api/admin/donors', { method: 'POST', body: JSON.stringify(data) }), [request])
 
   const removeDonation = useCallback((id) => request(`/api/admin/donors/${encodeURIComponent(id)}`, { method: 'DELETE' }), [request])
+  const loadDonorLinks = useCallback(() => request('/api/admin/donor-links'), [request])
+  const reviewDonorLink = useCallback((id, action) => request(`/api/admin/donor-links/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ action }) }), [request])
 
   const setStyle = useCallback((next) => request('/api/style', { method: 'POST', body: JSON.stringify(next) }).then((data) => { setStyleState(data.style); return data.style }), [request])
 
@@ -291,7 +293,7 @@ export function useAccount() {
     }
   }, [request, session?.token])
 
-  return { session, googleClientId, style, seenQuestions, markQuestionSeen, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadDonors, loadAdminPlayers, setPlayerRole, setPlayerDonationTotal, createFakePlayer, deletePlayer, loadAdminDonors, saveDonation, removeDonation, setStyle, loadRoles, setRoles, submitStats }
+  return { session, googleClientId, style, seenQuestions, markQuestionSeen, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadDonors, loadAdminPlayers, setPlayerRole, setPlayerDonationTotal, createFakePlayer, deletePlayer, loadAdminDonors, saveDonation, removeDonation, loadDonorLinks, reviewDonorLink, setStyle, loadRoles, setRoles, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {
@@ -622,6 +624,7 @@ function PlayerStatsModal({ player, onClose }) {
         <div className="stats-donor-text">
           <strong>{player.donor.tier === 'top' ? 'Top donateur' : 'Donateur'}</strong>
           <small>{number.format(player.donor.amount)} € versés{player.donor.since ? ` · depuis le ${new Date(player.donor.since).toLocaleDateString('fr-FR')}` : ''}</small>
+          <DonorLinkBadge player={player} />
         </div>
       </div>}
       <StatsOverview stats={player} />
@@ -1663,6 +1666,7 @@ export function AccountPanel({ account }) {
           <strong><EditableName account={account} player={profile?.player ?? session.player} onSaved={refresh} /><RoleTitle player={session.player} /></strong>
           {session.player.email && <small>{session.player.email}</small>}
           {(profile?.player ?? session.player)?.donor && <small className="account-donor">{(profile?.player ?? session.player).donor.tier === 'top' ? '💎 Top donateur' : '💖 Donateur'} · {number.format((profile?.player ?? session.player).donor.amount)} € versés</small>}
+          <DonorLinkBadge player={profile?.player ?? session.player} />
         </div>
         <button className="button secondary small" onClick={logout}><LogOut size={15} /> Déconnexion</button>
       </> : <>
@@ -2198,6 +2202,76 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
       <div className="donor-section-head"><h3>✅ Dons déjà gérés <span>{handledDonations.length}</span></h3></div>
       {handledDonations.length === 0 ? <p className="field-note donor-empty">Aucun don encore marqué comme traité.</p> : <ul className="donor-list">{handledDonations.map(renderDonation)}</ul>}
     </>}
+  </section>
+}
+
+export function DonorLinksAdmin({ account }) {
+  const { loadDonorLinks, reviewDonorLink } = account
+  const [links, setLinks] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const data = await loadDonorLinks()
+      setLinks(data.links ?? [])
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [loadDonorLinks])
+
+  useEffect(() => { load() }, [load])
+
+  async function review(link, action) {
+    if (busyId) return
+    setBusyId(link.id)
+    setError('')
+    try {
+      const data = await reviewDonorLink(link.id, action)
+      setLinks(data.links ?? [])
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  const pending = links.filter((link) => link.status === 'pending')
+  const others = links.filter((link) => link.status !== 'pending')
+
+  return <section className="link-admin">
+    <div className="section-head"><h2>Liens donateurs</h2><span className="link-admin-count">{pending.length} en attente</span></div>
+    <p className="field-note">Liens demandés par les donateurs de 10 € et plus. Vérifie l’URL puis <strong>approuve</strong> pour l’afficher sur leur profil (à côté des rôles).</p>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {loading && links.length === 0 && <p className="field-note">Chargement…</p>}
+    {pending.length === 0 ? <p className="field-note">Aucune demande en attente.</p> : <ul className="link-admin-list">
+      {pending.map((link) => <li key={link.id} className="link-admin-item">
+        <div className="link-admin-main">
+          <strong>{link.player ? link.player.name : (link.email || 'Compte non lié')}</strong>
+          <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="link-admin-url">{link.url}</a>
+          <small>{link.amount ? `${number.format(link.amount)} € · ` : ''}demandé le {new Date(link.createdAt).toLocaleString('fr-FR')}</small>
+        </div>
+        <div className="link-admin-actions">
+          <button type="button" className="button primary small" onClick={() => review(link, 'approve')} disabled={busyId === link.id}>{busyId === link.id ? '…' : '✅ Approuver'}</button>
+          <button type="button" className="button secondary small admin-delete-btn" onClick={() => review(link, 'reject')} disabled={busyId === link.id}>❌ Refuser</button>
+        </div>
+      </li>)}
+    </ul>}
+    {others.length > 0 && <div className="link-admin-history">
+      <h3>Historique</h3>
+      <ul>
+        {others.map((link) => <li key={link.id} className={'is-' + link.status}>
+          <span>{link.status === 'approved' ? '✅' : '❌'}</span>
+          <span>{link.player ? link.player.name : (link.email || 'Compte non lié')}</span>
+          <a href={link.url} target="_blank" rel="noopener noreferrer nofollow">{link.url}</a>
+        </li>)}
+      </ul>
+    </div>}
   </section>
 }
 

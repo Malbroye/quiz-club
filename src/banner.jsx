@@ -1,6 +1,6 @@
 import React from 'react'
 import { Crown, Trophy, Zap } from 'lucide-react'
-import { PlayerName, RoleTitle } from './profile.jsx'
+import { DonorLinkBadge, PlayerName, RoleTitle } from './profile.jsx'
 
 const number = new Intl.NumberFormat('fr-FR')
 
@@ -100,6 +100,7 @@ export function PodiumCollectorCard({ player, rank = 1, points = 0, winRate = 0,
 
       <div className="lb-pcard-divider">
         {showRoleTitle && <RoleTitle player={player} />}
+        <DonorLinkBadge player={player} />
       </div>
 
       <div className="lb-pcard-footer">
@@ -154,6 +155,7 @@ export function BannerCanvas({ player, rank = 1, points = 1250, winRate = 25, wi
         {showRoleTitle && <RoleTitle player={player} />}
       </div>
       {meta && <span className="banner-meta">{meta}</span>}
+      <DonorLinkBadge player={player} />
     </div>
     {points != null && <div className="lb-row-score is-pill">
       {rank === 1 && <Trophy size={14} aria-hidden="true" />}
