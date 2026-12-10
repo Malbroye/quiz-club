@@ -1054,6 +1054,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .admin-role-check.is-on { border-color: var(--gold-line); background: rgba(255,210,0,.12); color: var(--gold); font-weight: 700; }
 .role-titles { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .role-titles .role-title { margin-left: 0; }
+.admin-donation-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.admin-donation-label { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.admin-donation-current { font-size: 11px; color: #ffb3c9; }
 .admin-controls select { flex: 1 1 120px; min-width: 0; min-height: 34px; font-size: 12px; padding: 4px 6px; }
 .admin-controls .button { min-height: 34px; padding: 4px 10px; }
 .admin-fake-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
@@ -5544,6 +5547,12 @@ body:has(.question-page) .room-chat-dock {
 .donor-match { color: #7ef0a5; }
 .donor-warn { color: #ffcf6e; }
 .donor-tag { color: #ffb3c9 !important; }
+.stats-donor { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,45,111,.14), rgba(255,154,31,.10)); border: 1px solid rgba(255,45,111,.35); }
+.stats-donor-icon { font-size: 26px; line-height: 1; }
+.stats-donor-text { display: grid; gap: 2px; }
+.stats-donor-text strong { font-size: 15px; color: #ffd7e4; }
+.stats-donor-text small { color: var(--muted); font-size: 12px; }
+.account-donor { color: #ffb3c9 !important; }
 .donor-ranking-box { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-dark); }
 .donor-ranking-box h3 { margin: 0 0 8px; font-size: 13px; }
 .donor-ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

@@ -340,6 +340,16 @@ app.post('/api/admin/player', async (request, response) => {
   }
 })
 
+// Définit le montant total donné par un joueur (onglet Joueurs & rôles).
+app.post('/api/admin/player/donation', async (request, response) => {
+  try {
+    const result = await accounts.setPlayerDonationTotal(bearerToken(request), request.body?.playerId, request.body?.amount)
+    response.json({ ok: true, ...result })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
 app.post('/api/admin/player/fake', async (request, response) => {
   try {
     const player = await accounts.createFakePlayer(bearerToken(request), request.body ?? {})

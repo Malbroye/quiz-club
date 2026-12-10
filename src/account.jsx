@@ -239,6 +239,7 @@ export function useAccount() {
   const loadAdminPlayers = useCallback(() => request('/api/admin/players'), [request])
 
   const setPlayerRole = useCallback((id, changes) => request('/api/admin/player', { method: 'POST', body: JSON.stringify({ id, ...changes }) }), [request])
+  const setPlayerDonationTotal = useCallback((playerId, amount) => request('/api/admin/player/donation', { method: 'POST', body: JSON.stringify({ playerId, amount }) }), [request])
 
   const createFakePlayer = useCallback((data) => request('/api/admin/player/fake', { method: 'POST', body: JSON.stringify(data) }), [request])
 
@@ -290,7 +291,7 @@ export function useAccount() {
     }
   }, [request, session?.token])
 
-  return { session, googleClientId, style, seenQuestions, markQuestionSeen, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadDonors, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, loadAdminDonors, saveDonation, removeDonation, setStyle, loadRoles, setRoles, submitStats }
+  return { session, googleClientId, style, seenQuestions, markQuestionSeen, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadDonors, loadAdminPlayers, setPlayerRole, setPlayerDonationTotal, createFakePlayer, deletePlayer, loadAdminDonors, saveDonation, removeDonation, setStyle, loadRoles, setRoles, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {
@@ -616,6 +617,13 @@ function PlayerStatsModal({ player, onClose }) {
         </div>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer"><X size={20} /></button>
       </div>
+      {player.donor && <div className="stats-donor">
+        <span className="stats-donor-icon" aria-hidden="true">{player.donor.tier === 'top' ? '💎' : '💖'}</span>
+        <div className="stats-donor-text">
+          <strong>{player.donor.tier === 'top' ? 'Top donateur' : 'Donateur'}</strong>
+          <small>{number.format(player.donor.amount)} € versés{player.donor.since ? ` · depuis le ${new Date(player.donor.since).toLocaleDateString('fr-FR')}` : ''}</small>
+        </div>
+      </div>}
       <StatsOverview stats={player} />
   </Backdrop>
 }
@@ -1654,6 +1662,7 @@ export function AccountPanel({ account }) {
         <div className="account-identity">
           <strong><EditableName account={account} player={profile?.player ?? session.player} onSaved={refresh} /><RoleTitle player={session.player} /></strong>
           {session.player.email && <small>{session.player.email}</small>}
+          {(profile?.player ?? session.player)?.donor && <small className="account-donor">{(profile?.player ?? session.player).donor.tier === 'top' ? '💎 Top donateur' : '💖 Donateur'} · {number.format((profile?.player ?? session.player).donor.amount)} € versés</small>}
         </div>
         <button className="button secondary small" onClick={logout}><LogOut size={15} /> Déconnexion</button>
       </> : <>
@@ -1699,11 +1708,12 @@ export function AccountPanel({ account }) {
 }
 
 export function AdminPanel({ account }) {
-  const { session, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, loadRoles } = account
+  const { session, loadAdminPlayers, setPlayerRole, setPlayerDonationTotal, createFakePlayer, deletePlayer, loadRoles } = account
   const [players, setPlayers] = useState([])
   const [roles, setRolesList] = useState([])
   const [error, setError] = useState('')
   const [drafts, setDrafts] = useState({})
+  const [donationDrafts, setDonationDrafts] = useState({})
   const [confirmDelete, setConfirmDelete] = useState('')
   const [busyId, setBusyId] = useState('')
   const [showFakeForm, setShowFakeForm] = useState(false)
@@ -1740,6 +1750,19 @@ export function AdminPanel({ account }) {
       const updatedPlayer = data?.player ?? data
       setPlayers((list) => list.map((item) => (item.id === id ? { ...item, ...updatedPlayer } : item)))
       setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
+    } catch (problem) {
+      setError(problem.message)
+    }
+  }
+
+  async function saveDonationTotal(player) {
+    const raw = donationDrafts[player.id] !== undefined ? donationDrafts[player.id] : (player.donor?.amount ?? 0)
+    setError('')
+    try {
+      await setPlayerDonationTotal(player.id, Number(raw) || 0)
+      const data = await loadAdminPlayers()
+      setPlayers(data.players ?? [])
+      setDonationDrafts((current) => { const next = { ...current }; delete next[player.id]; return next })
     } catch (problem) {
       setError(problem.message)
     }
@@ -1858,6 +1881,21 @@ export function AdminPanel({ account }) {
                 <Trash2 size={14} />
               </button>)}
             </div>
+            {!isFake && <div className="admin-donation-row">
+              <span className="admin-donation-label">💰 Don (€)</span>
+              <input
+                className="admin-badge-input"
+                type="number"
+                min="0"
+                step="0.5"
+                value={donationDrafts[player.id] !== undefined ? donationDrafts[player.id] : (player.donor?.amount ?? '')}
+                placeholder="0"
+                title="Montant total donné. Remplace les dons existants de ce joueur."
+                onChange={(event) => setDonationDrafts((current) => ({ ...current, [player.id]: event.target.value }))}
+              />
+              <button type="button" className="button secondary small" onClick={() => saveDonationTotal(player)}>Définir</button>
+              {player.donor && <span className="admin-donation-current">compte comme {player.donor.tier === 'top' ? '💎 Top donateur' : '💖 Donateur'}</span>}
+            </div>}
           </div>
         </li>
       })}

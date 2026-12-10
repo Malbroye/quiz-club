@@ -880,6 +880,19 @@ export function openAccounts(filename) {
       writeDonations(next)
       return donorAdminPayload(readDonations(), allPlayers())
     },
+    // Définit le montant total donné par un joueur (remplace ses dons existants).
+    setPlayerDonationTotal(adminToken, playerId, amount) {
+      const admin = this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const player = playerRow(playerId)
+      if (!player) throw new Error('Joueur introuvable.')
+      const total = Math.round((Number(amount) || 0) * 100) / 100
+      const email = player.email ? player.email.toLowerCase() : null
+      const donations = readDonations().filter((entry) => entry.playerId !== playerId && !(email && entry.email && entry.email.toLowerCase() === email))
+      if (total > 0) donations.push(sanitizeDonation({ playerId, email: player.email ?? null, amount: total, handled: true }))
+      writeDonations(donations)
+      return donorAdminPayload(readDonations(), allPlayers())
+    },
     removeDonation(adminToken, id) {
       const admin = this.playerByToken(adminToken)
       if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
@@ -1495,6 +1508,19 @@ export function openSupabaseAccounts({ url, key }) {
         ? donations.map((entry) => (entry.id === donation.id ? { ...donation, addedAt: existing.addedAt } : entry))
         : [...donations, donation]
       await writeDonations(next)
+      return donorAdminPayload(donationsCache.list, await allPlayers())
+    },
+    // Définit le montant total donné par un joueur (remplace ses dons existants).
+    async setPlayerDonationTotal(adminToken, playerId, amount) {
+      const admin = await this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const player = await getPlayer(playerId)
+      if (!player) throw new Error('Joueur introuvable.')
+      const total = Math.round((Number(amount) || 0) * 100) / 100
+      const email = player.email ? player.email.toLowerCase() : null
+      const donations = (await donationsList(true)).filter((entry) => entry.playerId !== playerId && !(email && entry.email && entry.email.toLowerCase() === email))
+      if (total > 0) donations.push(sanitizeDonation({ playerId, email: player.email ?? null, amount: total, handled: true }))
+      await writeDonations(donations)
       return donorAdminPayload(donationsCache.list, await allPlayers())
     },
     async removeDonation(adminToken, id) {
