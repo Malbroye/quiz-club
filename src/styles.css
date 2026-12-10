@@ -2434,30 +2434,48 @@ button.home-new-pill:hover:enabled { border-color: var(--gold); background: rgba
 }
 .lb-pcard.rank-1 .lb-pcard-name { font-size: 18px; }
 
-/* Ligne de séparation + pilule de rôle centrée qui chevauche la bordure */
+/* Ligne de séparation + pastilles de rôle centrées (plusieurs pastilles propres) */
 .lb-pcard-divider {
   position: relative;
-  height: 1px;
-  background: rgba(255, 255, 255, .14);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 0;
   z-index: 4;
 }
-.lb-pcard.rank-1 .lb-pcard-divider { background: rgba(255, 210, 56, .42); }
-.lb-pcard.rank-2 .lb-pcard-divider { background: rgba(190, 204, 224, .32); }
-.lb-pcard.rank-3 .lb-pcard-divider { background: rgba(224, 146, 88, .35); }
-.lb-pcard-divider .role-title {
+.lb-pcard-divider::before {
+  content: "";
   position: absolute;
+  left: 0;
+  right: 0;
   top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  height: 1px;
+  background: rgba(255, 255, 255, .14);
+}
+.lb-pcard.rank-1 .lb-pcard-divider::before { background: rgba(255, 210, 56, .42); }
+.lb-pcard.rank-2 .lb-pcard-divider::before { background: rgba(190, 204, 224, .32); }
+.lb-pcard.rank-3 .lb-pcard-divider::before { background: rgba(224, 146, 88, .35); }
+.lb-pcard-divider .role-titles {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+}
+.lb-pcard-divider .role-title {
   margin-left: 0;
-  padding: 3px 13px;
+  padding: 3px 12px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 850;
-  letter-spacing: .04em;
+  letter-spacing: .03em;
   text-transform: uppercase;
   white-space: nowrap;
-  max-width: calc(100% - 24px);
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .58);
