@@ -1407,10 +1407,15 @@ export function openSupabaseAccounts({ url, key }) {
       const rows = players.map((raw) => {
         const player = parseBanner(raw)
         const s = { ...(statsMap.get(player.id) ?? empty), ...(extraMap.get(player.id) ?? {}) }
-        const design = list.find((item) => item.id === player.role) ?? null
+        const roleIds = roleIdsFor(player).filter((id) => list.some((role) => role.id === id))
+        const rolePills = roleIds.map((id) => {
+          const d = list.find((role) => role.id === id)
+          return { id, label: d.label, badge: d.badge, title: d.title, color: d.color, font: d.font, solid: d.solid === true }
+        })
+        const primary = rolePills[0] ?? null
         const donor = donorForPlayer(player, donations)
         return {
-          id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, photoPreview: player.photoPreview, role: player.role,
+          id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, photoPreview: player.photoPreview, role: player.role, roles: roleIds, rolePills,
           nameColor: player.nameColor, nameBackground: player.nameBackground, nameBackground2: player.nameBackground2,
           nameBorderColor: player.nameBorderColor, nameFont: player.nameFont, nameBold: player.nameBold, nameItalic: player.nameItalic,
           nameUppercase: player.nameUppercase, nameDecoration: player.nameDecoration, nameAnimation: player.nameAnimation,
@@ -1424,7 +1429,7 @@ export function openSupabaseAccounts({ url, key }) {
           badges: player.badges, modeBadges: player.modeBadges, layout: player.layout, photoMode: player.photoMode,
           photoY: player.photoY, photoListY: player.photoListY,
           donor,
-          badge: donor?.badge ?? design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
+          badge: donor?.badge ?? primary?.badge ?? null, title: primary?.title ?? null, color: primary?.color ?? null, pillFont: primary?.font ?? null, pillSolid: primary?.solid === true,
           games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games ?? 0,
           bac_games: s.bac_games ?? 0, intrus_games: s.intrus_games ?? 0, pixel_games: s.pixel_games ?? 0, price_games: s.price_games ?? 0,
           rent_games: s.rent_games ?? 0, geo_games: s.geo_games ?? 0, personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0,
@@ -1456,9 +1461,14 @@ export function openSupabaseAccounts({ url, key }) {
       return players.map((player) => {
         const styled = parseBanner(player)
         const stats = statsMap.get(styled.id) ?? { games: 0, total_points: 0 }
-        const design = list.find((item) => item.id === styled.role) ?? null
+        const roleIds = roleIdsFor(styled).filter((id) => list.some((role) => role.id === id))
+        const rolePills = roleIds.map((id) => {
+          const design = list.find((role) => role.id === id)
+          return { id, label: design.label, badge: design.badge, title: design.title, color: design.color, font: design.font, solid: design.solid === true }
+        })
+        const primary = rolePills[0] ?? null
         const donor = donorForPlayer(styled, donations)
-        return { ...styled, donor, badge: donor?.badge ?? design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true, total_points: stats.total_points, games: stats.games }
+        return { ...styled, roles: roleIds, rolePills, donor, badge: donor?.badge ?? primary?.badge ?? null, title: primary?.title ?? null, color: primary?.color ?? null, pillFont: primary?.font ?? null, pillSolid: primary?.solid === true, total_points: stats.total_points, games: stats.games }
       })
     },
     async publicDonors() {

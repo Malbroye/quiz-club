@@ -1736,8 +1736,9 @@ export function AdminPanel({ account }) {
     setError('')
     try {
       const roles = selectedRoles(player)
-      const updated = await setPlayerRole(id, { roles })
-      setPlayers((list) => list.map((item) => (item.id === id ? { ...item, ...updated } : item)))
+      const data = await setPlayerRole(id, { roles })
+      const updatedPlayer = data?.player ?? data
+      setPlayers((list) => list.map((item) => (item.id === id ? { ...item, ...updatedPlayer } : item)))
       setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
     } catch (problem) {
       setError(problem.message)
@@ -2032,7 +2033,8 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
     setError('')
     try {
       const updated = await setPlayerRole(playerId, { roles })
-      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated } : item)))
+      const updatedPlayer = updated?.player ?? updated
+      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updatedPlayer } : item)))
       setRoleDrafts((current) => { const next = { ...current }; delete next[playerId]; return next })
     } catch (problem) {
       setError(problem.message)
@@ -2050,7 +2052,8 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
     setError('')
     try {
       const updated = await setPlayerRole(playerId, { donorMessage })
-      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated, donorMessage } : item)))
+      const updatedPlayer = updated?.player ?? updated
+      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updatedPlayer, donorMessage } : item)))
       setDonorMessageDrafts((current) => { const next = { ...current }; delete next[playerId]; return next })
     } catch (problem) {
       setError(problem.message)
