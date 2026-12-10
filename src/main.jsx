@@ -37,6 +37,7 @@ import { AdminReports, ReportButton, ReportModal } from './report.jsx'
 import { useSettings, SettingsPanel } from './settings.jsx'
 import { installUiSfx, playCorrect, playStart, playWin, playWrong, setSfxEnabled } from './sfx.js'
 import { Backdrop } from './backdrop.jsx'
+import { LegalPage, legalSections } from './legal.jsx'
 import { heroLines, pickHomeItem, themeCovers } from './home-content.js'
 import './styles.css'
 import './bac.css'
@@ -2639,6 +2640,10 @@ function App() {
   if (typeof window !== 'undefined' && /^\/malbroye\/?$/.test(window.location.pathname)) {
     return <AdminReports account={account} />
   }
+  // Pages légales (mentions, CGV, confidentialité, cookies, contact paiement).
+  if (typeof window !== 'undefined' && legalSections.some((section) => section.path === window.location.pathname.replace(/\/+$/, ''))) {
+    return <LegalPage path={window.location.pathname} />
+  }
   return <>
     {bootSplash && (
       <div className={'boot-splash' + (bootFading ? ' is-fading' : '')} aria-hidden="true">
@@ -2745,7 +2750,10 @@ function App() {
       <button type="button" className="whatsnew-trigger" onClick={() => setReportTarget(state?.question ? { kind: 'question', question: state.question } : { kind: 'feedback' })}><Flag size={14} /> Signaler / suggérer</button>
       <button type="button" className="whatsnew-trigger" onClick={() => setWhatsNew(true)}><Sparkles size={14} /> Nouveautés</button>
       {canChooseArcade && <button className="arcade-trigger" type="button" aria-label="Ouvrir l’arcade secrète" title="Arcade secrète" disabled={game.busy || game.reconnecting} onClick={() => { game.clearError(); setModal('arcade') }}><Gamepad2 size={18} /></button>}
-      <p>Créé par <a href="https://www.malbroye.fr" target="_blank" rel="noopener noreferrer">Malbroye Studio</a></p>
+      <nav className="footer-legal" aria-label="Informations légales">
+        {legalSections.map((section) => <a key={section.key} href={section.path}>{section.label}</a>)}
+      </nav>
+      <p>Créé par <a href="https://www.malbroye.fr" target="_blank" rel="noopener noreferrer">Malbroye Studio</a> · Florian Diart</p>
     </footer>
     {showingHome && !leaderboardOpen && appUpdatedLabel && (
       <button type="button" className="version-pill is-floating" onClick={() => setWhatsNew(true)} title="Voir les nouveautés">
@@ -3006,6 +3014,7 @@ function App() {
           ))}
         </ul>
         <p className="field-note">Dès 5 € : badge donateur 💖. Dès 10 € : badge Top donateur 💎 et place dans le classement des donateurs (les premiers à avoir soutenu en tête). Ces avantages sont activés <strong>manuellement sous 24 h à 48 h</strong> selon mes disponibilités. Pense à indiquer l’adresse e-mail de ton compte Google après ton don.</p>
+        <p className="field-note support-legal-note">En soutenant le site, tu acceptes les <a href="/cgv" target="_blank" rel="noopener noreferrer">conditions de vente</a>. Un souci de paiement ? <a href="/contact" target="_blank" rel="noopener noreferrer">Écris-nous</a> (capture d’écran + explication).</p>
       </div>
     </Modal>}
     {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}

@@ -1,0 +1,23 @@
+.legal-page { min-height: 100vh; background: var(--bg); color: var(--text); padding: 26px 0 60px; }
+.legal-inner { width: min(880px, calc(100% - 40px)); margin-inline: auto; }
+.legal-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.legal-brand { font-weight: 800; font-size: 20px; letter-spacing: -.03em; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.legal-brand::before { content: "⚡"; color: var(--gold); }
+.legal-back { font-size: 13px; color: var(--muted); text-decoration: none; }
+.legal-back:hover { color: var(--gold); }
+.legal-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+.legal-nav a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+.legal-nav a:hover { border-color: var(--gold-line); color: var(--text); }
+.legal-nav a.is-active { background: rgba(255,210,0,.12); border-color: var(--gold-line); color: var(--gold); }
+.legal-doc { margin-top: 16px; line-height: 1.7; font-size: 15px; }
+.legal-doc h1 { font-size: 30px; margin: 0 0 18px; letter-spacing: -.03em; }
+.legal-doc h2 { font-size: 17px; margin: 26px 0 8px; color: var(--gold); }
+.legal-doc p { margin: 0 0 12px; color: #d6d6de; }
+.legal-doc ul, .legal-doc ol { margin: 0 0 14px; padding-left: 22px; color: #d6d6de; display: grid; gap: 6px; }
+.legal-doc a { color: #8fd3ff; }
+.legal-doc code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+.legal-callout { margin: 16px 0; padding: 14px 16px; border-radius: 12px; background: var(--panel-dark); border: 1px solid var(--line); }
+.legal-callout p { margin: 6px 0 0; font-style: italic; }
+.legal-foot { margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.legal-foot a { color: var(--muted); }
+.legal-foot p { margin: 0; }

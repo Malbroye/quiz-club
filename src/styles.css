@@ -165,6 +165,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .theme-arrow { margin-left: auto; color: #ffffffd9; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 0 18px; border-top: 1px solid var(--line); }
 .site-footer p { color: var(--muted); font-size: 12px; text-align: right; }
+.footer-legal { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+.footer-legal a { font-size: 12px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.footer-legal a:hover { color: var(--gold); }
 .site-footer a { color: var(--text); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .site-footer a:hover { color: var(--gold); }
 .site-footer .logo { font-size: 16px; color: var(--muted); }
@@ -5521,6 +5524,8 @@ body:has(.question-page) .room-chat-dock {
 .support-centime-btn:hover { border-color: #ffd200; }
 .support-centime small { font-size: 11px; color: var(--muted); }
 .support-centime-notice { margin: 0; font-size: 12px; color: #ffd7e4; }
+.support-legal-note { font-size: 11px; }
+.support-legal-note a { color: #ffb3c9; text-decoration: underline; }
 .support-amount-pill {
   flex: 1 1 52px; min-height: 38px; padding: 6px 8px; border-radius: 10px;
   border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.04);
