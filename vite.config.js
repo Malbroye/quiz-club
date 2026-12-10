@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 
 export default defineConfig({
+  cacheDir: '.vite-cache',
   plugins: [react(), tailwind()],
   build: {
     assetsInlineLimit: 40_000,
