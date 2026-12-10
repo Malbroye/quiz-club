@@ -925,6 +925,7 @@ export function act(room, id, action, now = Date.now()) {
     return
   }
   if (room.groupHome) throw new Error('Choisis un jeu avant de lancer la partie.')
+  if (action.history) room.questionHistory = mergeQuestionHistory(action.history, room.questionHistory)
   if (room.personality) {
     actPersonality(room, id, action)
     if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
@@ -1177,6 +1178,7 @@ export function view(room, id, now = Date.now()) {
         ...publicPlayer(player), place: index + 1, movement: previous < 0 ? null : previous - index,
         score: player.score, streak: player.streak, bestStreak: player.bestStreak, bestTime: player.bestTime, correctCount: player.correctCount,
         wrongCount: player.wrongCount, timedOut: player.timedOut, responseTimeTotal: player.responseTimeTotal, timedCorrect: player.timedCorrect,
+        totalProbes: player.totalProbes ?? 0,
       }
     }),
   }

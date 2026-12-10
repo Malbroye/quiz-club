@@ -11,6 +11,7 @@ import {
 } from '../shared/geo.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
+import { SeenPill } from './account.jsx'
 import './geo-guess.css'
 
 const num = new Intl.NumberFormat('fr-FR')
@@ -462,7 +463,7 @@ export function GeoGuessSetup({ total, setTotal, duration, setDuration, map, set
   </div>
 }
 
-export function GeoGuessRound({ state, action, clockOffset, reconnecting, error }) {
+export function GeoGuessRound({ state, action, clockOffset, reconnecting, error, seenQuestions, markQuestionSeen }) {
   const geo = state.geo
   const location = geo.location
   const { seconds } = useGeoClock(geo.deadline, geo.openedAt, clockOffset)
@@ -524,6 +525,7 @@ export function GeoGuessRound({ state, action, clockOffset, reconnecting, error 
         <span className="geo-hud-brand"><Compass size={16} aria-hidden="true" /> Où suis-je ?</span>
         <span className="geo-hud-pill">Manche {geo.index + 1}/{geo.total}</span>
         <span className="geo-hud-pill is-subtle">{geo.map.label}</span>
+        <SeenPill id={location?.id ? `geo:${location.id}` : null} seenQuestions={seenQuestions} markQuestionSeen={markQuestionSeen} />
       </div>
 
       <div className="geo-hud-right">

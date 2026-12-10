@@ -5,6 +5,7 @@ import {
 } from '../shared/bac.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
+import { SeenPill } from './account.jsx'
 import './bac.css'
 
 const score = new Intl.NumberFormat('fr-FR')
@@ -80,7 +81,7 @@ function BacSheet({ letter, categories, words, setWords, locked }) {
   </div>
 }
 
-export function BacRound({ state, action, clockOffset, reconnecting, error }) {
+export function BacRound({ state, action, clockOffset, reconnecting, error, seenQuestions, markQuestionSeen }) {
   const bac = state.bac
   const [words, setWords] = useState(bac.categories.map(() => ''))
   const submitted = bac.personal?.locked
@@ -108,6 +109,7 @@ export function BacRound({ state, action, clockOffset, reconnecting, error }) {
         <p className="field-label">Petit Bac · Lettre {bac.index + 1} / {bac.rounds}</p>
         <h1 className="display">Trouve un mot pour chaque catégorie</h1>
         <p className="field-note">{bac.answered} / {state.players.length} feuille{state.players.length > 1 ? 's' : ''} rendue{state.players.length > 1 ? 's' : ''}</p>
+        <SeenPill id={bac?.letter ? `bac:${bac.letter}` : null} seenQuestions={seenQuestions} markQuestionSeen={markQuestionSeen} />
       </div>
       <div className="clock" role="timer" aria-label={seconds + ' secondes restantes'}>
         <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" className="clock-track"/><circle cx="40" cy="40" r="34" className={seconds <= 10 ? 'clock-fill urgent' : 'clock-fill'} pathLength="100" strokeDasharray={ratio * 100 + ' 100'} /></svg>

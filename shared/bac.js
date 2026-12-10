@@ -2,6 +2,7 @@
 // avant la fin du chrono. Un mot unique dans la salle rapporte plus qu'un mot
 // partagé avec un autre joueur.
 import { bacCategories, bacWords, bacFirstLetter } from './questions/bac-words.js'
+import { selectQuestionsForTheme } from './questionSelector.js'
 
 // Lettres jouables (on écarte les plus piégeuses : K, Q, W, X, Y, Z).
 export const bacLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V']
@@ -161,7 +162,16 @@ export function actBac(room, id, action, now = Date.now()) {
     if (!room.local && active.length < 2) throw new Error('Attends qu’un autre joueur rejoigne le salon.')
     for (const player of room.players.values()) if (!player.connected) room.players.delete(player.id)
     for (const player of active) resetBacPlayer(player)
-    session.deck = shuffle(bacLetters).slice(0, Math.min(session.rounds, bacLetters.length))
+    const letterPool = bacLetters.map((letter) => ({ id: `bac:${letter}`, letter }))
+    const { selected, nextHistory } = selectQuestionsForTheme({
+      pool: letterPool,
+      themeId: 'bac:letters',
+      count: Math.min(session.rounds, letterPool.length),
+      history: room.questionHistory,
+      now,
+    })
+    room.questionHistory = nextHistory
+    session.deck = selected.map((item) => item.letter)
     session.rounds = session.deck.length
     session.run += 1
     session.index = -1

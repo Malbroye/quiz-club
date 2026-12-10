@@ -1,5 +1,6 @@
 import { rentListings as realEstateListings } from './questions/rents.js'
 import { priceItems } from './questions/prix.js'
+import { selectQuestionsForTheme } from './questionSelector.js'
 import { imageCatalog } from './questions.js'
 
 // Les objets du Juste Prix rejoignent le moteur des loyers via leur propre marché.
@@ -136,7 +137,7 @@ function botGuess(actual, playerId) {
 function resetRentsPlayer(player, session) {
   Object.assign(player, {
     score: 0, streak: 0, bestStreak: 0, correctCount: 0, wrongCount: 0, timedOut: 0,
-    responseTimeTotal: 0, timedCorrect: 0, bestTime: null, bestError: null,
+    responseTimeTotal: 0, timedCorrect: 0, bestTime: null, bestError: null, totalProbes: 0,
     hp: session?.battle ? session.hpMax : null, eliminated: false, lastDamage: 0, battleWins: 0,
   })
 }
@@ -172,12 +173,12 @@ function openRentRound(room, now) {
     const entry = {
       guess: null, locked: eliminated, deadline: now + duration, answeredAt: eliminated ? now : null,
       points: 0, error: null, accuracyPoints: 0, speedPoints: 0, correct: false, damage: 0,
-      attempts: [], attemptCount: 1,
+      attempts: [], probeCount: 0,
     }
     if (!eliminated && player.bot) {
       entry.botAt = now + Math.round(Math.min(24_000, duration * (0.07 + Math.random() * 0.28)))
       entry.botGuess = botGuess(listing.rent, player.id)
-      entry.attemptCount = 1 + Math.floor(Math.random() * 5)
+      entry.probeCount = Math.floor(Math.random() * 4)
     }
     entries.set(player.id, entry)
   }
@@ -197,14 +198,15 @@ function finishRentRound(room, now) {
     if (session.battle && player.eliminated && entry.guess == null) continue
     const elapsed = entry.answeredAt == null ? null : Math.max(0, entry.answeredAt - round.openedAt)
     Object.assign(entry, rentScore(entry.guess, listing.rent, elapsed, duration))
-    // Juste Prix : chaque tentative supplémentaire au-delà de deux réduit un peu
-    // la précision (indice « plus/moins » = on affine, donc ça devient trop facile).
+    // Juste Prix : valider directement rapporte 100 % des points ;
+    // chaque utilisation de « Proposer » (indice plus/moins) retire 15 % de précision.
     if (session.market === 'items') {
-      const attempts = Math.max(1, entry.attemptCount ?? entry.attempts?.length ?? 1)
-      const factor = Math.max(0.25, 1 - Math.max(0, attempts - 2) * 0.06)
-      entry.attemptCount = attempts
+      const probes = Math.max(0, entry.probeCount ?? entry.attempts?.length ?? 0)
+      const factor = Math.max(0.25, 1 - probes * 0.15)
+      entry.probeCount = probes
       entry.points = Math.round(entry.accuracyPoints * factor) + entry.speedPoints
       entry.attemptFactor = factor
+      player.totalProbes = (player.totalProbes ?? 0) + probes
     }
     player.score += entry.points
     if (entry.error == null) {
@@ -276,7 +278,15 @@ export function actRents(room, id, action, now = Date.now()) {
     for (const player of active) resetRentsPlayer(player, session)
     const pool = rentListings.filter((listing) => listing.market === session.market)
     if (!pool.length) throw new Error('Aucune annonce importée. Lance « npm run rents:scrape ».')
-    session.deck = shuffle(pool).slice(0, Math.min(session.total, pool.length))
+    const { selected, nextHistory } = selectQuestionsForTheme({
+      pool,
+      themeId: `rents:${session.market}`,
+      count: Math.min(session.total, pool.length),
+      history: room.questionHistory,
+      now,
+    })
+    room.questionHistory = nextHistory
+    session.deck = selected
     session.total = session.deck.length
     session.run += 1
     session.index = -1
@@ -317,11 +327,11 @@ export function actRents(room, id, action, now = Date.now()) {
     const guess = Math.round(value * 100) / 100
     const hint = guess === actual ? 'exact' : guess < actual ? 'plus' : 'moins'
     entry.attempts.push({ value: guess, hint, at: now })
+    entry.probeCount = (entry.probeCount ?? 0) + 1
     entry.guess = guess
     entry.answeredAt = now
     if (hint === 'exact') {
       entry.locked = true
-      entry.attemptCount = entry.attempts.length
       tickRents(room, now)
       return
     }
@@ -340,13 +350,8 @@ export function actRents(room, id, action, now = Date.now()) {
     const guessLimit = session.market === 'items' ? 9_999_999 : 100_000
     if (!Number.isFinite(value) || value < 0 || value > guessLimit) throw new Error('Indique un prix valide.')
     if (session.market === 'items') {
-      // Validation finale : le prix saisi devient la réponse officielle.
-      const actual = session.round.listing.rent
-      const guess = Math.round(value * 100) / 100
-      const hint = guess === actual ? 'exact' : guess < actual ? 'plus' : 'moins'
-      entry.attempts.push({ value: guess, hint, at: now })
-      entry.guess = guess
-      entry.attemptCount = entry.attempts.length
+      // Validation finale directe : ne rajoute pas de pénalité de proposition.
+      entry.guess = Math.round(value * 100) / 100
     } else {
       entry.guess = Math.round(value)
     }
@@ -475,7 +480,7 @@ export function rentsView(room, id, now = Date.now()) {
       guess: entry.guess,
       locked: entry.locked,
       attempts: entry.attempts ?? [],
-      attemptCount: entry.attemptCount ?? entry.attempts?.length ?? 1,
+      probeCount: entry.probeCount ?? entry.attempts?.length ?? 0,
       points: revealed ? entry.points ?? 0 : null,
       accuracyPoints: revealed ? entry.accuracyPoints ?? 0 : null,
       speedPoints: revealed ? entry.speedPoints ?? 0 : null,
@@ -489,7 +494,7 @@ export function rentsView(room, id, now = Date.now()) {
       id: playerId, guess: item.guess, locked: item.locked, points: item.points ?? 0,
       accuracyPoints: item.accuracyPoints ?? 0, speedPoints: item.speedPoints ?? 0,
       error: item.error ?? null, correct: Boolean(item.correct),
-      attempts: item.attemptCount ?? item.attempts?.length ?? 1,
+      probes: item.probeCount ?? item.attempts?.length ?? 0,
       damage: item.damage ?? 0,
       hp: room.players.get(playerId)?.hp ?? session.hpMax,
       eliminated: room.players.get(playerId)?.eliminated === true,

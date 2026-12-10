@@ -1,4 +1,5 @@
 import locations from './locations.js'
+import { selectQuestionsForTheme } from './questionSelector.js'
 
 export const geoLocations = locations
 export const geoMaxRoundPoints = 5000
@@ -268,7 +269,15 @@ export function actGeo(room, id, action, now = Date.now()) {
     for (const player of active) resetGeoPlayer(player)
     const pool = geoPool(session.map)
     if (!pool.length) throw new Error('Aucun lieu disponible pour cette carte.')
-    session.deck = shuffle(pool).slice(0, Math.min(session.total, pool.length))
+    const { selected, nextHistory } = selectQuestionsForTheme({
+      pool,
+      themeId: `geo:${session.map}`,
+      count: Math.min(session.total, pool.length),
+      history: room.questionHistory,
+      now,
+    })
+    room.questionHistory = nextHistory
+    session.deck = selected
     session.total = session.deck.length
     session.skippedIds = []
     session.run += 1

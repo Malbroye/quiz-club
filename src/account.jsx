@@ -151,6 +151,26 @@ function loadGis() {
   return gisPromise
 }
 
+export function SeenPill({ id, seenQuestions, markQuestionSeen, className = '' }) {
+  const snapshot = useRef({ id: null, count: 0 })
+  if (id && snapshot.current.id !== id) {
+    snapshot.current = { id, count: Number(seenQuestions?.[id]) || 0 }
+  }
+  useEffect(() => {
+    if (id) markQuestionSeen?.(id)
+  }, [id])
+  if (!id) return null
+  const seenBefore = snapshot.current.count
+  return <div
+    className={`question-seen-pill ${seenBefore > 0 ? 'is-seen' : 'is-new'}${className ? ' ' + className : ''}`}
+    title={seenBefore > 0 ? `Tu as déjà eu cette question ${seenBefore} fois` : 'Première fois que tu vois cette question'}
+  >
+    {seenBefore > 0
+      ? <><RotateCcw size={13} aria-hidden="true" /> <span>{seenBefore > 1 ? `Déjà vue (${seenBefore}×)` : 'Déjà vue'}</span></>
+      : <><Sparkles size={13} aria-hidden="true" /> <span>Première fois</span></>}
+  </div>
+}
+
 export function useAccount() {
   const [session, setSession] = useState(readSession)
   const [googleClientId, setGoogleClientId] = useState('')

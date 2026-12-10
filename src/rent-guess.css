@@ -86,6 +86,33 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform .18s ease;
+}
+.rent-gallery-main[data-fit="contain"]>img {
+  object-fit: contain;
+  padding: 12px;
+}
+.rent-gallery-fit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(15, 15, 18, .78);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+.rent-gallery-fit:hover {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 .rent-gallery-arrow {
@@ -1552,9 +1579,7 @@
   white-space: nowrap;
 }
 
-.rent-answers th:nth-child(3),
-.rent-answers th:nth-child(4),
-.rent-answers th:nth-child(5) {
+.rent-answers th:nth-child(n+3) {
   text-align: right;
 }
 
@@ -2079,6 +2104,11 @@
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--panel-dark);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.juste-prix-input:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-soft);
 }
 .juste-prix-input input {
   flex: 1;
@@ -2090,8 +2120,17 @@
   font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
 }
-.juste-prix-input input:focus { outline: none; }
+.juste-prix-input input::-webkit-outer-spin-button,
+.juste-prix-input input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.juste-prix-input input:focus,
+.juste-prix-input input:focus-visible { outline: none !important; box-shadow: none !important; }
+.rent-answers-probes { color: var(--muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.rent-probes-tag { color: var(--muted); font-weight: 600; font-size: 12px; }
 .juste-prix-input > span { color: var(--muted); font-size: 16px; font-weight: 800; }
 .juste-prix-attempts {
   display: flex;

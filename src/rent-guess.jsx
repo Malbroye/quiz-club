@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, Banknote, Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3,
-  ExternalLink, HeartPulse, LocateFixed, MapPin, Minus, Pencil, Plus, Ruler, ShieldCheck,
+  ExternalLink, HeartPulse, LocateFixed, MapPin, Maximize2, Minimize2, Minus, Pencil, Plus, Ruler, ShieldCheck,
   Skull, Swords, TimerReset, Trophy, Users,
 } from 'lucide-react'
 import {
@@ -10,6 +10,7 @@ import {
 } from '../shared/rents.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
+import { SeenPill } from './account.jsx'
 import './rent-guess.css'
 
 const rate = new Intl.NumberFormat('fr-FR')
@@ -45,12 +46,13 @@ function useRentClock(deadline, openedAt, clockOffset) {
   return { seconds: Math.ceil(remaining / 1000), ratio: Math.min(1, remaining / total), remaining }
 }
 
-function rentVerdict(error) {
+function rentVerdict(error, items = false) {
   if (error == null) return { tone: 'timeout', label: 'Pas de réponse', icon: Clock3 }
-  if (error <= 0.05) return { tone: 'perfect', label: 'Loyer quasi exact !', icon: Check }
+  if (error === 0) return { tone: 'perfect', label: items ? 'Prix exact !' : 'Loyer exact !', icon: Check }
+  if (error <= 0.05) return { tone: 'perfect', label: items ? 'Prix quasi exact !' : 'Loyer quasi exact !', icon: Check }
   if (error <= 0.10) return { tone: 'correct', label: 'Très proche !', icon: Check }
   if (error <= 0.25) return { tone: 'close', label: 'Pas mal du tout', icon: Building2 }
-  return { tone: 'wrong', label: 'À côté du loyer', icon: Banknote }
+  return { tone: 'wrong', label: items ? 'À côté du prix' : 'À côté du loyer', icon: Banknote }
 }
 
 function healthLevel(percentValue) {
@@ -59,18 +61,32 @@ function healthLevel(percentValue) {
   return 'low'
 }
 
-function RentGallery({ listing, caption }) {
+function RentGallery({ listing, caption, items = false }) {
   const photos = listing.photos ?? []
   const [index, setIndex] = useState(0)
+  const [fit, setFit] = useState('cover')
   const photo = photos[index]
-  useEffect(() => setIndex(0), [listing.id])
+  useEffect(() => {
+    setIndex(0)
+    setFit('cover')
+  }, [listing.id])
   if (!photo) return <div className="media-unavailable">Photo indisponible.</div>
   function move(step) {
     setIndex((current) => (current + step + photos.length) % photos.length)
   }
   return <div className="rent-gallery">
-    <div className="rent-gallery-main">
-      <img key={photo} src={mediaSrc(photo)} alt="Photo du logement à louer" />
+    <div className="rent-gallery-main" data-fit={fit}>
+      <img key={photo} src={mediaSrc(photo)} alt={items ? `Photo de ${listing.title || 'l’objet'}` : 'Photo du logement à louer'} />
+      <button
+        type="button"
+        className="rent-gallery-fit"
+        onClick={() => setFit((current) => (current === 'contain' ? 'cover' : 'contain'))}
+        aria-label={fit === 'contain' ? 'Zoomer / remplir le cadre' : 'Dézoomer / voir l’image entière'}
+        title={fit === 'contain' ? 'Remplir le cadre' : 'Voir l’image entière'}
+      >
+        {fit === 'contain' ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
+        <span>{fit === 'contain' ? 'Zoomer' : 'Dézoomer'}</span>
+      </button>
       {photos.length > 1 && <>
         <button type="button" className="rent-gallery-arrow prev" onClick={() => move(-1)} aria-label="Photo précédente"><ChevronLeft size={20} /></button>
         <button type="button" className="rent-gallery-arrow next" onClick={() => move(1)} aria-label="Photo suivante"><ChevronRight size={20} /></button>
@@ -384,6 +400,7 @@ function HealthBars({ rents, players, selfId, showDamage = false }) {
 
 function RentAnswersTable({ rents, players, selfId }) {
   const byId = new Map(players.map((player) => [player.id, player]))
+  const items = rents.market?.id === 'items'
   const rows = (rents.results ?? []).map((result) => {
     const player = byId.get(result.id)
     return player ? { ...result, player } : null
@@ -398,6 +415,7 @@ function RentAnswersTable({ rents, players, selfId }) {
             <th>Joueur</th>
             <th>Réponse</th>
             <th>Écart</th>
+            {items && <th>Propositions</th>}
             <th>{rents.battle ? 'PV' : 'Points'}</th>
           </tr>
         </thead>
@@ -410,6 +428,7 @@ function RentAnswersTable({ rents, players, selfId }) {
           <td><span className="rent-answers-player"><PlayerAvatar player={result.player} /><span><PlayerName player={result.player} plain />{result.id === selfId && <small> (toi)</small>}{result.id === rents.winnerId && <span className="rent-health-wins" title="Le plus proche"><ShieldCheck size={12} /></span>}</span></span></td>
           <td className="rent-answers-value">{result.guess == null ? '—' : formatRent(result.guess, rents.market.id)}</td>
           <td className="rent-answers-gap">{result.error == null ? '—' : percent(result.error)}</td>
+          {items && <td className="rent-answers-probes">{(result.probes ?? 0) === 0 ? 'Direct (0)' : `${result.probes}×`}</td>}
           <td className="rent-answers-score">{rents.battle
             ? (result.eliminated ? 'Éliminé' : result.id === rents.winnerId ? 'Protégé' : result.damage > 0 ? `−${result.damage} PV` : '0 PV')
             : `${result.points ? '+' : ''}${rate.format(result.points)} pts`}</td>
@@ -434,7 +453,7 @@ export function RentGuessIntro({ state }) {
       {rents.battle
         ? <li><strong>Battle royale</strong><span>{rents.hpMax} PV. Le plus proche ne perd rien, les autres perdent leur écart en PV ({rents.maxDamage} max par manche).</span></li>
         : <li><strong>Précision + rapidité</strong><span>Jusqu’à {rentMaxPoints + 200} points : l’écart au prix réel compte le plus.</span></li>}
-      <li><strong>Bonus de victoire</strong><span>+{rentWinBonus} points pour le gagnant, ajoutés au classement Loyers.</span></li>
+      <li><strong>Bonus de victoire</strong><span>+{rentWinBonus} points pour le gagnant, ajoutés au classement {items ? 'Juste Prix' : 'Loyers'}.</span></li>
       <li><strong>{rents.available} article{rents.available > 1 ? 's' : ''}</strong><span>{rents.market.label} · {items ? 'photos libres et prix indicatifs' : 'photos et carte Google Maps'}.</span></li>
     </ul>
     <p className="field-note">{items
@@ -509,10 +528,21 @@ export function RentGuessSetup({ total, setTotal, duration, setDuration, availab
   </div>
 }
 
+function parsePriceInput(text) {
+  const normalized = String(text ?? '').trim().replace(/\s+/g, '').replace(',', '.')
+  if (!normalized || !/^\d+(?:\.\d{0,2})?$/.test(normalized)) return NaN
+  const value = Number(normalized)
+  return Number.isFinite(value) && value >= 0 && value <= 9_999_999 ? Math.round(value * 100) / 100 : NaN
+}
+
 function JustePrixDock({ rents, action, locked, reconnecting, guess, setGuess }) {
   const attempts = rents.personal?.attempts ?? []
   const [popup, setPopup] = useState(null)
+  const [rawInput, setRawInput] = useState(() => (guess ? String(guess) : ''))
   const seenCount = useRef(attempts.length)
+  useEffect(() => {
+    setRawInput(guess ? String(guess) : '')
+  }, [rents.index])
   useEffect(() => {
     if (attempts.length > seenCount.current) {
       const last = attempts[attempts.length - 1]
@@ -524,16 +554,22 @@ function JustePrixDock({ rents, action, locked, reconnecting, guess, setGuess })
     seenCount.current = attempts.length
     return undefined
   }, [attempts.length])
+  const handleInput = (event) => {
+    const cleaned = event.target.value.replace(/[^\d.,]/g, '')
+    setRawInput(cleaned)
+    const parsed = parsePriceInput(cleaned)
+    if (Number.isFinite(parsed)) setGuess(parsed)
+  }
   const propose = () => {
     if (locked || reconnecting) return
-    const value = Number(guess)
-    if (!Number.isFinite(value) || value < 0) return
+    const value = parsePriceInput(rawInput)
+    if (!Number.isFinite(value)) return
     action({ type: 'rent-guess', round: rents.index, value })
   }
   const validate = () => {
     if (locked || reconnecting) return
-    const value = Number(guess)
-    if (!Number.isFinite(value) || value < 0) return
+    const value = parsePriceInput(rawInput)
+    if (!Number.isFinite(value)) return
     action({ type: 'rent-answer', round: rents.index, value })
   }
   const hintText = (hint) => hint === 'exact' ? 'EXACT !' : hint === 'plus' ? 'C’EST PLUS !' : 'C’EST MOINS !'
@@ -547,36 +583,34 @@ function JustePrixDock({ rents, action, locked, reconnecting, guess, setGuess })
         <span>Ton prix</span>
         <div className="juste-prix-input">
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
-            min={0}
-            max={9999999}
-            step="0.01"
-            value={guess}
+            placeholder="0,00"
+            value={rawInput}
             disabled={locked || reconnecting}
-            onChange={(event) => setGuess(Math.max(0, Number(event.target.value)))}
-            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); propose() } }}
+            onChange={handleInput}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); validate() } }}
           />
           <span>€</span>
         </div>
       </label>
-      <button type="button" className="button secondary" onClick={propose} disabled={locked || reconnecting}>Proposer</button>
-      <button type="button" className="button primary" onClick={validate} disabled={locked || reconnecting}>Valider ce prix</button>
+      <button type="button" className="button secondary" onClick={propose} disabled={locked || reconnecting}>Proposer (−15 %)</button>
+      <button type="button" className="button primary" onClick={validate} disabled={locked || reconnecting}>{attempts.length === 0 ? 'Valider directement' : 'Valider ce prix'}</button>
     </div>
     {attempts.length > 0 && <ol className="juste-prix-attempts" aria-label="Tes propositions">
       {attempts.slice(-6).map((attempt, index) => <li key={index} className={attempt.hint}>
         <span>{formatRent(attempt.value, rents.market.id)}</span>
         <strong>{attempt.hint === 'exact' ? 'Exact' : attempt.hint === 'plus' ? 'Plus' : 'Moins'}</strong>
       </li>)}
-      <li className="count">{attempts.length} tentative{attempts.length > 1 ? 's' : ''}</li>
+      <li className="count">{attempts.length} proposition{attempts.length > 1 ? 's' : ''}</li>
     </ol>}
     <p className="field-note">{locked
       ? 'Prix validé, on attend les autres joueurs…'
-      : 'Propose un prix : le jeu te répond « c’est plus » ou « c’est moins ». Affine, puis valide ton prix final. Au-delà de 2 tentatives, la précision rapporte un peu moins.'}</p>
+      : 'Valide directement pour 100 % des points, ou utilise « Proposer » pour savoir si c’est plus ou moins (−15 % de points par proposition).'}</p>
   </div>
 }
 
-export function RentGuessRound({ state, action, clockOffset, reconnecting, error }) {
+export function RentGuessRound({ state, action, clockOffset, reconnecting, error, seenQuestions, markQuestionSeen }) {
   const rents = state.rents
   const listing = rents.listing
   const items = rents.market?.id === 'items'
@@ -681,6 +715,7 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
         <span className="rent-round-pill">
           Manche {rents.index + 1}/{rents.total} · {rents.market.label}{rents.battle ? ' · Battle' : ''}
         </span>
+        <SeenPill id={listing?.id ? `${items ? 'price' : 'rent'}:${listing.id}` : null} seenQuestions={seenQuestions} markQuestionSeen={markQuestionSeen} />
       </div>
       <div className="rent-topbar-widgets">
         {recentVote && <span className="rent-vote-toast" role="status"><Check size={13} aria-hidden="true" /> {recentVote}</span>}
@@ -693,7 +728,7 @@ export function RentGuessRound({ state, action, clockOffset, reconnecting, error
 
     <section className="rent-board-grid" aria-label="Photos, carte de France et classement en direct">
       <div className="rent-col-photos">
-        <RentGallery listing={listing} />
+        <RentGallery listing={listing} items={items} />
         <div className="rent-photo-meta">
           <RentFacts listing={listing} />
           <p className="rent-media-caption">{items ? `Photo : ${listing.sourceName ?? 'Wikimedia Commons'} · Prix constaté` : `Annonce ${listing.sourceName ?? 'SeLoger'} · Loyer mensuel hors charges`}</p>
@@ -827,7 +862,7 @@ export function RentGuessReveal({ state, action, reconnecting, error }) {
   const items = rents.market?.id === 'items'
   const last = rents.index + 1 >= rents.total || rents.battleOver
   const isHost = state.selfId === state.hostId
-  const verdict = rentVerdict(personal?.error)
+  const verdict = rentVerdict(personal?.error, items)
   const VerdictIcon = verdict.icon
   const winner = state.players.find((player) => player.id === rents.winnerId)
   if (!listing) return null
@@ -844,7 +879,7 @@ export function RentGuessReveal({ state, action, reconnecting, error }) {
     <div className="rent-layout">
       <section className="panel rent-main">
         <div className="rent-stage">
-          <RentGallery listing={listing} />
+          <RentGallery listing={listing} items={items} />
           <RentMap listing={listing} revealed />
         </div>
         <div className="rent-listing-head">
@@ -925,11 +960,12 @@ export function RentGuessResults({ state, action, leave, error }) {
   const winner = battleRows?.length ? first.player : first
   const mostPrecise = [...ranking].filter((player) => player.correctCount > 0).sort((a, b) => b.correctCount - a.correctCount || (a.bestError ?? Infinity) - (b.bestError ?? Infinity))[0]
   const self = ranking.find((player) => player.id === state.selfId)
+  const items = rents.market?.id === 'items'
   return <main className="page-width game-page rent-page rent-final-page">
     <div className="game-heading">
-      <p className="eyebrow">Devine le Loyer · {rents.market.label}{rents.battle && ' · Battle'}</p>
+      <p className="eyebrow">{items ? 'Le Juste Prix' : `Devine le Loyer · ${rents.market.label}`}{rents.battle && ' · Battle'}</p>
       <h1 className="display">{winner ? `${winner.name} ${rents.battle ? 'remporte la battle' : 'remporte la mise'} !` : 'Fin de la partie'}</h1>
-      <p className="field-note rent-final-bonus">Le gagnant marque <strong>+{rentWinBonus} points</strong> de plus au classement Loyers.</p>
+      <p className="field-note rent-final-bonus">Le gagnant marque <strong>+{rentWinBonus} points</strong> de plus au classement {items ? 'Juste Prix' : 'Loyers'}.</p>
     </div>
     {rents.battle && battleRows
       ? <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Dernier classement</h2><HeartPulse size={23} /></div>
@@ -958,11 +994,11 @@ export function RentGuessResults({ state, action, leave, error }) {
           <div className="final-stats">
             <div className="panel stat"><Banknote size={24} /><span>Meilleure estimation<strong>{mostPrecise ? <>{mostPrecise.correctCount} dans la cible · <PlayerName player={mostPrecise} plain /></> : 'Aucune estimation dans les 10 %'}</strong></span></div>
             <div className="panel stat"><Trophy size={24} /><span>Ton résultat<strong>{self?.score ? rate.format(self.score) + ' pts' : '0 pt'}</strong></span></div>
-            <div className="panel stat"><MapPin size={24} /><span>Annonces jouées<strong>{rents.total} · {rents.available} disponibles</strong></span></div>
+            <div className="panel stat"><MapPin size={24} /><span>{items ? 'Objets joués' : 'Annonces jouées'}<strong>{rents.total} · {rents.available} disponibles</strong></span></div>
           </div>
           <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement final</h2><Trophy size={23} /></div>
             <ol className="leaderboard">{ranking.map((player) => <li key={player.id} className={player.id === state.selfId ? 'self' : ''}>
-              <span className="rank-number">{player.place}</span><PlayerAvatar player={player} /><strong><PlayerName player={player} plain /></strong>
+              <span className="rank-number">{player.place}</span><PlayerAvatar player={player} /><strong><PlayerName player={player} plain />{rents.market?.id === 'items' && <small className="rent-probes-tag"> · {(player.totalProbes ?? 0)} prop.</small>}</strong>
               <span className="rank-score">{rate.format(player.score)} <small>pts</small></span>
             </li>)}</ol>
           </section>

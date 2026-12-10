@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BarChart3, Check, HeartHandshake, Sparkles, Squa
 import { getPersonalityQuestion, getPersonalityTest, personalityTests } from '../shared/personality.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
+import { SeenPill } from './account.jsx'
 
 const letters = 'ABCD'
 
@@ -68,7 +69,7 @@ function PersonalityPoll({ question, step, votes, players, selfId }) {
   </section>
 }
 
-export function PersonalityRound({ state, action, error, reconnecting, speech }) {
+export function PersonalityRound({ state, action, error, reconnecting, speech, seenQuestions, markQuestionSeen }) {
   const { testId, step, total, complete, canFinish, run, synchronized, selected, voters, expected, currentVotes } = state.personality
   const revealing = Boolean(currentVotes)
   const question = getPersonalityQuestion(testId, step, state.personality)
@@ -85,7 +86,7 @@ export function PersonalityRound({ state, action, error, reconnecting, speech })
   }
 
   return <main className="page-width game-page personality-page">
-    <div className="question-top"><span className="category-tag"><HeartHandshake size={15} /> Test de personnalité</span><span className="eyebrow" aria-live="polite">{question ? `Question ${step + 1} sur ${total}` : `${total} réponses envoyées`}</span></div>
+    <div className="question-top"><span className="category-tag"><HeartHandshake size={15} /> Test de personnalité</span><SeenPill id={question && testId ? `personality:${testId}:${step}` : null} seenQuestions={seenQuestions} markQuestionSeen={markQuestionSeen} /><span className="eyebrow" aria-live="polite">{question ? `Question ${step + 1} sur ${total}` : `${total} réponses envoyées`}</span></div>
     <div className="progress-strip" aria-hidden="true">{Array.from({ length: total }, (_, index) => <i key={index} className={index < step || (index === step && revealing) ? 'done' : ''} />)}</div>
     {revealing ? <section className="panel personality-reveal">
       <h1 className="display" ref={heading} tabIndex={-1}>Les réponses du groupe</h1>

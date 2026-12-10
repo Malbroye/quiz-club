@@ -26,7 +26,7 @@ import { LobbyChat, RoomChatDock } from './lobby-chat.jsx'
 import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
-import { AccountButton, AccountPanel, LeaderboardPage, ProfileEditor, RolesDesigner, useAccount } from './account.jsx'
+import { AccountButton, AccountPanel, LeaderboardPage, ProfileEditor, RolesDesigner, SeenPill, useAccount } from './account.jsx'
 import { AdminReports, ReportButton, ReportModal } from './report.jsx'
 import { useSettings, SettingsPanel } from './settings.jsx'
 import { Backdrop } from './backdrop.jsx'
@@ -609,7 +609,6 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
   const legacyCode = codeFromUrl.length === 6 && code.length > roomCodeLength
   const totalQuizCount = categories.reduce((sum, { id }) => sum + (id === adultCategory.id ? 0 : (questionCounts[id] ?? 0)), 0)
   const totalBlindCount = blindGenres.reduce((sum, { id }) => sum + (blindCounts[id] ?? 0), 0)
-  const quickThemes = homeThemes.filter((theme) => theme.id !== adultCategory.id).slice(0, 8)
   useEffect(() => { store('qc-stickers-paused-v2', stickersPaused, 'localStorage') }, [stickersPaused])
 
   const modeBadges = {
@@ -631,7 +630,6 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
 
     <section className={'home-hero' + (hasGroupChat ? ' has-group-chat' : '')} aria-labelledby="home-title">
       <div className="home-hero-copy">
-        <span className="home-kicker"><Sparkles size={13} aria-hidden="true" /> Quiz · Blind Test · Loyers · Où suis-je ? · Tests</span>
         <h1 className="display hero-title" id="home-title">{headline[0]} <em>{headline[1]}</em></h1>
         <p className="home-lead">
           {group
@@ -720,38 +718,6 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
           </div>
           <span className="home-game-go" aria-hidden="true"><ArrowRight size={16} /></span>
         </button>)}
-      </div>
-    </section>}
-
-    {canChoose && <section className="home-section home-themes-section" aria-labelledby="home-themes-title">
-      <div className="home-section-head">
-        <div>
-          <h2 className="display" id="home-themes-title">Accès rapide par thème</h2>
-          <p>Lance un quiz directement sur ton sujet préféré.</p>
-        </div>
-        <button className="sticker-toggle" type="button" onClick={() => setStickersPaused(!stickersPaused)}>
-          {stickersPaused ? 'Afficher les stickers' : 'Masquer les stickers'}
-        </button>
-      </div>
-      <div className="theme-grid">
-        {quickThemes.map((theme) => {
-          const cover = themeCovers[theme.id]
-          const count = questionCounts[theme.id] ?? 0
-          return <button
-            type="button"
-            className="theme-card"
-            key={theme.id}
-            disabled={game.busy || game.reconnecting}
-            onClick={() => openPrepare('quiz', theme.id)}
-          >
-            {cover && <img className="theme-cover" src={localMediaPaths(cover)[0]} alt="" loading="lazy" />}
-            <span className="theme-card-overlay" aria-hidden="true" />
-            <span className="theme-icon" aria-hidden="true"><CategoryIcon category={theme} size={16} /></span>
-            <span className="theme-name">{theme.name}</span>
-            <span className="theme-count">{count} question{count > 1 ? 's' : ''}</span>
-            <ArrowRight size={14} className="theme-arrow" aria-hidden="true" />
-          </button>
-        })}
       </div>
     </section>}
   </main>
@@ -1129,7 +1095,7 @@ function Lobby({ state, game, onChangeGame }) {
           <span><strong>Salon ouvert</strong><small>{state.open !== false ? 'Visible dans « Salons ouverts », tout le monde peut rejoindre.' : 'Privé : on ne peut rejoindre qu’avec le code.'}</small></span>
         </label>}
         <ErrorText>{error}</ErrorText>
-        {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? 'Lancer Devine le Loyer' : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : 'Lancer la partie'}</button>
+        {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? (state.rents.market?.id === 'items' ? 'Lancer Le Juste Prix' : 'Lancer Devine le Loyer') : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : 'Lancer la partie'}</button>
           : <>
               <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />
               {host && (state.arcade || state.personality || state.rents || state.geo) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
@@ -1427,14 +1393,6 @@ function TypedAnswer({ play, locked, reconnecting, guessed, inputRef }) {
 
 function Question({ state, action, clockOffset, error, reconnecting, speech, onReport, seenQuestions, markQuestionSeen }) {
   const { question, personal, settings } = state
-  const seenSnapshot = useRef({ id: null, count: 0 })
-  if (seenSnapshot.current.id !== question.id) {
-    seenSnapshot.current = { id: question.id, count: Number(seenQuestions?.[question.id]) || 0 }
-  }
-  const seenBefore = seenSnapshot.current.count
-  useEffect(() => {
-    if (question?.id) markQuestionSeen?.(question.id)
-  }, [question?.id])
   const isBinary = question.choices.length === 2
   // Mode Pixel : pas d'énoncé, seule l'image qui se dépixélise compte.
   const pixelQuestion = question.pixel === true
@@ -1502,11 +1460,7 @@ function Question({ state, action, clockOffset, error, reconnecting, speech, onR
     </button>}
   </div>
 
-  const seenPill = <div className={'question-seen-pill ' + (seenBefore > 0 ? 'is-seen' : 'is-new')} title={seenBefore > 0 ? `Tu as déjà eu cette question ${seenBefore} fois` : 'Première fois que tu vois cette question'}>
-    {seenBefore > 0
-      ? <><RotateCcw size={13} aria-hidden="true" /> <span>{seenBefore > 1 ? `Déjà vue (${seenBefore}×)` : 'Déjà vue'}</span></>
-      : <><Sparkles size={13} aria-hidden="true" /> <span>Première fois</span></>}
-  </div>
+  const seenPill = <SeenPill id={question?.id} seenQuestions={seenQuestions} markQuestionSeen={markQuestionSeen} />
 
   return <main className="page-width-wide game-page question-page">
     <div className="quiz-round-grid" data-jokers={activeJokers.length > 0}>
@@ -2256,17 +2210,17 @@ function App() {
     {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} onReport={setReportTarget} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} onReport={setReportTarget} />}
     {state?.phase === 'final' && <Final state={state} action={game.action} leave={goHome} error={game.error} />}
-    {state?.phase === 'personality' && <PersonalityRound state={state} action={game.action} reconnecting={game.reconnecting} speech={speech} error={game.error} />}
+    {state?.phase === 'personality' && <PersonalityRound state={state} action={game.action} reconnecting={game.reconnecting} speech={speech} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'personality-final' && <PersonalityResults state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'arcade' && <ArcadeRound state={state} frameRef={game.arcadeFrame} aim={game.aimArcade} paused={Boolean(modal)} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'arcade-final' && <ArcadeResults state={state} action={game.action} leave={goHome} error={game.error} />}
-    {state?.phase === 'rents' && <RentGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'rents' && <RentGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'rents-reveal' && <RentGuessReveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'rents-final' && <RentGuessResults state={state} action={game.action} leave={goHome} error={game.error} />}
-    {state?.phase === 'bac' && <BacRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'bac' && <BacRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'bac-reveal' && <BacReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'bac-final' && <BacResults state={state} action={game.action} leave={goHome} error={game.error} />}
-    {state?.phase === 'geo' && <GeoGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'geo' && <GeoGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'geo-reveal' && <GeoGuessReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'geo-final' && <GeoGuessResults state={state} action={game.action} leave={goHome} error={game.error} />}
     </>}
