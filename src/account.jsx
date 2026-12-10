@@ -1071,6 +1071,7 @@ function readProfileDraft(source) {
     showModeBadges: style.showModeBadges !== false,
     badges: Array.isArray(style.badges) ? [...style.badges] : [],
     modeBadges: Array.isArray(style.modeBadges) ? [...style.modeBadges] : [],
+    donorMessage: style.donorMessage ?? '',
     layout: style.layout && typeof style.layout === 'object' ? { ...defaultBannerLayout, ...style.layout } : defaultBannerLayout,
     photoMode: style.photoMode === 'side' ? 'side' : 'full',
     photoY: readPhotoY(style),
@@ -1889,6 +1890,8 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
   const [roleBusyId, setRoleBusyId] = useState('')
   const [donorBadgeDrafts, setDonorBadgeDrafts] = useState({})
   const [donorBadgeBusyId, setDonorBadgeBusyId] = useState('')
+  const [donorMessageDrafts, setDonorMessageDrafts] = useState({})
+  const [donorMessageBusyId, setDonorMessageBusyId] = useState('')
   const [form, setForm] = useState({ email: '', amount: '10', date: today(), playerId: '' })
   const [edits, setEdits] = useState({})
   const [saving, setSaving] = useState(false)
@@ -2063,6 +2066,24 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
     }
   }
 
+  async function saveDonorMessage(playerId) {
+    if (donorMessageBusyId) return
+    const player = players.find((item) => item.id === playerId)
+    const raw = donorMessageDrafts[playerId] !== undefined ? donorMessageDrafts[playerId] : (player?.donorMessage ?? '')
+    const donorMessage = String(raw).trim().slice(0, 80)
+    setDonorMessageBusyId(playerId)
+    setError('')
+    try {
+      const updated = await setPlayerRole(playerId, { donorMessage })
+      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated, donorMessage } : item)))
+      setDonorMessageDrafts((current) => { const next = { ...current }; delete next[playerId]; return next })
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setDonorMessageBusyId('')
+    }
+  }
+
   const newDonations = donations.filter((donation) => !donation.handled)
   const handledDonations = donations.filter((donation) => donation.handled)
 
@@ -2114,6 +2135,16 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
               onChange={(event) => setDonorBadgeDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}
             />
             <button type="button" className="button primary small" onClick={() => saveDonorBadges(donorPlayer.id)} disabled={donorBadgeBusyId === donorPlayer.id}>{donorBadgeBusyId === donorPlayer.id ? '…' : 'Badges'}</button>
+          </div>
+          <div className="donor-message-edit">
+            <input
+              className="admin-badge-input"
+              value={donorMessageDrafts[donorPlayer.id] !== undefined ? donorMessageDrafts[donorPlayer.id] : (donorPlayer.donorMessage ?? '')}
+              placeholder="Message sur la bannière (top donateurs)"
+              maxLength={80}
+              onChange={(event) => setDonorMessageDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}
+            />
+            <button type="button" className="button secondary small" onClick={() => saveDonorMessage(donorPlayer.id)} disabled={donorMessageBusyId === donorPlayer.id}>{donorMessageBusyId === donorPlayer.id ? '…' : 'Message'}</button>
           </div>
           <label className="donor-perk-locked" title="Réservé aux dons de 20 € et plus — disponible prochainement">
             <input type="checkbox" disabled />
@@ -2449,36 +2480,23 @@ export function LeaderboardPage({ account, onClose }) {
           {donorRows.length === 0 ? (
             <p className="field-note">Aucun donateur à afficher pour l’instant. Les dons de 10 € et plus apparaissent ici.</p>
           ) : (
-            <div className="lb-table" role="table" aria-label="Tableau des donateurs">
-              <div className="lb-table-cols is-donors" role="row">
-                <span role="columnheader">#</span>
-                <span role="columnheader">Donateur</span>
-                <span role="columnheader" className="is-right">Don</span>
-              </div>
-              <div className="lb-table-body" role="rowgroup">
-                {donorRows.map((row) => {
-                  const self = Boolean(session?.player?.id && row.id === session.player.id)
-                  const photo = playerPhotoUrl(row)
-                  return <div
-                    key={row.id}
-                    role="row"
-                    className={'lb-trow is-donor' + (self ? ' is-self' : '') + (photo ? ' has-photo' : '') + (row.rank === 1 ? ' is-first' : '')}
-                  >
-                    <CardPhotoBackdrop player={row} variant="row" />
-                    <span className={'lb-trow-rank' + (row.rank <= 3 ? ` rank-${row.rank}` : '')} role="cell">#{row.rank}</span>
-                    <span className="lb-trow-player" role="cell">
-                      {!photo && <span className="lb-trow-avatar"><span>{row.avatar ?? '💎'}</span></span>}
-                      <span className="lb-trow-identity">
-                        <span className="lb-trow-name-line"><PlayerName player={row} /></span>
-                        <span className="lb-trow-role">💎 Top donateur{row.date ? ` · depuis le ${new Date(row.date).toLocaleDateString('fr-FR')}` : ''}</span>
-                      </span>
-                    </span>
-                    <span className="lb-trow-score is-right" role="cell">
-                      <strong>{number.format(row.amount)}</strong> <small>€</small>
-                    </span>
+            <div className="donor-rank-board">
+              {donorRows.map((row) => {
+                const self = Boolean(session?.player?.id && row.id === session.player.id)
+                const dateBase = row.date ? new Date(row.date) : (row.addedAt ? new Date(row.addedAt) : null)
+                const timeBase = row.addedAt ? new Date(row.addedAt) : null
+                const dateLabel = dateBase ? dateBase.toLocaleDateString('fr-FR') : ''
+                const timeLabel = timeBase ? timeBase.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
+                const meta = [dateLabel, timeLabel].filter(Boolean).join(' · ')
+                return <div key={row.id} className={'donor-rank-card' + (self ? ' is-self' : '') + (row.rank === 1 ? ' is-first' : '')}>
+                  <BannerCanvas player={row} rank={row.rank} meta={meta} style={cardFrame(row)} variant="row" points={null} />
+                  {row.donorMessage && <p className="donor-rank-message">💬 {row.donorMessage}</p>}
+                  <div className="donor-rank-foot">
+                    <span className="donor-rank-amount"><strong>{number.format(row.amount)}</strong> <small>€</small></span>
+                    <span className="donor-rank-tag">💎 Top donateur</span>
                   </div>
-                })}
-              </div>
+                </div>
+              })}
             </div>
           )}
         </section>

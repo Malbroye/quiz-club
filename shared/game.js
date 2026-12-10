@@ -112,6 +112,9 @@ export function sanitizeNameStyle(input = {}) {
   if (Array.isArray(source.badges)) {
     style.badges = source.badges.map(cleanBadge).filter(Boolean).slice(0, 4)
   }
+  if (typeof source.donorMessage === 'string' && source.donorMessage.trim()) {
+    style.donorMessage = source.donorMessage.trim().slice(0, 80)
+  }
   if (Array.isArray(source.modeBadges)) {
     style.modeBadges = [...new Set(source.modeBadges.filter((mode) => profileModes.includes(mode)))].slice(0, profileModes.length)
   }

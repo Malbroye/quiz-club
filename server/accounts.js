@@ -97,19 +97,18 @@ function donationRanking(donations, players) {
   return [...groups.values()]
     .filter((group) => group.amount >= donorTopThreshold)
     .sort((a, b) => a.addedAt - b.addedAt || a.player.name.localeCompare(b.player.name, 'fr'))
-    .map((group, index) => ({
-      id: group.player.id,
-      name: group.player.name,
-      avatar: group.player.avatar,
-      picture: group.player.picture ?? null,
-      photo: group.player.photo ?? null,
-      amount: group.amount,
-      addedAt: group.addedAt,
-      date: group.date || null,
-      donor: { tier: 'top', amount: group.amount, badge: donorBadges.top, since: group.addedAt },
-      badge: donorBadges.top,
-      rank: index + 1,
-    }))
+    .map((group, index) => {
+      const { email: _email, ...publicPlayer } = group.player
+      return {
+        ...publicPlayer,
+        amount: group.amount,
+        addedAt: group.addedAt,
+        date: group.date || null,
+        donor: { tier: 'top', amount: group.amount, badge: donorBadges.top, since: group.addedAt },
+        badge: donorBadges.top,
+        rank: index + 1,
+      }
+    })
 }
 
 function donorAdminPayload(donations, players) {
@@ -919,10 +918,12 @@ export function openAccounts(filename) {
       const validIds = rolesList().map((item) => item.id)
       const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
       updatePlayerRole.run(role, null, null, targetId)
-      // Badges multiples (jusqu'à 4) stockés dans la bannière du joueur.
-      if (Array.isArray(changes.badges)) {
-        const styled = parseBanner(target)
-        updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle({ ...styled, badges: changes.badges })), targetId)
+      // Badges multiples + message de bannière, stockés dans la bannière du joueur.
+      if (Array.isArray(changes.badges) || typeof changes.donorMessage === 'string') {
+        const nextBanner = { ...parseBanner(target) }
+        if (Array.isArray(changes.badges)) nextBanner.badges = changes.badges
+        if (typeof changes.donorMessage === 'string') nextBanner.donorMessage = changes.donorMessage
+        updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle(nextBanner)), targetId)
       }
       return decorate(playerRow(targetId))
     },
@@ -1555,10 +1556,12 @@ export function openSupabaseAccounts({ url, key }) {
       if (!target) throw new Error('Joueur introuvable.')
       const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
       const patch = { role }
-      // Badges multiples (jusqu'à 4) stockés dans la bannière du joueur.
-      if (Array.isArray(changes.badges)) {
-        const styled = parseBanner(target)
-        patch.banner_data = JSON.stringify(sanitizeNameStyle({ ...styled, badges: changes.badges }))
+      // Badges multiples + message de bannière, stockés dans la bannière du joueur.
+      if (Array.isArray(changes.badges) || typeof changes.donorMessage === 'string') {
+        const nextBanner = { ...parseBanner(target) }
+        if (Array.isArray(changes.badges)) nextBanner.badges = changes.badges
+        if (typeof changes.donorMessage === 'string') nextBanner.donorMessage = changes.donorMessage
+        patch.banner_data = JSON.stringify(sanitizeNameStyle(nextBanner))
       }
       await patchPlayer(targetId, patch)
       return decorate(await getPlayer(targetId))
