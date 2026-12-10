@@ -1,5 +1,6 @@
 import Stripe from 'stripe'
 import { Resend } from 'resend'
+import nodemailer from 'nodemailer'
 
 // Dons par carte bancaire via Stripe Checkout + notification email via Resend.
 // Aucune clé n'est stockée dans le code : tout passe par les variables d'environnement.
@@ -7,8 +8,10 @@ import { Resend } from 'resend'
 //   STRIPE_WEBHOOK_SECRET   → secret de signature du webhook (whsec_...) — obligatoire pour valider les paiements.
 //   STRIPE_FEE_PERCENT      → % de frais Stripe (défaut 1,5 — cartes EEE / France).
 //   STRIPE_FEE_FIXED_CENTS  → part fixe en centimes (défaut 25).
-//   RESEND_API_KEY          → clé API Resend (re_...) — obligatoire pour l'email de notification.
-//   RESEND_FROM             → expéditeur vérifié chez Resend (ex. "La Bande de Quiz <don@malbroye.fr>").
+// Email de notification : au choix
+//   Gmail SMTP : EMAIL_USER (adresse Gmail) + EMAIL_PASS (mot de passe d'application Google) + EMAIL_TO (destinataire)
+//   ou Resend  : RESEND_API_KEY (re_...) + RESEND_FROM (expéditeur vérifié)
+// Si EMAIL_USER/EMAIL_PASS sont définis, Gmail est utilisé en priorité ; sinon Resend.
 
 // Les clients sont initialisés à la première utilisation (et non à l'import),
 // car le .env n'est chargé qu'après les imports ESM (voir server/index.js).
@@ -31,6 +34,57 @@ function getResend() {
     if (process.env.RESEND_API_KEY) resendClient = new Resend(process.env.RESEND_API_KEY)
   }
   return resendClient
+}
+
+// Envoi via Gmail SMTP (adresse Gmail + mot de passe d'application Google).
+let mailer = null
+let mailerChecked = false
+function getMailer() {
+  if (!mailerChecked) {
+    mailerChecked = true
+    const user = process.env.EMAIL_USER
+    const pass = process.env.EMAIL_PASS
+    if (user && pass) {
+      mailer = nodemailer.createTransport({
+        service: 'gmail',
+        auth: { user, pass: String(pass).replace(/\s+/g, '') },
+      })
+    }
+  }
+  return mailer
+}
+
+// Envoie l'email de notification : Gmail SMTP en priorité, sinon Resend.
+async function sendDonationEmail({ subject, html, recipients }) {
+  if (!recipients.length) return
+  const user = process.env.EMAIL_USER
+  const mailerClient = getMailer()
+  if (mailerClient && user) {
+    try {
+      await mailerClient.sendMail({
+        from: `"La Bande de Quiz" <${user}>`,
+        to: recipients.join(', '),
+        subject,
+        html,
+      })
+      return
+    } catch (error) {
+      console.error('Email de don (Gmail SMTP) non envoyé :', error?.message || error)
+    }
+  }
+  const resend = getResend()
+  if (resend) {
+    try {
+      await resend.emails.send({
+        from: process.env.RESEND_FROM || 'La Bande de Quiz <onboarding@resend.dev>',
+        to: recipients,
+        subject,
+        html,
+      })
+    } catch (error) {
+      console.error('Email de don (Resend) non envoyé :', error?.message || error)
+    }
+  }
 }
 
 function feeConfig() {
@@ -140,36 +194,31 @@ export async function handleStripeWebhook({ rawBody, signature, accounts, adminE
     date: new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }),
   }
 
-  // Notification par email (Resend) à chaque adresse admin.
-  const recipients = (Array.isArray(adminEmails) ? adminEmails : []).filter(Boolean)
-  const resend = getResend()
-  if (resend && recipients.length) {
-    const from = process.env.RESEND_FROM || 'La Bande de Quiz <onboarding@resend.dev>'
-    try {
-      await resend.emails.send({
-        from,
-        to: recipients,
-        subject: `💳 Nouveau don Stripe de ${payload.total}`,
-        html: `
-          <div style="font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:auto;padding:24px;color:#1b1b2f">
-            <h2 style="margin:0 0 16px">💳 Nouveau don par carte (Stripe)</h2>
-            <table style="border-collapse:collapse;width:100%;font-size:15px">
-              <tr><td style="padding:8px 0;color:#777">Donateur (email)</td><td style="padding:8px 0;text-align:right"><strong>${escapeHtml(payload.email)}</strong></td></tr>
-              <tr><td style="padding:8px 0;color:#777">Pseudo</td><td style="padding:8px 0;text-align:right"><strong>${escapeHtml(payload.pseudo || 'Non identifié')}</strong></td></tr>
-              <tr><td style="padding:8px 0;color:#777">Don net</td><td style="padding:8px 0;text-align:right"><strong>${payload.net}</strong></td></tr>
-              <tr><td style="padding:8px 0;color:#777">Frais Stripe</td><td style="padding:8px 0;text-align:right">${payload.fee}</td></tr>
-              <tr><td style="padding:8px 0;color:#777;border-top:1px solid #eee">Total débité</td><td style="padding:8px 0;text-align:right;border-top:1px solid #eee"><strong>${payload.total}</strong></td></tr>
-              <tr><td style="padding:8px 0;color:#777">Date</td><td style="padding:8px 0;text-align:right">${payload.date}</td></tr>
-              <tr><td style="padding:8px 0;color:#777">Réf. Stripe</td><td style="padding:8px 0;text-align:right">${escapeHtml(payload.id)}</td></tr>
-            </table>
-            <p style="font-size:13px;color:#999;margin-top:20px">Pense à ajouter ce don dans /malbroye (avec l’email ci-dessus) pour activer le badge 💖/💎.</p>
-          </div>
-        `,
-      })
-    } catch (error) {
-      console.error('Email de don Stripe non envoyé :', error?.message || error)
-    }
-  }
+  // Notification par email : Gmail SMTP (EMAIL_TO) en priorité, sinon Resend (admins).
+  const recipients = (process.env.EMAIL_TO
+    ? process.env.EMAIL_TO.split(',')
+    : (Array.isArray(adminEmails) ? adminEmails : []))
+    .map((value) => String(value).trim())
+    .filter(Boolean)
+  await sendDonationEmail({
+    subject: `💳 Nouveau don Stripe de ${payload.total}`,
+    recipients,
+    html: `
+      <div style="font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:auto;padding:24px;color:#1b1b2f">
+        <h2 style="margin:0 0 16px">💳 Nouveau don par carte (Stripe)</h2>
+        <table style="border-collapse:collapse;width:100%;font-size:15px">
+          <tr><td style="padding:8px 0;color:#777">Donateur (email)</td><td style="padding:8px 0;text-align:right"><strong>${escapeHtml(payload.email)}</strong></td></tr>
+          <tr><td style="padding:8px 0;color:#777">Pseudo</td><td style="padding:8px 0;text-align:right"><strong>${escapeHtml(payload.pseudo || 'Non identifié')}</strong></td></tr>
+          <tr><td style="padding:8px 0;color:#777">Don net</td><td style="padding:8px 0;text-align:right"><strong>${payload.net}</strong></td></tr>
+          <tr><td style="padding:8px 0;color:#777">Frais Stripe</td><td style="padding:8px 0;text-align:right">${payload.fee}</td></tr>
+          <tr><td style="padding:8px 0;color:#777;border-top:1px solid #eee">Total débité</td><td style="padding:8px 0;text-align:right;border-top:1px solid #eee"><strong>${payload.total}</strong></td></tr>
+          <tr><td style="padding:8px 0;color:#777">Date</td><td style="padding:8px 0;text-align:right">${payload.date}</td></tr>
+          <tr><td style="padding:8px 0;color:#777">Réf. Stripe</td><td style="padding:8px 0;text-align:right">${escapeHtml(payload.id)}</td></tr>
+        </table>
+        <p style="font-size:13px;color:#999;margin-top:20px">Pense à ajouter ce don dans /malbroye (avec l’email ci-dessus) pour activer le badge 💖/💎.</p>
+      </div>
+    `,
+  })
 
   return { received: true, handled: true, payload }
 }
