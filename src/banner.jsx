@@ -69,7 +69,7 @@ export function CardPhotoBackdrop({ player, variant = 'row' }) {
 // Carte Podium style collector :
 // emblème de rang flottant tout en haut, photo réglable en hauteur, pseudo stylisé,
 // pilule de rôle proprement remplie sur la ligne centrale, score et statistiques en bas.
-export function PodiumCollectorCard({ player, rank = 1, points = 0, winRate = 0, wins = 0, self = false, style, onClick, preview = false }) {
+export function PodiumCollectorCard({ player, rank = 1, points = 0, winRate = 0, wins = 0, self = false, style, onClick, preview = false, unit = 'PTS', subline = null }) {
   const photo = playerPhotoUrl(player)
   const posY = readPhotoY(player)
   const showRoleTitle = Boolean(player?.title) && player?.showRoleTitle !== false
@@ -105,12 +105,14 @@ export function PodiumCollectorCard({ player, rank = 1, points = 0, winRate = 0,
       <div className="lb-pcard-footer">
         <div className="lb-pcard-score">
           <strong>{number.format(points)}</strong>
-          <span>PTS</span>
+          <span>{unit}</span>
         </div>
         <div className="lb-pcard-stats">
-          <span><Trophy size={12} aria-hidden="true" /> {winRate}% Victoires</span>
-          <span className="lb-dot" aria-hidden="true">·</span>
-          <span><Zap size={12} aria-hidden="true" /> {number.format(wins)} victoire{wins > 1 ? 's' : ''}</span>
+          {subline ?? <>
+            <span><Trophy size={12} aria-hidden="true" /> {winRate}% Victoires</span>
+            <span className="lb-dot" aria-hidden="true">·</span>
+            <span><Zap size={12} aria-hidden="true" /> {number.format(wins)} victoire{wins > 1 ? 's' : ''}</span>
+          </>}
         </div>
       </div>
     </div>

@@ -2389,6 +2389,7 @@ export function LeaderboardPage({ account, onClose }) {
   const donorRows = donors
     .map((row) => ({ ...row, activePoints: row.amount, total_points: row.amount, badge: row.badge ?? '💎' }))
     .sort((a, b) => a.rank - b.rank)
+  const donorRest = donorRows.filter((row) => row.rank > 3)
   const ranked = donorsOnly ? donorRows : standardRanked
 
   const me = profile?.player ?? session?.player
@@ -2462,8 +2463,18 @@ export function LeaderboardPage({ account, onClose }) {
 
     {error && <p className="error-text" role="alert">{error}</p>}
 
-    {!donorsOnly && podiumOrder.length > 0 && <section className={'lb-podium-stage count-' + podiumOrder.length} aria-label="Podium Top 3">
-      {podiumOrder.map((row) => <PodiumCard
+    {podiumOrder.length > 0 && <section className={'lb-podium-stage count-' + podiumOrder.length} aria-label="Podium Top 3">
+      {podiumOrder.map((row) => donorsOnly ? <PodiumCollectorCard
+        key={row.id}
+        player={row}
+        rank={row.rank}
+        points={row.amount}
+        unit="€"
+        subline={<span>💎 Top donateur{row.donorMessage ? ` · “${row.donorMessage}”` : ''}</span>}
+        self={Boolean(session?.player?.id && row.id === session.player.id)}
+        style={cardFrame(row)}
+        onClick={() => setSelectedPlayer(row)}
+      /> : <PodiumCard
         key={row.id}
         row={row}
         self={Boolean(session?.player?.id && row.id === session.player.id)}
@@ -2481,9 +2492,11 @@ export function LeaderboardPage({ account, onClose }) {
           </div>
           {donorRows.length === 0 ? (
             <p className="field-note">Aucun donateur à afficher pour l’instant. Les dons de 10 € et plus apparaissent ici.</p>
+          ) : donorRest.length === 0 ? (
+            <p className="field-note">Tous les donateurs sont sur le podium ci-dessus. 🎉</p>
           ) : (
             <div className="donor-rank-board">
-              {donorRows.map((row) => {
+              {donorRest.map((row) => {
                 const self = Boolean(session?.player?.id && row.id === session.player.id)
                 const dateBase = row.date ? new Date(row.date) : (row.addedAt ? new Date(row.addedAt) : null)
                 const timeBase = row.addedAt ? new Date(row.addedAt) : null
