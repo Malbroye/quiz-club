@@ -32,9 +32,6 @@ const rooms = new Map((storage?.load() ?? []).map((record) => {
 }))
 // Historique global des questions déjà posées (survit au redémarrage via SQLite).
 let globalHistory = normalizeSeenHistory(storage?.loadHistory?.())
-Promise.resolve(accounts.loadGlobalHistory?.()).then((saved) => {
-  if (saved) globalHistory = mergeQuestionHistory(globalHistory, saved)
-}).catch(() => {})
 // On accepte plusieurs noms de variables (souvent mal nommées sur Render).
 // L'URL Supabase est PUBLIQUE (pas un secret) : on la met en secours si elle manque,
 // pour que la présence de la clé suffise à activer Supabase.
@@ -46,6 +43,9 @@ const accounts = useSupabase
   ? openSupabaseAccounts({ url: supabaseUrl, key: supabaseKey })
   : openAccounts(process.env.QUIZ_ACCOUNTS_DB || 'data/quiz-accounts.sqlite')
 console.log(`Comptes : ${useSupabase ? `Supabase (${supabaseUrl})` : 'SQLite local (data/quiz-accounts.sqlite)'}`)
+Promise.resolve(accounts.loadGlobalHistory?.()).then((saved) => {
+  if (saved) globalHistory = mergeQuestionHistory(globalHistory, saved)
+}).catch(() => {})
 if (process.env.RENDER && !useSupabase) {
   console.warn(`⚠️ Render SANS Supabase détecté (URL=${Boolean(supabaseUrl)}, clé=${Boolean(supabaseKey)}). Les données SQLite seront perdues à chaque déploiement. Ajoute SUPABASE_SERVICE_KEY dans Environment.`)
 }
