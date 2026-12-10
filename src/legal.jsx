@@ -16,7 +16,16 @@ const PAGES = {
     title: 'Mentions légales',
     body: <>
       <h2>Éditeur du site</h2>
-      <p>Le site <strong>boulard.site</strong> (« La Bande de Quiz ») est édité par <strong>Malbroye Studio — Florian Diart</strong>, studio indépendant.</p>
+      <p>Le site <strong>boulard.site</strong> (« La Bande de Quiz ») est édité par <strong>Malbroye Studio — Florian Diart</strong>, entrepreneur individuel (micro-entreprise).</p>
+      <ul>
+        <li>SIREN : 941 519 795</li>
+        <li>SIRET (siège) : 941 519 795 00012</li>
+        <li>Forme juridique : entrepreneur individuel — micro-entreprise</li>
+        <li>RCS : 941 519 795 R.C.S. Nîmes (inscrit au greffe de Nîmes le 14/10/2025)</li>
+        <li>RNE : inscrit le 03/03/2025</li>
+        <li>Numéro EUID : FR3003.941519795</li>
+        <li>TVA non applicable, article 293 B du CGI</li>
+      </ul>
       <p>Directeur de la publication : Florian Diart.<br />Contact : <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
       <h2>Hébergement</h2>
       <p>Le site est hébergé par <strong>Railway Corporation</strong> (<a href="https://railway.com" target="_blank" rel="noopener noreferrer">railway.com</a>).</p>
@@ -31,6 +40,7 @@ const PAGES = {
     title: 'Conditions générales de vente',
     body: <>
       <p>Dernière mise à jour : 2026.</p>
+      <p>Le service est proposé par <strong>Malbroye Studio — Florian Diart</strong>, entrepreneur individuel (micro-entreprise), SIRET 941 519 795 00012, RCS 941 519 795 R.C.S. Nîmes. Contact : <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
       <h2>1. Objet</h2>
       <p>La Bande de Quiz est un site de jeux gratuits. Il permet aussi de <strong>soutenir le projet</strong> par un don. Le don est un <strong>service de soutien</strong> : il finance l’hébergement et le développement du site.</p>
       <h2>2. Prix</h2>
@@ -133,7 +143,7 @@ export function LegalPage({ path }) {
         {page.body}
       </article>
       <footer className="legal-foot">
-        <p>© {new Date().getFullYear()} Malbroye Studio — Florian Diart · <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+        <p>© {new Date().getFullYear()} Malbroye Studio — Florian Diart · SIRET 941 519 795 00012 · <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
       </footer>
     </div>
   </main>
