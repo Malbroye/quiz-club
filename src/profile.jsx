@@ -31,7 +31,8 @@ export async function preparePhoto(file) {
     }
     const photo = encode([[128, .65], [96, .78], [80, .68], [64, .62], [48, .55]], maxAvatarPhotoLength)
     if (!photo) throw new Error('Cette image est trop détaillée. Essaie une photo plus simple.')
-    const photoPreview = crop > 128 ? encode([[512, .86], [512, .72], [448, .7], [384, .62], [320, .56]], maxAvatarPreviewLength) : undefined
+    // Aperçu plus grand (bannière) : on tente 768px avant de redescendre, pour un rendu net.
+    const photoPreview = crop > 128 ? encode([[768, .82], [768, .68], [640, .74], [512, .62], [448, .56]], maxAvatarPreviewLength) : undefined
     return { photo, photoPreview }
   } finally {
     URL.revokeObjectURL(url)
