@@ -112,6 +112,9 @@ export function sanitizeNameStyle(input = {}) {
   if (Array.isArray(source.badges)) {
     style.badges = source.badges.map(cleanBadge).filter(Boolean).slice(0, 4)
   }
+  if (Array.isArray(source.roles)) {
+    style.roles = [...new Set(source.roles.filter((id) => typeof id === 'string' && id.trim()).map((id) => id.trim().slice(0, 24)))].slice(0, 8)
+  }
   if (typeof source.donorMessage === 'string' && source.donorMessage.trim()) {
     style.donorMessage = source.donorMessage.trim().slice(0, 80)
   }

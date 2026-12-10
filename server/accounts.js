@@ -111,6 +111,14 @@ function donationRanking(donations, players) {
     })
 }
 
+// Un joueur peut avoir plusieurs rôles (pastilles) stockés dans sa bannière.
+// On retombe sur l'ancien champ `role` unique si la liste est vide.
+function roleIdsFor(styled) {
+  const list = Array.isArray(styled?.roles) ? styled.roles.filter((id) => typeof id === 'string') : []
+  if (list.length) return list
+  return styled?.role ? [styled.role] : []
+}
+
 function donorAdminPayload(donations, players) {
   const byId = new Map(players.map((player) => [player.id, player]))
   const byEmail = new Map(players.filter((player) => player.email).map((player) => [player.email.toLowerCase(), player]))
@@ -662,16 +670,24 @@ export function openAccounts(filename) {
   function decorate(player, donations = readDonations()) {
     if (!player) return player
     const styled = parseBanner(player)
-    const design = roleDesign(styled.role)
+    const roleList = rolesList()
+    const ids = roleIdsFor(styled).filter((id) => roleList.some((role) => role.id === id))
+    const rolePills = ids.map((id) => {
+      const design = roleList.find((role) => role.id === id)
+      return { id, label: design.label, badge: design.badge, title: design.title, color: design.color, font: design.font, solid: design.solid === true }
+    })
+    const primary = rolePills[0] ?? null
     const donor = donorForPlayer(styled, donations)
     return {
       ...styled,
+      roles: ids,
+      rolePills,
       donor,
-      badge: donor?.badge ?? design?.badge ?? null,
-      title: design?.title ?? null,
-      color: design?.color ?? null,
-      pillFont: design?.font ?? null,
-      pillSolid: design?.solid === true,
+      badge: donor?.badge ?? primary?.badge ?? null,
+      title: primary?.title ?? null,
+      color: primary?.color ?? null,
+      pillFont: primary?.font ?? null,
+      pillSolid: primary?.solid === true,
     }
   }
 
@@ -916,12 +932,15 @@ export function openAccounts(filename) {
       const target = playerRow(targetId)
       if (!target) throw new Error('Joueur introuvable.')
       const validIds = rolesList().map((item) => item.id)
-      const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
-      updatePlayerRole.run(role, null, null, targetId)
-      // Badges multiples + message de bannière, stockés dans la bannière du joueur.
-      if (Array.isArray(changes.badges) || typeof changes.donorMessage === 'string') {
+      // Rôles multiples (pastilles) : tableau d'IDs. Repli sur l'ancien champ `role` unique.
+      let roles = null
+      if (Array.isArray(changes.roles)) roles = [...new Set(changes.roles.filter((id) => validIds.includes(id)))]
+      else if (changes.role !== undefined) roles = (changes.role && validIds.includes(changes.role)) ? [changes.role] : []
+      const primaryRole = roles ? (roles.includes('admin') ? 'admin' : (roles[0] ?? null)) : target.role
+      updatePlayerRole.run(primaryRole, null, null, targetId)
+      if (roles !== null || typeof changes.donorMessage === 'string') {
         const nextBanner = { ...parseBanner(target) }
-        if (Array.isArray(changes.badges)) nextBanner.badges = changes.badges
+        if (roles !== null) nextBanner.roles = roles
         if (typeof changes.donorMessage === 'string') nextBanner.donorMessage = changes.donorMessage
         updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle(nextBanner)), targetId)
       }
@@ -1091,16 +1110,24 @@ export function openSupabaseAccounts({ url, key }) {
   async function decorate(player, donations) {
     if (!player) return player
     const styled = parseBanner(player)
-    const design = await roleDesign(styled.role)
+    const roleList = await rolesList()
+    const ids = roleIdsFor(styled).filter((id) => roleList.some((role) => role.id === id))
+    const rolePills = ids.map((id) => {
+      const design = roleList.find((role) => role.id === id)
+      return { id, label: design.label, badge: design.badge, title: design.title, color: design.color, font: design.font, solid: design.solid === true }
+    })
+    const primary = rolePills[0] ?? null
     const donor = donorForPlayer(styled, donations ?? (await donationsList()))
     return {
       ...styled,
+      roles: ids,
+      rolePills,
       donor,
-      badge: donor?.badge ?? design?.badge ?? null,
-      title: design?.title ?? null,
-      color: design?.color ?? null,
-      pillFont: design?.font ?? null,
-      pillSolid: design?.solid === true,
+      badge: donor?.badge ?? primary?.badge ?? null,
+      title: primary?.title ?? null,
+      color: primary?.color ?? null,
+      pillFont: primary?.font ?? null,
+      pillSolid: primary?.solid === true,
     }
   }
   let soloTableAvailable = null
@@ -1554,12 +1581,15 @@ export function openSupabaseAccounts({ url, key }) {
       const validIds = list.map((item) => item.id)
       const target = await getPlayer(targetId)
       if (!target) throw new Error('Joueur introuvable.')
-      const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
-      const patch = { role }
-      // Badges multiples + message de bannière, stockés dans la bannière du joueur.
-      if (Array.isArray(changes.badges) || typeof changes.donorMessage === 'string') {
+      // Rôles multiples (pastilles) : tableau d'IDs. Repli sur l'ancien champ `role` unique.
+      let roles = null
+      if (Array.isArray(changes.roles)) roles = [...new Set(changes.roles.filter((id) => validIds.includes(id)))]
+      else if (changes.role !== undefined) roles = (changes.role && validIds.includes(changes.role)) ? [changes.role] : []
+      const primaryRole = roles ? (roles.includes('admin') ? 'admin' : (roles[0] ?? null)) : target.role
+      const patch = { role: primaryRole }
+      if (roles !== null || typeof changes.donorMessage === 'string') {
         const nextBanner = { ...parseBanner(target) }
-        if (Array.isArray(changes.badges)) nextBanner.badges = changes.badges
+        if (roles !== null) nextBanner.roles = roles
         if (typeof changes.donorMessage === 'string') nextBanner.donorMessage = changes.donorMessage
         patch.banner_data = JSON.stringify(sanitizeNameStyle(nextBanner))
       }

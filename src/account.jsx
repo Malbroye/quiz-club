@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Award, Banknote, BarChart3, Bomb, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Eye, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LayoutGrid, LogOut, MessageSquareQuote, Palette, Pencil, PenLine, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
-import { PlayerBadges, PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
+import { PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
@@ -763,7 +763,6 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global', showPodium = 
             <div className="lb-row-info">
               <div className="lb-row-name">
                 <PlayerName player={row} />
-                <PlayerBadges player={row} />
                 <RoleTitle player={row} />
               </div>
               <span className="lb-row-meta">{playerRowMeta(row, mode)}</span>
@@ -1070,6 +1069,7 @@ function readProfileDraft(source) {
     showCurrentTag: style.showCurrentTag !== false,
     showModeBadges: style.showModeBadges !== false,
     badges: Array.isArray(style.badges) ? [...style.badges] : [],
+    roles: Array.isArray(style.roles) ? [...style.roles] : [],
     modeBadges: Array.isArray(style.modeBadges) ? [...style.modeBadges] : [],
     donorMessage: style.donorMessage ?? '',
     layout: style.layout && typeof style.layout === 'object' ? { ...defaultBannerLayout, ...style.layout } : defaultBannerLayout,
@@ -1606,7 +1606,6 @@ function EditableName({ account, player, onSaved }) {
 
   return <span className="editable-name">
     <PlayerName player={player} />
-    <PlayerBadges player={player} />
     <button type="button" className="icon-button edit-name-button" aria-label="Modifier mon pseudo" title="Modifier mon pseudo" onClick={() => { setValue(player?.name ?? ''); setEditing(true) }}>
       <Pencil size={14} />
     </button>
@@ -1705,7 +1704,6 @@ export function AdminPanel({ account }) {
   const [roles, setRolesList] = useState([])
   const [error, setError] = useState('')
   const [drafts, setDrafts] = useState({})
-  const [badgeDrafts, setBadgeDrafts] = useState({})
   const [confirmDelete, setConfirmDelete] = useState('')
   const [busyId, setBusyId] = useState('')
   const [showFakeForm, setShowFakeForm] = useState(false)
@@ -1722,27 +1720,25 @@ export function AdminPanel({ account }) {
     return () => { cancelled = true }
   }, [loadAdminPlayers, loadRoles])
 
-  async function save(id, player) {
-    const role = drafts[id]?.role !== undefined ? drafts[id].role : player.role
-    const badgesRaw = badgeDrafts[id] !== undefined ? badgeDrafts[id] : (player.badges ?? []).join(' ')
-    const badges = String(badgesRaw).split(/[\s,]+/).map((badge) => badge.trim()).filter(Boolean).slice(0, 4)
-    setError('')
-    try {
-      const updated = await setPlayerRole(id, { role: role ?? null, badges })
-      setPlayers((list) => list.map((item) => (item.id === id ? { ...item, ...updated, badges } : item)))
-      setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
-      setBadgeDrafts((current) => { const next = { ...current }; delete next[id]; return next })
-    } catch (problem) {
-      setError(problem.message)
-    }
+  function selectedRoles(player) {
+    if (drafts[player.id]?.roles !== undefined) return drafts[player.id].roles
+    if (Array.isArray(player.roles) && player.roles.length) return player.roles
+    return player.role ? [player.role] : []
   }
 
-  async function saveBadges(player, badges) {
+  function toggleRole(player, roleId) {
+    const current = selectedRoles(player)
+    const next = current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId]
+    setDrafts((draftState) => ({ ...draftState, [player.id]: { roles: next } }))
+  }
+
+  async function save(id, player) {
     setError('')
     try {
-      const updated = await setPlayerRole(player.id, { badges })
-      setPlayers((list) => list.map((item) => (item.id === player.id ? { ...item, ...updated, badges } : item)))
-      setBadgeDrafts((current) => { const next = { ...current }; delete next[player.id]; return next })
+      const roles = selectedRoles(player)
+      const updated = await setPlayerRole(id, { roles })
+      setPlayers((list) => list.map((item) => (item.id === id ? { ...item, ...updated } : item)))
+      setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
     } catch (problem) {
       setError(problem.message)
     }
@@ -1796,7 +1792,7 @@ export function AdminPanel({ account }) {
 
   return <section className="admin-panel">
     <div className="section-head"><h2>Administration · Joueurs &amp; rôles</h2><ShieldCheck size={20} /></div>
-    <p className="field-note">Gère les rôles, crée des comptes fake pour tester le classement ou supprime un compte. Les badges 💖/💎 des donateurs sont attribués automatiquement depuis la page <a href="/malbroye">/malbroye</a>.</p>
+    <p className="field-note">Coche <strong>plusieurs rôles</strong> par compte (les pastilles s’affichent côte à côte à côté du pseudo). Crée des comptes fake pour tester le classement ou supprime un compte. Les pastilles 💖/💎 des donateurs restent attribuées depuis la page <a href="/malbroye">/malbroye</a>.</p>
     <div className="admin-fake-bar">
       <button type="button" className="button secondary small" onClick={() => handleCreateFake(true)} disabled={creatingFake}>
         <Sparkles size={14} /> {creatingFake ? 'Création…' : 'Générer un faux joueur'}
@@ -1833,7 +1829,6 @@ export function AdminPanel({ account }) {
     {error && <p className="error-text" role="alert">{error}</p>}
     {players.length === 0 ? <p className="field-note">Aucun compte enregistré.</p> : <ul className="admin-list">
       {players.map((player) => {
-        const value = drafts[player.id]?.role !== undefined ? drafts[player.id].role : (player.role ?? '')
         const isSelf = session?.player?.id === player.id
         const isFake = !player.email || String(player.id).startsWith('fake-')
         return <li key={player.id}>
@@ -1843,10 +1838,15 @@ export function AdminPanel({ account }) {
             <small>{isFake ? 'Compte fake' : player.email} · {number.format(player.total_points ?? 0)} pts · {number.format(player.games ?? 0)} parties</small>
             {player.donor && <small className="donor-tag">{player.donor.tier === 'top' ? '💎 Top donateur' : '💖 Donateur'} · {number.format(player.donor.amount)} € cumulés</small>}
             <div className="admin-controls">
-              <select value={value} onChange={(event) => setDrafts((current) => ({ ...current, [player.id]: { ...current[player.id], role: event.target.value || null } }))}>
-                <option value="">Aucun rôle</option>
-                {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
-              </select>
+              <div className="admin-role-checks">
+                {roles.map((role) => {
+                  const checked = selectedRoles(player).includes(role.id)
+                  return <label key={role.id} className={'admin-role-check' + (checked ? ' is-on' : '')}>
+                    <input type="checkbox" checked={checked} onChange={() => toggleRole(player, role.id)} />
+                    <span>{role.badge} {role.label}</span>
+                  </label>
+                })}
+              </div>
               <button className="button primary small" onClick={() => save(player.id, player)}>OK</button>
               {!isSelf && (confirmDelete === player.id ? <>
                 <button type="button" className="button primary small admin-delete-confirm" onClick={() => handleDelete(player.id)} disabled={busyId === player.id}>
@@ -1856,24 +1856,6 @@ export function AdminPanel({ account }) {
               </> : <button type="button" className="button secondary small admin-delete-btn" aria-label={`Supprimer ${player.name}`} title="Supprimer du classement" onClick={() => setConfirmDelete(player.id)}>
                 <Trash2 size={14} />
               </button>)}
-            </div>
-            <div className="admin-badges-row">
-              <span className="admin-badges-label">🎖️ Badges</span>
-              <div className="admin-badges-chips">
-                {(player.badges ?? []).map((badge, index) => (
-                  <span key={index} className="admin-badge-chip">{badge}
-                    <button type="button" className="admin-badge-remove" aria-label={`Retirer ${badge}`} title="Retirer ce badge" onClick={() => saveBadges(player, (player.badges ?? []).filter((_, i) => i !== index))}>✕</button>
-                  </span>
-                ))}
-              </div>
-              <input
-                className="admin-badge-input"
-                value={badgeDrafts[player.id] !== undefined ? badgeDrafts[player.id] : (player.badges ?? []).join(' ')}
-                placeholder="Badges (ex. 💎 ⭐ 🎮)"
-                title="Jusqu’à 4 badges, séparés par un espace."
-                onChange={(event) => setBadgeDrafts((current) => ({ ...current, [player.id]: event.target.value }))}
-              />
-              <button type="button" className="button secondary small" title="Enregistrer les badges" onClick={() => save(player.id, player)}>Enregistrer</button>
             </div>
           </div>
         </li>
@@ -1890,8 +1872,6 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
   const [roles, setRoles] = useState([])
   const [roleDrafts, setRoleDrafts] = useState({})
   const [roleBusyId, setRoleBusyId] = useState('')
-  const [donorBadgeDrafts, setDonorBadgeDrafts] = useState({})
-  const [donorBadgeBusyId, setDonorBadgeBusyId] = useState('')
   const [donorMessageDrafts, setDonorMessageDrafts] = useState({})
   const [donorMessageBusyId, setDonorMessageBusyId] = useState('')
   const [form, setForm] = useState({ email: '', amount: '10', date: today(), playerId: '' })
@@ -2032,39 +2012,32 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
     }
   }
 
-  async function saveDonorRole(playerId, currentRole) {
+  function donorRoles(player) {
+    if (roleDrafts[player.id] !== undefined) return roleDrafts[player.id]
+    if (Array.isArray(player.roles) && player.roles.length) return player.roles
+    return player.role ? [player.role] : []
+  }
+
+  function toggleDonorRole(player, roleId) {
+    const current = donorRoles(player)
+    const next = current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId]
+    setRoleDrafts((draftState) => ({ ...draftState, [player.id]: next }))
+  }
+
+  async function saveDonorRole(playerId) {
     if (roleBusyId) return
-    const role = roleDrafts[playerId] !== undefined ? roleDrafts[playerId] : currentRole
+    const player = players.find((item) => item.id === playerId)
+    const roles = player ? donorRoles(player) : []
     setRoleBusyId(playerId)
     setError('')
     try {
-      const updated = await setPlayerRole(playerId, { role: role || null })
-      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated, role: updated?.role ?? role ?? null } : item)))
+      const updated = await setPlayerRole(playerId, { roles })
+      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated } : item)))
       setRoleDrafts((current) => { const next = { ...current }; delete next[playerId]; return next })
     } catch (problem) {
       setError(problem.message)
     } finally {
       setRoleBusyId('')
-    }
-  }
-
-  async function saveDonorBadges(playerId, badgesOverride) {
-    if (donorBadgeBusyId) return
-    const player = players.find((item) => item.id === playerId)
-    const raw = Array.isArray(badgesOverride)
-      ? badgesOverride.join(' ')
-      : (donorBadgeDrafts[playerId] !== undefined ? donorBadgeDrafts[playerId] : (player?.badges ?? []).join(' '))
-    const badges = String(raw).split(/[\s,]+/).map((badge) => badge.trim()).filter(Boolean).slice(0, 4)
-    setDonorBadgeBusyId(playerId)
-    setError('')
-    try {
-      const updated = await setPlayerRole(playerId, { badges })
-      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated, badges } : item)))
-      setDonorBadgeDrafts((current) => { const next = { ...current }; delete next[playerId]; return next })
-    } catch (problem) {
-      setError(problem.message)
-    } finally {
-      setDonorBadgeBusyId('')
     }
   }
 
@@ -2114,30 +2087,16 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
           <button type="button" className="button secondary small admin-delete-btn" aria-label={`Supprimer le don de ${donation.email}`} title="Supprimer ce don" onClick={() => handleRemove(donation.id)} disabled={busyId === donation.id}><Trash2 size={14} /></button>
         </div>
         {donorPlayer && <div className="donor-perk-row">
-          <label className="donor-inline-field">Rôle du donateur
-            <select value={roleDrafts[donorPlayer.id] !== undefined ? roleDrafts[donorPlayer.id] : (donorPlayer.role ?? '')} onChange={(event) => setRoleDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}>
-              <option value="">Aucun rôle</option>
-              {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
-            </select>
-          </label>
-          <button type="button" className="button primary small" onClick={() => saveDonorRole(donorPlayer.id, donorPlayer.role)} disabled={roleBusyId === donorPlayer.id}>{roleBusyId === donorPlayer.id ? '…' : 'Appliquer'}</button>
-          <div className="donor-badges-edit">
-            <div className="admin-badges-chips">
-              {(donorPlayer.badges ?? []).map((badge, index) => (
-                <span key={index} className="admin-badge-chip">{badge}
-                  <button type="button" className="admin-badge-remove" aria-label={`Retirer ${badge}`} title="Retirer ce badge" onClick={() => saveDonorBadges(donorPlayer.id, (donorPlayer.badges ?? []).filter((_, i) => i !== index))}>✕</button>
-                </span>
-              ))}
-            </div>
-            <input
-              className="admin-badge-input"
-              value={donorBadgeDrafts[donorPlayer.id] !== undefined ? donorBadgeDrafts[donorPlayer.id] : (donorPlayer.badges ?? []).join(' ')}
-              placeholder="Badges (ex. 💎 ⭐)"
-              title="Jusqu’à 4 badges, séparés par un espace"
-              onChange={(event) => setDonorBadgeDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}
-            />
-            <button type="button" className="button primary small" onClick={() => saveDonorBadges(donorPlayer.id)} disabled={donorBadgeBusyId === donorPlayer.id}>{donorBadgeBusyId === donorPlayer.id ? '…' : 'Badges'}</button>
+          <div className="admin-role-checks">
+            {roles.map((role) => {
+              const checked = donorRoles(donorPlayer).includes(role.id)
+              return <label key={role.id} className={'admin-role-check' + (checked ? ' is-on' : '')}>
+                <input type="checkbox" checked={checked} onChange={() => toggleDonorRole(donorPlayer, role.id)} />
+                <span>{role.badge} {role.label}</span>
+              </label>
+            })}
           </div>
+          <button type="button" className="button primary small" onClick={() => saveDonorRole(donorPlayer.id)} disabled={roleBusyId === donorPlayer.id}>{roleBusyId === donorPlayer.id ? '…' : 'Appliquer les rôles'}</button>
           <div className="donor-message-edit">
             <input
               className="admin-badge-input"

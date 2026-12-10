@@ -144,17 +144,27 @@ function pillTextColor(hex) {
   return .2126 * red + .7152 * green + .0722 * blue > .5 ? '#0b0b0b' : '#ffffff'
 }
 
-export function RoleTitle({ player }) {
-  if (!player.title || player.showRoleTitle === false) return null
-  const color = player.color || undefined
+function RolePill({ pill }) {
+  const color = pill.color || undefined
   const style = {}
   if (color) {
-    if (player.pillSolid) { style.background = color; style.color = pillTextColor(color); style.borderColor = color }
+    if (pill.solid) { style.background = color; style.color = pillTextColor(color); style.borderColor = color }
     else { style.color = color; style.borderColor = color }
   }
-  if (player.pillFont === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
-  else if (player.pillFont === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
-  return <span className={'role-title' + (player.pillSolid ? ' solid' : '')} style={Object.keys(style).length ? style : undefined}>{player.title}</span>
+  if (pill.font === 'serif') style.fontFamily = "Georgia, 'Times New Roman', serif"
+  else if (pill.font === 'mono') style.fontFamily = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
+  return <span className={'role-title' + (pill.solid ? ' solid' : '')} style={Object.keys(style).length ? style : undefined}>{pill.title || pill.label}</span>
+}
+
+export function RoleTitle({ player }) {
+  if (player.showRoleTitle === false) return null
+  const pills = Array.isArray(player.rolePills) && player.rolePills.length
+    ? player.rolePills
+    : (player.title ? [{ id: 'role', title: player.title, color: player.color, font: player.pillFont, solid: player.pillSolid }] : [])
+  if (!pills.length) return null
+  return <span className="role-titles">
+    {pills.map((pill, index) => <RolePill key={pill.id ?? index} pill={pill} />)}
+  </span>
 }
 
 export function ProfileAppearance({ profile, setProfile, photoBusy, setPhotoBusy }) {

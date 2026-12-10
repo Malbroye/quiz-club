@@ -237,11 +237,11 @@ export function AdminReports({ account }) {
     <header className="admin-head">
       <div>
         <p className="field-label">Espace créateur</p>
-        <h1>{tab === 'donations' ? 'Dons & donateurs' : tab === 'players' ? 'Joueurs & badges' : 'Signalements & erreurs'}</h1>
+        <h1>{tab === 'donations' ? 'Dons & donateurs' : tab === 'players' ? 'Joueurs & rôles' : 'Signalements & erreurs'}</h1>
         <p>{tab === 'donations'
           ? 'Les dons validés et le classement des donateurs. Ajoute un don à la main depuis ton email PayPal.'
           : tab === 'players'
-            ? 'Attribue un rôle et jusqu’à 4 badges à chaque compte.'
+            ? 'Coche plusieurs rôles (pastilles) par compte : bêta testeur, donateur, admin… selon les rôles que tu as créés.'
             : (reports == null ? 'Chargement…' : reports.length === 0 ? 'Rien à traiter, tout est propre !' : `${reports.length} signalement${reports.length > 1 ? 's' : ''} à traiter`)}</p>
       </div>
       <div className="admin-head-actions">
@@ -264,7 +264,7 @@ export function AdminReports({ account }) {
 
     <nav className="admin-tabs" aria-label="Sections de l’espace créateur">
       <button type="button" aria-pressed={tab === 'donations'} onClick={() => setTab('donations')}>💎 Dons & donateurs</button>
-      <button type="button" aria-pressed={tab === 'players'} onClick={() => setTab('players')}>👥 Joueurs & badges</button>
+      <button type="button" aria-pressed={tab === 'players'} onClick={() => setTab('players')}>👥 Joueurs & rôles</button>
       <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>🚩 Signalements{reports?.length ? ` (${reports.length})` : ''}</button>
     </nav>
 
