@@ -90,6 +90,9 @@ app.get('/health', (_request, response) => response.json({
   stripeKey: Boolean(process.env.STRIPE_SECRET_KEY),
   stripeWebhook: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
   resendKey: Boolean(process.env.RESEND_API_KEY),
+  emailUser: Boolean(process.env.EMAIL_USER),
+  emailPass: Boolean(process.env.EMAIL_PASS),
+  emailTo: Boolean(process.env.EMAIL_TO),
 }))
 
 // Résout l'image d'aperçu (og:image / image_src) d'une page citée en source

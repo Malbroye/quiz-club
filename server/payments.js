@@ -55,8 +55,9 @@ function getMailer() {
 }
 
 // Envoie l'email de notification : Gmail SMTP en priorité, sinon Resend.
-async function sendDonationEmail({ subject, html, recipients }) {
-  if (!recipients.length) return
+// Retourne un statut pour pouvoir diagnostiquer (utile pour le bouton de test admin).
+async function sendDonationEmail({ subject, html, recipients, throwOnError = false }) {
+  if (!recipients.length) return { sent: false, reason: 'no-recipients' }
   const user = process.env.EMAIL_USER
   const mailerClient = getMailer()
   if (mailerClient && user) {
@@ -67,9 +68,11 @@ async function sendDonationEmail({ subject, html, recipients }) {
         subject,
         html,
       })
-      return
+      return { sent: true, via: 'gmail' }
     } catch (error) {
       console.error('Email de don (Gmail SMTP) non envoyé :', error?.message || error)
+      if (throwOnError) throw new Error(`Gmail a refusé l’envoi : ${error?.message || error}`)
+      return { sent: false, via: 'gmail', error: error?.message || String(error) }
     }
   }
   const resend = getResend()
@@ -81,10 +84,15 @@ async function sendDonationEmail({ subject, html, recipients }) {
         subject,
         html,
       })
+      return { sent: true, via: 'resend' }
     } catch (error) {
       console.error('Email de don (Resend) non envoyé :', error?.message || error)
+      if (throwOnError) throw new Error(`Resend a refusé l’envoi : ${error?.message || error}`)
+      return { sent: false, via: 'resend', error: error?.message || String(error) }
     }
   }
+  if (throwOnError) throw new Error('Aucun service email configuré : ajoute EMAIL_USER + EMAIL_PASS (Gmail) ou RESEND_API_KEY.')
+  return { sent: false, reason: 'not-configured' }
 }
 
 function feeConfig() {
@@ -229,12 +237,13 @@ export async function sendTestDonationNotification({ player, amount = 5, adminEm
     test: true,
   }
   const recipients = donationRecipients(adminEmails)
-  await sendDonationEmail({
+  const delivery = await sendDonationEmail({
     subject: `🧪 [TEST] Nouveau don Stripe de ${payload.total}`,
     recipients,
     html: renderDonationEmail(payload),
+    throwOnError: true,
   })
-  return { sentTo: recipients, payload }
+  return { sentTo: recipients, via: delivery.via, payload }
 }
 
 // Gabarit HTML de l'email de don (design « carte » soigné, compatible clients mail).
