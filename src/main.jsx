@@ -2006,7 +2006,7 @@ function App() {
   const [reportTarget, setReportTarget] = useState(null)
   const [leaderboardOpen, setLeaderboardOpen] = useState(false)
   const [groupPreview, setGroupPreview] = useState(false)
-  const [donationAmount, setDonationAmount] = useState(5)
+  const [donationAmount, setDonationAmount] = useState('5')
   const [donorLink, setDonorLink] = useState('')
   const [donationBusy, setDonationBusy] = useState(false)
   const [donationError, setDonationError] = useState('')
@@ -2015,7 +2015,7 @@ function App() {
     setDonationBusy(true)
     setDonationError('')
     try {
-      const data = await account.request('/api/stripe/checkout', { method: 'POST', body: JSON.stringify({ amount: donationAmount, donorLink: donationAmount >= 10 ? donorLink.trim() : '' }) })
+      const data = await account.request('/api/stripe/checkout', { method: 'POST', body: JSON.stringify({ amount: Number(donationAmount), donorLink: Number(donationAmount) >= 10 ? donorLink.trim() : '' }) })
       window.location.href = data.url
     } catch (error) {
       setDonationError(error?.message || 'Paiement par carte indisponible pour l’instant.')
@@ -2960,18 +2960,18 @@ function App() {
           <div className="support-card-box">
             <div className="support-amount-row">
               {[1, 5, 10, 25].map((value) => (
-                <button key={value} type="button" className={'support-amount-pill' + (donationAmount === value ? ' is-active' : '')} onClick={() => setDonationAmount(value)}>{value} €</button>
+                <button key={value} type="button" className={'support-amount-pill' + (Number(donationAmount) === value ? ' is-active' : '')} onClick={() => setDonationAmount(String(value))}>{value} €</button>
               ))}
             </div>
-            {donationAmount >= 10 && <label className="support-link-field">
+            {Number(donationAmount) >= 10 && <label className="support-link-field">
               <span>🔗 Lien à mettre en avant (optionnel)</span>
               <input type="url" inputMode="url" placeholder="https://mon-site.fr" value={donorLink} onChange={(event) => setDonorLink(event.target.value)} />
               <small>Affiché sur ton profil (à côté de tes rôles) uniquement après validation par l’admin.</small>
             </label>}
             <div className="support-stripe-row">
               <label className="sr-only" htmlFor="donation-amount">Montant du don (€)</label>
-              <input id="donation-amount" type="number" inputMode="decimal" min="1" max="1000" step="0.5" value={donationAmount} onChange={(event) => setDonationAmount(Number(event.target.value))} />
-              <button type="button" className="button support-pay-stripe" onClick={donateByCard} disabled={donationBusy || !donationAmount || donationAmount < 1}>
+              <input id="donation-amount" type="number" inputMode="decimal" min="1" max="1000" step="0.5" value={donationAmount} onChange={(event) => setDonationAmount(event.target.value)} />
+              <button type="button" className="button support-pay-stripe" onClick={donateByCard} disabled={donationBusy || !Number(donationAmount) || Number(donationAmount) < 1}>
                 {donationBusy ? 'Redirection…' : '💳 Payer par carte'}
               </button>
             </div>
@@ -2981,8 +2981,8 @@ function App() {
               {centimeNotice && <p className="support-centime-notice" role="status">{centimeNotice}</p>}
             </div>
             <p className="field-note support-fee-note">Minimum 1 € par don. Paiement sécurisé par Stripe : les frais de carte (~1,5 % + 0,25 €) sont ajoutés automatiquement, ta carte est débitée du don + frais et le site reçoit ton montant net.</p>
-            {donationAmount >= 5 && <p className="field-note support-perk-note">
-              {donationAmount >= 10
+            {Number(donationAmount) >= 5 && <p className="field-note support-perk-note">
+              {Number(donationAmount) >= 10
                 ? '💎 Ton badge Top donateur et ta place dans le classement seront activés manuellement sous 24 h à 48 h selon mes disponibilités.'
                 : '💖 Ton badge donateur sera activé manuellement sous 24 h à 48 h selon mes disponibilités.'}
             </p>}
