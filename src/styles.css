@@ -4130,8 +4130,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Colonne gauche : JOKERS */
 .quiz-jokers-col {
   grid-area: jokers;
+  min-width: 0;
+  width: 100%;
   display: grid;
   gap: 10px;
+}
+.quiz-jokers-col > .quiz-jokers {
+  grid-area: auto;
+  position: static;
 }
 .quiz-jokers {
   display: grid;
