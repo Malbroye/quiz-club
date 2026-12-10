@@ -42,13 +42,13 @@ const PAGES = {
       <p>Dernière mise à jour : 2026.</p>
       <p>Le service est proposé par <strong>Malbroye Studio — Florian Diart</strong>, entrepreneur individuel (micro-entreprise), SIRET 941 519 795 00012, RCS 941 519 795 R.C.S. Nîmes. Contact : <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
       <h2>1. Objet</h2>
-      <p>La Bande de Quiz est un site de jeux gratuits. Il permet aussi de <strong>soutenir le projet</strong> par un don. Le don est un <strong>service de soutien</strong> : il finance l’hébergement et le développement du site.</p>
+      <p>La Bande de Quiz est un site de jeux gratuits. Il permet aussi de <strong>contribuer à son fonctionnement</strong> (hébergement, développement) via une <strong>participation</strong> payante. Cette participation rémunère un <strong>service</strong> fourni par Malbroye Studio (version soutenue : badge libellé, classement des donateurs, éventuel lien mis en avant).</p>
       <h2>2. Prix</h2>
-      <p>Le don est <strong>libre</strong>, avec un <strong>minimum de 1 €</strong> pour un paiement réel, en euros (EUR). Les frais de traitement du paiement sont ajoutés au montant pour que le site reçoive bien le montant net choisi ; le total débité est affiché avant validation sur la page de paiement.</p>
+      <p>La participation est <strong>libre</strong>, avec un <strong>minimum de 1 €</strong>, en euros TTC (TVA non applicable, article 293 B du CGI). Les frais de traitement du paiement sont ajoutés au montant pour que le site reçoive bien le montant net choisi ; le total débité est affiché avant validation sur la page de paiement.</p>
       <h2>3. Paiement</h2>
       <p>Le paiement s’effectue par <strong>carte bancaire</strong> via Stripe, ou via <strong>PayPal</strong>. Aucune donnée de carte n’est stockée sur le site : elle est saisie directement chez Stripe ou PayPal.</p>
-      <h2>4. Nature du don</h2>
-      <p>Le don est une contribution volontaire, sans contrepartie de service équivalente. Les avantages éventuels (badge donateur, classement des donateurs, lien mis en avant) sont des <strong>remerciements</strong>, activés manuellement et sans valeur contractuelle.</p>
+      <h2>4. Nature de la participation et fiscalité</h2>
+      <p>La participation rémunère un <strong>service</strong> fourni par Malbroye Studio (micro-entreprise). Il ne s’agit <strong>pas d’un don ouvrant droit à une réduction d’impôt</strong> : <strong>aucun reçu fiscal n’est délivré</strong>. Les sommes encaissées constituent un revenu de l’activité, déclaré et soumis aux cotisations sociales et à l’impôt sur le revenu. Les avantages (badge, classement, lien mis en avant) sont des contreparties de la participation, activées manuellement.</p>
       <h2>5. Problème de paiement</h2>
       <p>En cas de problème (paiement débité sans que le don soit enregistré, montant erroné, double paiement, etc.), écris à <a href={`mailto:${CONTACT}`}>{CONTACT}</a> en joignant :</p>
       <ul>
@@ -58,7 +58,7 @@ const PAGES = {
       </ul>
       <p>Le créateur (Florian Diart / Malbroye Studio) examine la demande et <strong>résout le problème</strong> (régularisation, remboursement via Stripe ou PayPal si nécessaire).</p>
       <h2>6. Remboursement</h2>
-      <p>Les dons étant volontaires, ils ne sont en principe pas remboursables. Un remboursement peut toutefois être accordé en cas d’erreur ou de problème technique, sur demande via <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+      <p>Les participations sont en principe non remboursables. Un remboursement peut toutefois être accordé en cas d’erreur ou de problème technique, sur demande via <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
       <h2>7. Responsabilité</h2>
       <p>Le site est fourni « en l’état ». Des interruptions ou des bugs peuvent survenir (maintenance, hébergeur, paiement). Le créateur met tout en œuvre pour les corriger au plus vite.</p>
       <h2>8. Droit applicable</h2>
@@ -73,7 +73,7 @@ const PAGES = {
         <li>Identité du compte Google : adresse e-mail, nom affiché, photo de profil ;</li>
         <li>Pseudo, avatar et personnalisation de la carte ;</li>
         <li>Statistiques de jeu (parties, points, victoires) ;</li>
-        <li>Dons (montant, date) et, si tu le fournis, le lien à mettre en avant.</li>
+        <li>Participations (montant, date) et, si tu le fournis, le lien à mettre en avant.</li>
       </ul>
       <h2>Pourquoi</h2>
       <p>Ces données servent à faire fonctionner ton compte, le classement, les badges et le suivi des dons. Elles ne sont <strong>jamais revendues</strong>.</p>

@@ -3014,7 +3014,7 @@ function App() {
           ))}
         </ul>
         <p className="field-note">Dès 5 € : badge donateur 💖. Dès 10 € : badge Top donateur 💎 et place dans le classement des donateurs (les premiers à avoir soutenu en tête). Ces avantages sont activés <strong>manuellement sous 24 h à 48 h</strong> selon mes disponibilités. Pense à indiquer l’adresse e-mail de ton compte Google après ton don.</p>
-        <p className="field-note support-legal-note">En soutenant le site, tu acceptes les <a href="/cgv" target="_blank" rel="noopener noreferrer">conditions de vente</a>. Un souci de paiement ? <a href="/contact" target="_blank" rel="noopener noreferrer">Écris-nous</a> (capture d’écran + explication).</p>
+        <p className="field-note support-legal-note">En soutenant le site, tu acceptes les <a href="/cgv" target="_blank" rel="noopener noreferrer">conditions de vente</a> (participation à l’activité de Malbroye Studio, <strong>sans reçu fiscal</strong>). Un souci de paiement ? <a href="/contact" target="_blank" rel="noopener noreferrer">Écris-nous</a>.</p>
       </div>
     </Modal>}
     {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}
