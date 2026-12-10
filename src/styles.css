@@ -5500,6 +5500,7 @@ body:has(.question-page) .room-chat-dock {
 .support-stripe-row .button { flex: 1; min-height: 46px; border-radius: 12px; font-weight: 800; font-size: 15px; justify-content: center; }
 .support-fee-note { margin: 0; }
 .support-fee-note strong { color: #ffb3c9; }
+.support-perk-note { padding: 10px 12px; border-radius: 10px; background: rgba(255, 45, 111, .12); border: 1px solid rgba(255, 45, 111, .35); color: #ffd7e4; }
 
 /* Dons & donateurs (gestion admin + classement public) */
 .donor-admin { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 10px; }

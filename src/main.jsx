@@ -2948,6 +2948,11 @@ function App() {
               </button>
             </div>
             <p className="field-note support-fee-note">Paiement sécurisé par Stripe. Les frais de carte (~1,5 % + 0,25 €) sont ajoutés automatiquement : ta carte est débitée du don + frais, et le site reçoit ton montant net.</p>
+            {donationAmount >= 5 && <p className="field-note support-perk-note">
+              {donationAmount >= 10
+                ? '💎 Ton badge Top donateur et ta place dans le classement seront activés manuellement sous 24 h à 48 h selon mes disponibilités.'
+                : '💖 Ton badge donateur sera activé manuellement sous 24 h à 48 h selon mes disponibilités.'}
+            </p>}
             {donationError && <ErrorText>{donationError}</ErrorText>}
             <a href={DONATION_LINKS.paypal} target="_blank" rel="noopener noreferrer" className="button support-pay-link support-pay-paypal">
               🅿️ Payer par PayPal
@@ -2967,7 +2972,7 @@ function App() {
             </li>
           ))}
         </ul>
-        <p className="field-note">Dès 5 € : badge donateur. Dès 10 € : badge Top donateur et place dans le classement des donateurs (les premiers à avoir soutenu sont en tête). Après ton don, indique l’adresse e-mail de ton compte Google : je l’active à la main.</p>
+        <p className="field-note">Dès 5 € : badge donateur 💖. Dès 10 € : badge Top donateur 💎 et place dans le classement des donateurs (les premiers à avoir soutenu en tête). Ces avantages sont activés <strong>manuellement sous 24 h à 48 h</strong> selon mes disponibilités. Pense à indiquer l’adresse e-mail de ton compte Google après ton don.</p>
       </div>
     </Modal>}
     {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}
