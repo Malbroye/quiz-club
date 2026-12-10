@@ -2419,7 +2419,9 @@ function App() {
     const player = account.session.player
     setProfile((current) => {
       const next = { ...current }
-      if (!current.name.trim()) next.name = player.name
+      // Le compte connecté est la source de vérité pour le pseudo :
+      // on le réapplique toujours pour éviter qu'un ancien profil local l'écrase.
+      if (player.name) next.name = player.name
       if (player.avatar) next.avatar = player.avatar
       if (player.photo) {
         next.photo = player.photo
@@ -2431,7 +2433,7 @@ function App() {
       }
       return next
     })
-  }, [account.session?.token, account.session?.player?.avatar, account.session?.player?.photo])
+  }, [account.session?.token, account.session?.player?.name, account.session?.player?.avatar, account.session?.player?.photo])
   useEffect(() => {
     if (!accountPlayer) return
     setProfile((current) => {
