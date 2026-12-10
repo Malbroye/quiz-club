@@ -20,6 +20,7 @@ export const defaultSettings = {
   density: 'comfortable', // 'comfortable' | 'compact'
   stickers: true,
   stickersDefaultOn: true,
+  sfx: true,
 }
 
 function readSettings() {
@@ -108,6 +109,7 @@ export function SettingsPanel({ settings, update, reset }) {
       <SettingsToggle title="Animations" description="Désactive les effets et transitions." checked={settings.motion !== false} onChange={(value) => update({ motion: value })} />
       <SettingsToggle title="Densité compacte" description="Moins d'espace, plus de contenu visible." checked={settings.density === 'compact'} onChange={(value) => update({ density: value ? 'compact' : 'comfortable' })} />
       <SettingsToggle title="Stickers d'accueil" description="Affiche les vignettes décoratives de l'accueil." checked={settings.stickers === true} onChange={(value) => update({ stickers: value })} />
+      <SettingsToggle title="Bruits d'interface" description="Sons légers au survol, au clic et en partie." checked={settings.sfx !== false} onChange={(value) => update({ sfx: value })} />
     </section>
 
     <div className="settings-footer">

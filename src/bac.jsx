@@ -16,8 +16,9 @@ function BacClock({ deadline, openedAt, clockOffset }) {
     const interval = setInterval(() => setNow(Date.now()), 100)
     return () => clearInterval(interval)
   }, [deadline])
-  const remaining = Math.max(0, deadline - now - (clockOffset?.current ?? 0))
+  const effectiveNow = now + (clockOffset?.current ?? 0)
   const total = Math.max(1, deadline - openedAt)
+  const remaining = effectiveNow < openedAt ? total : Math.max(0, deadline - effectiveNow)
   return { seconds: Math.ceil(remaining / 1000), ratio: Math.min(1, remaining / total), now }
 }
 

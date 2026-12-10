@@ -3,6 +3,7 @@ import { actPersonality, getPersonalityTest, personalityView, tickPersonality } 
 import { actArcade, arcadeFrame, arcadeLimit } from './arcade.js'
 import { actRents, createRentsState, rentsView, tickRents } from './rents.js'
 import { actBac, bacView, createBacState, tickBac } from './bac.js'
+import { actBomb, bombView, createBombState, tickBomb } from './bomb.js'
 import { actGeo, createGeoState, geoView, tickGeo } from './geo.js'
 import {
   createEmptySeenHistory,
@@ -448,12 +449,12 @@ export function addPlayer(room, profile, id = Array.from(crypto.getRandomValues(
   return player
 }
 
-export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, geoGuess = false, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess = false, bacRounds, bacDuration, bacBlitz = false, groupHome = false } = {}) {
+export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), settings, personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, geoGuess = false, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess = false, bacRounds, bacDuration, bacBlitz = false, bombGuess = false, bombMode, bombLives, bombDuration, groupHome = false } = {}) {
   if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
   if (arcade && (local || personalityTest)) throw new Error('L’arène se joue dans son propre salon en ligne.')
-  if ([arcade, personalityTest !== undefined, rentGuess, geoGuess, bacGuess].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
+  if ([arcade, personalityTest !== undefined, rentGuess, geoGuess, bacGuess, bombGuess].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
   const room = {
-    code, local, players: new Map(), hostId: null, phase: 'lobby', settings: settingsFrom(defaultSettings),
+    code, local, players: new Map(), hostId: null, phase: 'lobby', settings: settings ? settingsFrom(settings) : settingsFrom(defaultSettings),
     deck: [], questionHistory: createEmptySeenHistory(), round: null, index: -1, ranking: [], touched: now, groupHome: !local && groupHome,
     open: true,
   }
@@ -462,6 +463,7 @@ export function createRoom(profile, { local = false, code = makeCode(), now = Da
   if (rentGuess) room.rents = createRentsState({ total: rentTotal, duration: rentDuration, market: rentMarket, battle: rentBattle })
   if (geoGuess) room.geo = createGeoState({ total: geoTotal, duration: geoDuration, map: geoMap, allowSearch: geoAllowSearch })
   if (bacGuess) room.bac = createBacState({ rounds: bacRounds, duration: bacDuration, blitz: bacBlitz })
+  if (bombGuess) room.bomb = createBombState({ mode: bombMode, lives: bombLives, duration: bombDuration })
   const player = addPlayer(room, profile)
   if (local && !room.personality) {
     botNames.forEach((name, index) => addPlayer(room, {
@@ -499,7 +501,7 @@ function rotateHost(room) {
 
 // Une partie se termine : l'hôte passe au joueur humain suivant, pour que
 // chacun choisisse le thème du prochain jeu (tous modes confondus).
-const finalPhaseSet = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'personality-final', 'arcade-final'])
+const finalPhaseSet = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'personality-final', 'arcade-final'])
 function rotateHostAtFinal(room, phaseBefore) {
   if (room.local) return
   if (finalPhaseSet.has(room.phase) && !finalPhaseSet.has(phaseBefore)) rotateHost(room)
@@ -513,21 +515,20 @@ function rank(room) {
   )
 }
 
-const blindQuestionModes = [
-  { id: 'both', prompt: 'Quel artiste et quel titre entends-tu ?', format: (track) => `${track.blind.artist} — ${track.blind.title}` },
-  { id: 'title', prompt: 'Quel est le titre de ce morceau ?', format: (track) => track.blind.title },
-  { id: 'artist', prompt: 'Quel est l’artiste de ce morceau ?', format: (track) => track.blind.artist },
-]
+const blindPromptText = 'Trouve le titre de cette musique !'
+const formatBlindChoice = (track) => `${track.blind.artist} — ${track.blind.title}`
 
 function buildBlindChoices(question, pool, rng = Math.random) {
-  const mode = blindQuestionModes[Math.floor(rng() * blindQuestionModes.length)]
-  const correct = mode.format(question)
+  const correct = formatBlindChoice(question)
   const seen = new Set([correct.trim().toLowerCase()])
-  const sameGenre = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind?.genre === question.blind.genre), rng)
-  const otherGenres = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind && track.blind.genre !== question.blind.genre), rng)
+  const genre = question.blind?.genre
+  const poolIds = new Set(pool.map((track) => track.id))
+  const sameGenreInPool = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind?.genre === genre), rng)
+  const sameGenreExtra = seededShuffle(questions.filter((track) => track.id !== question.id && !poolIds.has(track.id) && track.blind?.genre === genre), rng)
+  const otherGenres = seededShuffle(pool.filter((track) => track.id !== question.id && track.blind && track.blind.genre !== genre), rng)
   const distractors = []
-  for (const track of [...sameGenre, ...otherGenres]) {
-    const label = mode.format(track)
+  for (const track of [...sameGenreInPool, ...sameGenreExtra, ...otherGenres]) {
+    const label = formatBlindChoice(track)
     const key = label.trim().toLowerCase()
     if (!key || seen.has(key)) continue
     seen.add(key)
@@ -535,7 +536,7 @@ function buildBlindChoices(question, pool, rng = Math.random) {
     if (distractors.length === 3) break
   }
   const choices = seededShuffle([correct, ...distractors], rng)
-  return { prompt: mode.prompt, choices, answer: choices.indexOf(correct) }
+  return { prompt: blindPromptText, choices, answer: choices.indexOf(correct) }
 }
 
 function makeDeck(settings, history, now = Date.now()) {
@@ -816,6 +817,7 @@ export function tick(room, now = Date.now()) {
   if (room.rents) return tickRents(room, now)
   if (room.geo) return tickGeo(room, now)
   if (room.bac) return tickBac(room, now)
+  if (room.bomb) return tickBomb(room, now)
   if (room.phase === 'personality') return tickPersonality(room)
   if (room.phase !== 'question') return false
   const { entries, question } = room.round
@@ -897,12 +899,13 @@ export function act(room, id, action, now = Date.now()) {
     room.rents = undefined
     room.geo = undefined
     room.bac = undefined
+    room.bomb = undefined
     return
   }
   if (type === 'prepare' && (room.groupHome || (room.phase === 'lobby' && id === room.hostId))) {
-    const { personalityTest, arcade, rentGuess, geoGuess, bacGuess, theme, themes, history, rentTotal, rentDuration, rentMarket, rentBattle, geoTotal, geoDuration, geoMap, geoAllowSearch, bacRounds, bacDuration, bacBlitz, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
+    const { personalityTest, arcade, rentGuess, geoGuess, bacGuess, bombGuess, theme, themes, history, rentTotal, rentDuration, rentMarket, rentBattle, geoTotal, geoDuration, geoMap, geoAllowSearch, bacRounds, bacDuration, bacBlitz, bombMode, bombLives, bombDuration, blindGenres, total, duration, speedBonus, typedAnswer, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
     if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
-    if ([arcade === true, personalityTest !== undefined, rentGuess === true, geoGuess === true, bacGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
+    if ([arcade === true, personalityTest !== undefined, rentGuess === true, geoGuess === true, bacGuess === true, bombGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
     if (arcade === true && room.players.size > arcadeLimit) throw new Error('L’arcade accueille trois joueurs maximum.')
     resetReady(room)
     room.personality = personalityTest ? { testId: personalityTest, answers: {}, run: 0 } : undefined
@@ -910,13 +913,23 @@ export function act(room, id, action, now = Date.now()) {
     room.rents = rentGuess === true ? createRentsState({ total: rentTotal, duration: rentDuration, market: rentMarket, battle: rentBattle }) : undefined
     room.geo = geoGuess === true ? createGeoState({ total: geoTotal, duration: geoDuration, map: geoMap, allowSearch: geoAllowSearch }) : undefined
     room.bac = bacGuess === true ? createBacState({ rounds: bacRounds, duration: bacDuration, blitz: bacBlitz }) : undefined
-    if (!room.personality && !room.arcade && !room.rents && !room.geo && !room.bac) {
+    room.bomb = bombGuess === true ? createBombState({ mode: bombMode, lives: bombLives, duration: bombDuration }) : undefined
+    if (!room.personality && !room.arcade && !room.rents && !room.geo && !room.bac && !room.bomb) {
       room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
-      if (theme !== undefined || Array.isArray(themes)) room.settings = settingsFrom({ ...room.settings, themes: Array.isArray(themes) ? themes : theme ? [theme] : [], blindGenres: [] })
       if (Array.isArray(blindGenres) && blindGenres.length) {
         room.settings = settingsFrom({
           ...room.settings, themes: [], blindGenres, total, duration,
-          blindClip, blindClipSeconds, blindMidStart, blindDecade,
+          blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true,
+        })
+      } else if (theme !== undefined || Array.isArray(themes)) {
+        room.settings = settingsFrom({
+          ...room.settings,
+          themes: Array.isArray(themes) ? themes : theme ? [theme] : [],
+          blindGenres: [],
+          ...(total !== undefined ? { total } : {}),
+          ...(duration !== undefined ? { duration } : {}),
+          ...(speedBonus !== undefined ? { speedBonus } : {}),
+          ...(typedAnswer !== undefined ? { typedAnswer } : {}),
         })
       }
     }
@@ -956,6 +969,13 @@ export function act(room, id, action, now = Date.now()) {
   }
   if (room.bac) {
     actBac(room, id, action, now)
+    if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
+    rotateHostAtFinal(room, phaseBefore)
+    room.touched = now
+    return
+  }
+  if (room.bomb) {
+    actBomb(room, id, action, now)
     if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
     rotateHostAtFinal(room, phaseBefore)
     room.touched = now
@@ -1032,6 +1052,19 @@ export function act(room, id, action, now = Date.now()) {
     const value = action.correct === true ? true : action.correct === false ? false : undefined
     entry.override = value
     scoreRound(room)
+    room.touched = now
+  } else if (type === 'blind-control' && room.phase === 'reveal') {
+    if (!room.local && id !== room.hostId) throw new Error('Seul l’hôte peut contrôler la musique.')
+    if (room.round?.question?.media?.type !== 'blind-audio') throw new Error('Aucune musique en cours.')
+    const command = ['play', 'pause', 'seek', 'delta'].includes(action.command) ? action.command : null
+    if (!command) throw new Error('Commande audio invalide.')
+    room.round.blindControl = {
+      seq: (room.round.blindControl?.seq ?? 0) + 1,
+      command,
+      time: Number.isFinite(Number(action.time)) ? Math.max(0, Number(action.time)) : undefined,
+      delta: Number.isFinite(Number(action.delta)) ? Number(action.delta) : undefined,
+      at: now,
+    }
     room.touched = now
   } else if (type === 'rematch' && room.phase === 'final') {
     resetReady(room)
@@ -1131,6 +1164,7 @@ export function view(room, id, now = Date.now()) {
     rents: room.rents ? rentsView(room, id, now) : undefined,
     geo: room.geo ? geoView(room, id) : undefined,
     bac: room.bac ? bacView(room, id, now) : undefined,
+    bomb: room.bomb ? bombView(room, id, now) : undefined,
     players: [...room.players.values()].filter((player) => phase !== 'lobby' || player.connected).map(publicPlayer),
     stock: phase === 'lobby' ? room.settings.jokers : self.stock,
     question: round && {
@@ -1148,6 +1182,7 @@ export function view(room, id, now = Date.now()) {
       media: round.question.media?.stage === 'question' || revealed ? round.question.media : undefined,
       followUp: revealed ? round.question.followUp : undefined,
       source: revealed ? round.question.source : undefined,
+      blindControl: revealed ? round.blindControl : undefined,
     },
     answered: round ? [...round.entries.values()].filter((item) => item.locked && (item.choices.length || item.typed || typeof item.text === 'string')).length : 0,
     answeredIds: round ? [...round.entries].filter(([, item]) => item.locked && (item.choices.length || item.typed || typeof item.text === 'string')).map(([playerId]) => playerId) : [],

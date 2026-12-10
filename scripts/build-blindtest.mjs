@@ -6,7 +6,7 @@ const raw = JSON.parse(readFileSync(new URL('./playlists-raw.json', import.meta.
 // ——— Artistes connus (minuscules) pour détecter les titres inversés « Titre - Artiste » ———
 const KNOWN = `
 queen ac/dc acdc metallica pink floyd nirvana guns n' roses guns n roses bon jovi scorpions judas priest van halen creedence clearwater revival ccr red hot chili peppers the who u2 rush green day meat loaf thin lizzy t.rex t rex status quo santana deep purple def leppard dio gary moore led zeppelin europe nazareth alice cooper aerosmith dire straits rainbow iggy pop bad company r.e.m. rem kansas survivor tom petty the police iron maiden toto zz top sex pistols journey the kinks ozzy osbourne queensryche derek and the dominos the rolling stones rolling stones inxs bob seger frank zappa billy idol kiss slade megadeth run dmc steppenwolf black sabbath motley crue fleetwood mac the doors the beatles the eagles creed
-edith piaf édith piaf jacques brel charles aznavour joe dassin claude françois claude francois france gall michel sardou daniel balavoine jean-jacques goldman jean jacques goldman francis cabrel renaud charles trenet johnny hallyday georges brassens serge gainsbourg michel berger barbara dalida dave patrick bruel garou céline dion celine dion florent pagny natasha st-pier helene segara hélène ségara
+edith piaf édith piaf jacques brel charles aznavour joe dassin claude françois claude francois france gall michel sardou daniel balavoine jean-jacques goldman jean jacques goldman francis cabrel renaud charles trenet johnny hallyday georges brassens serge gainsbourg michel berger barbara dalida dave patrick bruel garou céline dion celine dion florent pagny natasha st-pier helene segara hélène ségara gilbert montagné gilbert montagne
 indila stromae gims maitre gims maître gims soprano kendji girac sexion d'assaut sexion d assaut vianney louane mika amel bent julien doré christophe maé christophe mae indochine amir hoshi kids united slimane danakil claudio capéo claudio capeo keen'v keen v noir désir noir desir zaho zaz zazie shym
 the weeknd dua lipa harry styles miley cyrus david guetta bebe rexha doja cat ed sheeran lady gaga beyoncé beyonce rihanna britney spears black eyed peas luis fonsi pharrell williams daft punk grand corps malade camille lellouche lewis capaldi purple disco machine benjamin biolay sia zoe wees mylène farmer mylene farmer jason derulo imen es m. pokora sam smith les enfoirés freya ridings calogero tibz ava max shaed jenifer céphaz céphaz the faim kylie minogue hatik ray dalton patrick fiori camélia jordana camelia jordana topic tom walker
 nia niska gazo sdm tiakola ninho leto plk damso damso booba pnl orelsan jul lacrim kaaris ziak hamza rk franglish guy2bezbar djaja djaja dinaz kalash rim'k rimk sch naps kofs soso maness elams solda houari mauvais djo la rvfleuze uzi gambi bello&dallas nooche la hasba22 kts yorssy og velli guizmo sale monnaie ven1 timal lib dalso la mano 1.9 timar r2 la fouine wixo la2s favé fave le crime genezio aya nakamura saïf said gradur bayadis 3robi tawsen jolagreen23 nina zilli bouss rnboi nono la grinta djaksparo la fève la feve rambo goyard mous-k himra zaho la fouine siaka
@@ -27,7 +27,7 @@ const MULTIWORD_ARTISTS = [
   'marilyn manson', 'jennifer lopez', 'gwen stefani', 'creedence clearwater revival', 'the sex pistols',
   'tom petty and the heartbreakers', 'derek and the dominos', 'run dmc', 'run-d.m.c.', 'status quo', 'green day',
   'scorpions', 'europe', 'aerosmith', 'rainbow', 'kansas', 'survivor', 'tom petty',
-  'natasha st-pier', 'natasha st pier', 'helene segara', 'hélène ségara', 'édith piaf', 'edith piaf',
+  'natasha st-pier', 'natasha st pier', 'helene segara', 'hélène ségara', 'édith piaf', 'edith piaf', 'gilbert montagné', 'gilbert montagne',
   'jacques brel', 'charles aznavour', 'joe dassin', 'claude françois', 'claude francois', 'france gall',
   'michel sardou', 'daniel balavoine', 'jean-jacques goldman', 'jean jacques goldman', 'francis cabrel',
   'charles trenet', 'johnny hallyday', 'georges brassens', 'serge gainsbourg', 'michel berger', 'patrick bruel',
@@ -70,7 +70,8 @@ function cleanTitle(raw) {
   t = t.replace(/\s*[\[(][^\])]*[\]\)]\s*$/g, '').trim()
   t = t.replace(/^\s*[-–—:]\s*/, '').trim()
   t = t.replace(/\s*\|\s*[^|]*$/g, '').trim() // retire « | A COLORS SHOW »
-  t = t.replace(/\s*-\s*(Visualizer|Official Video|Audio|Clip officiel)\s*$/i, '').trim()
+  t = t.replace(/\s*-\s*(Visualizer|Official Music Video|Official Video|Audio|Clip officiel|en Français|Disney|Paroles|Hq!?|Les Années Bonheur)\s*$/i, '').trim()
+  t = t.replace(/\s*-\s*\(\d{4}\)\s*(?:-\s*Hq!?)?$/i, '').trim()
   t = t.replace(/@/g, '').trim() // retire les « @handle » des noms d'artistes
   // séparateur artiste/titre : « Artiste - Titre » (espaces de part et d'autre) ou « Artiste : Titre »
   let m = t.match(/^(.*?)\s+[-–—]\s+(.+)$/)
@@ -105,7 +106,9 @@ function titleCase(s) {
 
 const GENRE_ORDER = [
   'blind-francais', 'blind-80s', 'blind-90-2000', 'blind-fr-2000', 'blind-2020s',
-  'blind-pop', 'blind-rap', 'blind-rock', 'blind-electro', 'blind-cine',
+  'blind-pop', 'blind-rap', 'blind-rap-us', 'blind-rnb', 'blind-rock', 'blind-metal',
+  'blind-electro', 'blind-latino', 'blind-reggae', 'blind-kpop',
+  'blind-cine', 'blind-disney', 'blind-anime', 'blind-gaming',
 ]
 const blindGenres = [
   { id: 'blind-francais', name: 'Classique Français', icon: 'music', tag: 'Variété · chanson française culte' },
@@ -115,9 +118,18 @@ const blindGenres = [
   { id: 'blind-2020s', name: 'Années 2020', icon: 'music', tag: 'Hits récents' },
   { id: 'blind-pop', name: 'Pop Internationale', icon: 'music', tag: 'Tubes pop US & UK' },
   { id: 'blind-rap', name: 'Rap Français', icon: 'music', tag: 'Classiques & hits actuels' },
+  { id: 'blind-rap-us', name: 'Rap US', icon: 'music', tag: 'Hip-hop américain culte & 90’s' },
+  { id: 'blind-rnb', name: 'R&B & Soul', icon: 'music', tag: 'Classiques soul, funk & R&B' },
   { id: 'blind-rock', name: 'Rock', icon: 'music', tag: 'Classiques internationaux & français' },
+  { id: 'blind-metal', name: 'Metal', icon: 'music', tag: 'Heavy, thrash & riffs cultes' },
   { id: 'blind-electro', name: 'Électro & Dance', icon: 'music', tag: 'French Touch, club & dance' },
+  { id: 'blind-latino', name: 'Latino & Reggaeton', icon: 'music', tag: 'Hits latinos, salsa & reggaeton' },
+  { id: 'blind-reggae', name: 'Reggae & Dancehall', icon: 'music', tag: 'Roots reggae & classiques jamaïcains' },
+  { id: 'blind-kpop', name: 'K-Pop', icon: 'music', tag: 'Tubes coréens & chorés cultes' },
   { id: 'blind-cine', name: 'Cinéma & BO', icon: 'music', tag: 'Musiques & bandes originales cultes' },
+  { id: 'blind-disney', name: 'Disney & Dessins Animés', icon: 'music', tag: 'Chansons cultes en français' },
+  { id: 'blind-anime', name: 'Anime & Openings', icon: 'music', tag: 'Génériques & OST d’animes' },
+  { id: 'blind-gaming', name: 'Jeux Vidéo (OST)', icon: 'music', tag: 'Thèmes & musiques de jeux cultes' },
 ]
 
 // Corrections manuelles (titre sans tiret, artiste inversé, etc.) — clé = youtubeId

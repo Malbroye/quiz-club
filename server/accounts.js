@@ -22,8 +22,8 @@ const cleanName = (value) => (typeof value === 'string' ? value.trim().replace(/
 const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 
 const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
-const gameModes = ['quiz', 'blind', 'bac', 'intrus', 'pixel', 'price', 'rent', 'geo', 'personality', 'arcade']
-const extraModes = ['bac', 'intrus', 'pixel', 'price']
+const gameModes = ['quiz', 'blind', 'bac', 'bomb', 'intrus', 'pixel', 'price', 'rent', 'geo', 'personality', 'arcade']
+const extraModes = ['bac', 'bomb', 'intrus', 'pixel', 'price']
 const fakeNames = ['Luna', 'Milo', 'Sacha', 'Chloé', 'Théo', 'Nora', 'Léo', 'Zack', 'Iris', 'Kévin', 'Maya', 'Hugo', 'Jade', 'Tom', 'Léa', 'Noah']
 const fakeAvatars = ['👾', '🦊', '🐱', '🐼', '🐸', '🦁', '🐙', '🦄', '🐝', '🦉', '🐧', '🦖', '🚀', '⚡', '🔥', '👑']
 
@@ -136,11 +136,11 @@ const normalizeScope = (scope) => (scope === 'solo' ? 'solo' : 'multi')
 
 function emptyStatsRow(playerId = '') {
   return {
-    player_id: playerId, games: 0, blind_tests: 0, quiz_games: 0, bac_games: 0, intrus_games: 0, pixel_games: 0, price_games: 0, rent_games: 0, geo_games: 0, personality_games: 0, arcade_games: 0,
-    wins: 0, quiz_wins: 0, blind_wins: 0, bac_wins: 0, intrus_wins: 0, pixel_wins: 0, price_wins: 0, rent_wins: 0, geo_wins: 0, personality_wins: 0, arcade_wins: 0,
+    player_id: playerId, games: 0, blind_tests: 0, quiz_games: 0, bac_games: 0, bomb_games: 0, intrus_games: 0, pixel_games: 0, price_games: 0, rent_games: 0, geo_games: 0, personality_games: 0, arcade_games: 0,
+    wins: 0, quiz_wins: 0, blind_wins: 0, bac_wins: 0, bomb_wins: 0, intrus_wins: 0, pixel_wins: 0, price_wins: 0, rent_wins: 0, geo_wins: 0, personality_wins: 0, arcade_wins: 0,
     quiz_theme_stats: {}, blind_genre_stats: {},
     correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0,
-    total_points: 0, quiz_points: 0, blind_points: 0, bac_points: 0, intrus_points: 0, pixel_points: 0, price_points: 0, rent_points: 0, geo_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0,
+    total_points: 0, quiz_points: 0, blind_points: 0, bac_points: 0, bomb_points: 0, intrus_points: 0, pixel_points: 0, price_points: 0, rent_points: 0, geo_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0,
   }
 }
 
@@ -157,6 +157,7 @@ function mergeStatsEntry(current, input = {}) {
     blind_tests: (base.blind_tests ?? 0) + modes.blind,
     quiz_games: (base.quiz_games ?? 0) + modes.quiz,
     bac_games: (base.bac_games ?? 0) + modes.bac,
+    bomb_games: (base.bomb_games ?? 0) + modes.bomb,
     intrus_games: (base.intrus_games ?? 0) + modes.intrus,
     pixel_games: (base.pixel_games ?? 0) + modes.pixel,
     price_games: (base.price_games ?? 0) + modes.price,
@@ -168,6 +169,7 @@ function mergeStatsEntry(current, input = {}) {
     quiz_wins: (base.quiz_wins ?? 0) + (won && modes.quiz ? 1 : 0),
     blind_wins: (base.blind_wins ?? 0) + (won && modes.blind ? 1 : 0),
     bac_wins: (base.bac_wins ?? 0) + (won && modes.bac ? 1 : 0),
+    bomb_wins: (base.bomb_wins ?? 0) + (won && modes.bomb ? 1 : 0),
     intrus_wins: (base.intrus_wins ?? 0) + (won && modes.intrus ? 1 : 0),
     pixel_wins: (base.pixel_wins ?? 0) + (won && modes.pixel ? 1 : 0),
     price_wins: (base.price_wins ?? 0) + (won && modes.price ? 1 : 0),
@@ -188,6 +190,7 @@ function mergeStatsEntry(current, input = {}) {
     quiz_points: (base.quiz_points ?? 0) + (modes.quiz ? points : 0),
     blind_points: (base.blind_points ?? 0) + (modes.blind ? points : 0),
     bac_points: (base.bac_points ?? 0) + (modes.bac ? points : 0),
+    bomb_points: (base.bomb_points ?? 0) + (modes.bomb ? points : 0),
     intrus_points: (base.intrus_points ?? 0) + (modes.intrus ? points : 0),
     pixel_points: (base.pixel_points ?? 0) + (modes.pixel ? points : 0),
     price_points: (base.price_points ?? 0) + (modes.price ? points : 0),
@@ -376,6 +379,7 @@ export function openAccounts(filename) {
     for (const column of [
       'geo_games', 'geo_wins', 'geo_points',
       'bac_games', 'bac_wins', 'bac_points',
+      'bomb_games', 'bomb_wins', 'bomb_points',
       'intrus_games', 'intrus_wins', 'intrus_points',
       'pixel_games', 'pixel_wins', 'pixel_points',
       'price_games', 'price_wins', 'price_points',
@@ -396,13 +400,14 @@ export function openAccounts(filename) {
   const selectStats = db.prepare('SELECT * FROM stats WHERE player_id = ?')
   const selectSoloStats = db.prepare('SELECT * FROM stats_solo WHERE player_id = ?')
   const makeStatsUpsert = (table) => db.prepare(`
-    INSERT INTO ${table} (player_id, games, blind_tests, quiz_games, bac_games, intrus_games, pixel_games, price_games, rent_games, geo_games, personality_games, arcade_games, wins, quiz_wins, blind_wins, bac_wins, intrus_wins, pixel_wins, price_wins, rent_wins, geo_wins, personality_wins, arcade_wins, quiz_theme_stats, blind_genre_stats, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, bac_points, intrus_points, pixel_points, price_points, rent_points, geo_points, personality_points, arcade_points, last_seen)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO ${table} (player_id, games, blind_tests, quiz_games, bac_games, bomb_games, intrus_games, pixel_games, price_games, rent_games, geo_games, personality_games, arcade_games, wins, quiz_wins, blind_wins, bac_wins, bomb_wins, intrus_wins, pixel_wins, price_wins, rent_wins, geo_wins, personality_wins, arcade_wins, quiz_theme_stats, blind_genre_stats, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, bac_points, bomb_points, intrus_points, pixel_points, price_points, rent_points, geo_points, personality_points, arcade_points, last_seen)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (player_id) DO UPDATE SET
       games = ${table}.games + excluded.games,
       blind_tests = ${table}.blind_tests + excluded.blind_tests,
       quiz_games = ${table}.quiz_games + excluded.quiz_games,
       bac_games = ${table}.bac_games + excluded.bac_games,
+      bomb_games = ${table}.bomb_games + excluded.bomb_games,
       intrus_games = ${table}.intrus_games + excluded.intrus_games,
       pixel_games = ${table}.pixel_games + excluded.pixel_games,
       price_games = ${table}.price_games + excluded.price_games,
@@ -414,6 +419,7 @@ export function openAccounts(filename) {
       quiz_wins = ${table}.quiz_wins + excluded.quiz_wins,
       blind_wins = ${table}.blind_wins + excluded.blind_wins,
       bac_wins = ${table}.bac_wins + excluded.bac_wins,
+      bomb_wins = ${table}.bomb_wins + excluded.bomb_wins,
       intrus_wins = ${table}.intrus_wins + excluded.intrus_wins,
       pixel_wins = ${table}.pixel_wins + excluded.pixel_wins,
       price_wins = ${table}.price_wins + excluded.price_wins,
@@ -434,6 +440,7 @@ export function openAccounts(filename) {
       quiz_points = ${table}.quiz_points + excluded.quiz_points,
       blind_points = ${table}.blind_points + excluded.blind_points,
       bac_points = ${table}.bac_points + excluded.bac_points,
+      bomb_points = ${table}.bomb_points + excluded.bomb_points,
       intrus_points = ${table}.intrus_points + excluded.intrus_points,
       pixel_points = ${table}.pixel_points + excluded.pixel_points,
       price_points = ${table}.price_points + excluded.price_points,
@@ -448,18 +455,18 @@ export function openAccounts(filename) {
   const makeLeaderboardQuery = (table) => db.prepare(`
     SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
            COALESCE(s.games, 0) AS games, COALESCE(s.blind_tests, 0) AS blind_tests, COALESCE(s.quiz_games, 0) AS quiz_games,
-           COALESCE(s.bac_games, 0) AS bac_games, COALESCE(s.intrus_games, 0) AS intrus_games, COALESCE(s.pixel_games, 0) AS pixel_games, COALESCE(s.price_games, 0) AS price_games,
+           COALESCE(s.bac_games, 0) AS bac_games, COALESCE(s.bomb_games, 0) AS bomb_games, COALESCE(s.intrus_games, 0) AS intrus_games, COALESCE(s.pixel_games, 0) AS pixel_games, COALESCE(s.price_games, 0) AS price_games,
            COALESCE(s.rent_games, 0) AS rent_games, COALESCE(s.geo_games, 0) AS geo_games, COALESCE(s.personality_games, 0) AS personality_games,
            COALESCE(s.arcade_games, 0) AS arcade_games, COALESCE(s.wins, 0) AS wins,
            COALESCE(s.quiz_wins, 0) AS quiz_wins, COALESCE(s.blind_wins, 0) AS blind_wins,
-           COALESCE(s.bac_wins, 0) AS bac_wins, COALESCE(s.intrus_wins, 0) AS intrus_wins, COALESCE(s.pixel_wins, 0) AS pixel_wins, COALESCE(s.price_wins, 0) AS price_wins,
+           COALESCE(s.bac_wins, 0) AS bac_wins, COALESCE(s.bomb_wins, 0) AS bomb_wins, COALESCE(s.intrus_wins, 0) AS intrus_wins, COALESCE(s.pixel_wins, 0) AS pixel_wins, COALESCE(s.price_wins, 0) AS price_wins,
            COALESCE(s.rent_wins, 0) AS rent_wins, COALESCE(s.geo_wins, 0) AS geo_wins, COALESCE(s.personality_wins, 0) AS personality_wins,
            COALESCE(s.arcade_wins, 0) AS arcade_wins, COALESCE(s.quiz_theme_stats, '{}') AS quiz_theme_stats,
            COALESCE(s.blind_genre_stats, '{}') AS blind_genre_stats, COALESCE(s.correct, 0) AS correct,
            COALESCE(s.wrong, 0) AS wrong, COALESCE(s.timeouts, 0) AS timeouts, COALESCE(s.response_ms, 0) AS response_ms,
            COALESCE(s.timed_correct, 0) AS timed_correct, COALESCE(s.best_streak, 0) AS best_streak, COALESCE(s.best_score, 0) AS best_score,
            COALESCE(s.total_points, 0) AS total_points, COALESCE(s.quiz_points, 0) AS quiz_points,
-           COALESCE(s.blind_points, 0) AS blind_points, COALESCE(s.bac_points, 0) AS bac_points, COALESCE(s.intrus_points, 0) AS intrus_points, COALESCE(s.pixel_points, 0) AS pixel_points, COALESCE(s.price_points, 0) AS price_points, COALESCE(s.rent_points, 0) AS rent_points,
+           COALESCE(s.blind_points, 0) AS blind_points, COALESCE(s.bac_points, 0) AS bac_points, COALESCE(s.bomb_points, 0) AS bomb_points, COALESCE(s.intrus_points, 0) AS intrus_points, COALESCE(s.pixel_points, 0) AS pixel_points, COALESCE(s.price_points, 0) AS price_points, COALESCE(s.rent_points, 0) AS rent_points,
            COALESCE(s.geo_points, 0) AS geo_points, COALESCE(s.personality_points, 0) AS personality_points, COALESCE(s.arcade_points, 0) AS arcade_points
     FROM players p LEFT JOIN ${table} s ON s.player_id = p.id
     ORDER BY total_points DESC, correct DESC
@@ -600,6 +607,7 @@ export function openAccounts(filename) {
         modes.blind,
         modes.quiz,
         modes.bac,
+        modes.bomb,
         modes.intrus,
         modes.pixel,
         modes.price,
@@ -611,6 +619,7 @@ export function openAccounts(filename) {
         wins.quiz,
         wins.blind,
         wins.bac,
+        wins.bomb,
         wins.intrus,
         wins.pixel,
         wins.price,
@@ -631,6 +640,7 @@ export function openAccounts(filename) {
         modePoints.quiz,
         modePoints.blind,
         modePoints.bac,
+        modePoints.bomb,
         modePoints.intrus,
         modePoints.pixel,
         modePoints.price,
@@ -668,13 +678,13 @@ export function openAccounts(filename) {
       insertPlayer.run(id, name, avatar, null, null, null, role, null, null, null, now)
       const s = buildFakeStats(id, input)
       upsertStats.run(
-        id, s.games, s.blind_tests, s.quiz_games, s.bac_games, s.intrus_games, s.pixel_games, s.price_games,
+        id, s.games, s.blind_tests, s.quiz_games, s.bac_games, s.bomb_games, s.intrus_games, s.pixel_games, s.price_games,
         s.rent_games, s.geo_games, s.personality_games, s.arcade_games,
-        s.wins, s.quiz_wins, s.blind_wins, s.bac_wins, s.intrus_wins, s.pixel_wins, s.price_wins,
+        s.wins, s.quiz_wins, s.blind_wins, s.bac_wins, s.bomb_wins, s.intrus_wins, s.pixel_wins, s.price_wins,
         s.rent_wins, s.geo_wins, s.personality_wins, s.arcade_wins,
         JSON.stringify(s.quiz_theme_stats), JSON.stringify(s.blind_genre_stats),
         s.correct, s.wrong, s.timeouts, s.response_ms, s.timed_correct, s.best_streak, s.best_score,
-        s.total_points, s.quiz_points, s.blind_points, s.bac_points, s.intrus_points, s.pixel_points, s.price_points,
+        s.total_points, s.quiz_points, s.blind_points, s.bac_points, s.bomb_points, s.intrus_points, s.pixel_points, s.price_points,
         s.rent_points, s.geo_points, s.personality_points, s.arcade_points, now,
       )
       return { ...decorate(playerRow(id)), total_points: s.total_points, games: s.games }

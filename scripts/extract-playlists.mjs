@@ -15,6 +15,15 @@ const PLAYLISTS = [
   { genre: 'blind-rock', name: 'Rock', list: 'PL0GvsLQil0MmYC96KEs_7dTNsLm1PS6JX' },
   { genre: 'blind-electro', name: 'Électro & Dance', list: ['PLlRLo2zVtyOiekkyLXlhMSwzZ74Y1F4Lz', 'PLj3mmR7QACLpQ4f68fBB84INPVtHwo0wZ'] },
   { genre: 'blind-cine', name: 'Cinéma & BO', list: ['PLEiHuyQJJ1QVYQehdUjHap0MNJOGt6Kpa', 'PLDzOgN2eqZ2u-FNvSYns1P1gNclVK--CU'] },
+  { genre: 'blind-rap-us', name: 'Rap US', list: 'PLwNv9Hhd8gZjeee8SBwokNf2JhqBvYqeB' },
+  { genre: 'blind-rnb', name: 'R&B & Soul', list: ['PLi13rLFLL6Q8h6kbXHkXIKJJn9IX5Qtx5', 'PLWlo14KMbJNuSU4luz6sOf47w2XHvHwoe'] },
+  { genre: 'blind-latino', name: 'Latino & Reggaeton', list: ['PLGQ8pTmtKE3LEy0h9NrVfci89psGTCQH6', 'PLXbZF9AyGdBU6Sv5BunQK5GsmTGvp8vqT'] },
+  { genre: 'blind-reggae', name: 'Reggae & Dancehall', list: ['PLQxtYTS65qEqTGwNUuPzVcEPGY8Oa031q', 'PLw7aLrPJ8Hl24kczxvRoPECfTvAMsOwv1', 'PLPWk2-WmiJsWWABFSRuOoY86YsjOmL4lI'] },
+  { genre: 'blind-metal', name: 'Metal', list: 'PLhQCJTkrHOwSX8LUnIMgaTq3chP1tiTut' },
+  { genre: 'blind-kpop', name: 'K-Pop', list: 'PLFWnTRz9kjd__AsPFMkdw9G7P-NBhAlaf' },
+  { genre: 'blind-anime', name: 'Anime & Openings', list: ['PLMWrgaLJtHC4Yav3Xp9Hrxnpgh9AE3r74', 'PL-LbshTQBjgSEpgIOTjD-qLx7NKVcL6LJ', 'PLzSjbEiFKZ_w9zWXjVSTLi5FUlcPHwQCc'] },
+  { genre: 'blind-disney', name: 'Disney & Dessins Animés', list: ['PL1jgpnw5Zdm7SsOHkEU8w_nM-PNjfnYs6', 'PL2Tg2Ppj07xBVOnvB2rwCmq8qoc09jW5n', 'PLm90DCMQmtlkMAnN5D7ExgAfcK50-lWk3'] },
+  { genre: 'blind-gaming', name: 'Jeux Vidéo (OST)', list: ['PLrnb8c3hFJatjyJ-wFMuFGANNoo7-LZsG', 'PL9qipSYBmJV1rjYFnf9f4mqR_Sp1Ro5No', 'PL9Ob3ua9wCurIBJwtufkgsg2LDvY_H34Z'] },
 ]
 
 async function getText(url, opts = {}) {

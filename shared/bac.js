@@ -9,6 +9,7 @@ export const bacLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L'
 export const bacRoundsOptions = [1]
 export const bacDurationOptions = [60, 90, 120]
 export const bacDefaults = { rounds: 1, duration: 60 }
+export const bacRouletteDelayMs = 2850
 export const bacUniquePoints = 20
 export const bacSharedPoints = 10
 
@@ -69,16 +70,17 @@ function openBacRound(room, now) {
   session.index += 1
   const letter = session.deck[session.index]
   const duration = session.duration * 1000
+  const startAt = now + bacRouletteDelayMs
   const entries = new Map()
   for (const player of room.players.values()) {
-    const entry = { words: bacCategories.map(() => ''), locked: false, deadline: now + duration, answeredAt: null }
+    const entry = { words: bacCategories.map(() => ''), locked: false, deadline: startAt + duration, answeredAt: null }
     if (player.bot) {
-      entry.botAt = now + Math.round(duration * (0.15 + Math.random() * 0.45))
+      entry.botAt = startAt + Math.round(duration * (0.15 + Math.random() * 0.45))
       entry.botWords = bacCategories.map((category) => botWordFor(category, letter, player.id))
     }
     entries.set(player.id, entry)
   }
-  session.round = { letter, openedAt: now, entries, previous: (room.ranking ?? []).map(({ id }) => id), overrides: new Map(), cutoff: null, firstSubmitter: null }
+  session.round = { letter, openedAt: startAt, entries, previous: (room.ranking ?? []).map(({ id }) => id), overrides: new Map(), cutoff: null, firstSubmitter: null }
   session.nextAt = 0
   room.phase = 'bac'
 }

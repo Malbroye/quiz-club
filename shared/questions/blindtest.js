@@ -1,6 +1,6 @@
 // Blind Test Musical — catalogue généré depuis des playlists YouTube (IDs réels vérifiés via l'extraction).
 // Chaque entrée : youtubeId, title, artist, genre, startTime (lecture dès le début du morceau).
-// 1847 morceaux au total.
+// 3046 morceaux au total.
 export const blindGenres = [
   {
     "id": "blind-francais",
@@ -45,10 +45,28 @@ export const blindGenres = [
     "tag": "Classiques & hits actuels"
   },
   {
+    "id": "blind-rap-us",
+    "name": "Rap US",
+    "icon": "music",
+    "tag": "Hip-hop américain culte & 90’s"
+  },
+  {
+    "id": "blind-rnb",
+    "name": "R&B & Soul",
+    "icon": "music",
+    "tag": "Classiques soul, funk & R&B"
+  },
+  {
     "id": "blind-rock",
     "name": "Rock",
     "icon": "music",
     "tag": "Classiques internationaux & français"
+  },
+  {
+    "id": "blind-metal",
+    "name": "Metal",
+    "icon": "music",
+    "tag": "Heavy, thrash & riffs cultes"
   },
   {
     "id": "blind-electro",
@@ -57,10 +75,46 @@ export const blindGenres = [
     "tag": "French Touch, club & dance"
   },
   {
+    "id": "blind-latino",
+    "name": "Latino & Reggaeton",
+    "icon": "music",
+    "tag": "Hits latinos, salsa & reggaeton"
+  },
+  {
+    "id": "blind-reggae",
+    "name": "Reggae & Dancehall",
+    "icon": "music",
+    "tag": "Roots reggae & classiques jamaïcains"
+  },
+  {
+    "id": "blind-kpop",
+    "name": "K-Pop",
+    "icon": "music",
+    "tag": "Tubes coréens & chorés cultes"
+  },
+  {
     "id": "blind-cine",
     "name": "Cinéma & BO",
     "icon": "music",
     "tag": "Musiques & bandes originales cultes"
+  },
+  {
+    "id": "blind-disney",
+    "name": "Disney & Dessins Animés",
+    "icon": "music",
+    "tag": "Chansons cultes en français"
+  },
+  {
+    "id": "blind-anime",
+    "name": "Anime & Openings",
+    "icon": "music",
+    "tag": "Génériques & OST d’animes"
+  },
+  {
+    "id": "blind-gaming",
+    "name": "Jeux Vidéo (OST)",
+    "icon": "music",
+    "tag": "Thèmes & musiques de jeux cultes"
   }
 ]
 
@@ -678,7 +732,7 @@ export const blindTracks = [
   },
   {
     "genre": "blind-80s",
-    "title": "Running Up That Hill - Official Music Video",
+    "title": "Running Up That Hill",
     "artist": "Kate Bush",
     "startTime": 0,
     "youtubeId": "wp43OdtAAkM"
@@ -2617,8 +2671,8 @@ export const blindTracks = [
   },
   {
     "genre": "blind-80s",
-    "title": "Gilbert Montagné - Paroles",
-    "artist": "On Va S'aimer",
+    "title": "On Va S'aimer",
+    "artist": "Gilbert Montagné",
     "startTime": 0,
     "youtubeId": "WztHDF3qVAQ"
   },
@@ -2806,7 +2860,7 @@ export const blindTracks = [
   },
   {
     "genre": "blind-80s",
-    "title": "Elle - les Années Bonheur",
+    "title": "Elle",
     "artist": "Didier Barbelivien",
     "startTime": 0,
     "youtubeId": "S6FqVms_An4"
@@ -2820,7 +2874,7 @@ export const blindTracks = [
   },
   {
     "genre": "blind-80s",
-    "title": "Cézanne Peint - (1985) - Hq!",
+    "title": "Cézanne Peint",
     "artist": "France Gall",
     "startTime": 0,
     "youtubeId": "cB8kQm-CmHY"
@@ -3174,13 +3228,6 @@ export const blindTracks = [
     "artist": "Guesch Patti",
     "startTime": 0,
     "youtubeId": "z6WgSoLVEFc"
-  },
-  {
-    "genre": "blind-80s",
-    "title": "Paroles",
-    "artist": "Catherine Lara Nuit Magique I G Jj Karaoké",
-    "startTime": 0,
-    "youtubeId": "jPa6178qVhU"
   },
   {
     "genre": "blind-80s",
@@ -7964,6 +8011,4171 @@ export const blindTracks = [
     "youtubeId": "1oxO_5DHMLw"
   },
   {
+    "genre": "blind-rap-us",
+    "title": "Hit 'em Up (dirty) Hd",
+    "artist": "2pac",
+    "startTime": 0,
+    "youtubeId": "41qC3w3UUkU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Juicy",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "_JZom_gVfuw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "N.y. State of Mind",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "hI8A14Qcv68"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Nuthin' But a \"g\" Thang",
+    "artist": "Dr Dre",
+    "startTime": 0,
+    "youtubeId": "8GliyDgAGQI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Message",
+    "artist": "Grandmaster Flash & the Furious Five",
+    "startTime": 0,
+    "youtubeId": "PobrSpMwKk4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Shook Ones, Pt. Ii",
+    "artist": "Mobb Deep",
+    "startTime": 0,
+    "youtubeId": "yoYZf-lBF_U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rapper's Delight",
+    "artist": "The Sugar Hill Gang",
+    "startTime": 0,
+    "youtubeId": "rKTUAESacQM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Paid in Full",
+    "artist": "Eric B. & Rakim",
+    "startTime": 0,
+    "youtubeId": "E7t8eoA_1jQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Protect Ya Neck",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "R0IUR4gkPIE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Lose Yourself",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "_Yhyp-_hX2s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Immortal Technique",
+    "artist": "Dance With the Devil",
+    "startTime": 0,
+    "youtubeId": "qggxTtnKTMo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Step Into a World",
+    "artist": "Krs-One",
+    "startTime": 0,
+    "youtubeId": "xbJxcFyaCpI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Gin and Juice",
+    "artist": "Snoop Dogg",
+    "startTime": 0,
+    "youtubeId": "fWCZse1iwE0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Gangsta's Paradise -",
+    "artist": "Coolio",
+    "startTime": 0,
+    "youtubeId": "fPO76Jlnz6c"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Keep Ya Head Up (from Album: \"strictly 4 My N.i.g.g.a.z...\"",
+    "artist": "2pac",
+    "startTime": 0,
+    "youtubeId": "SHVzWMFMH6Y"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Fuk Da Police",
+    "artist": "N.w.a.",
+    "startTime": 0,
+    "youtubeId": "qZuxPKUVGiw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "It Was a Good Day",
+    "artist": "Ice Cube",
+    "startTime": 0,
+    "youtubeId": "h4UqMyldS7Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Changes",
+    "artist": "2pac",
+    "startTime": 0,
+    "youtubeId": "eXvBjCO19QY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dead Presidents",
+    "artist": "Jaÿ-Z",
+    "startTime": 0,
+    "youtubeId": "hCKXOgHmWhQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Fight the Power",
+    "artist": "Public Enemy",
+    "startTime": 0,
+    "youtubeId": "mmo3HFa2vjg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Regulate",
+    "artist": "Warren G",
+    "startTime": 0,
+    "youtubeId": "1plPyJdXKIY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "It's Tricky",
+    "artist": "Run-D.M.C.",
+    "startTime": 0,
+    "youtubeId": "l-O5IHVhWj0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Children's Story",
+    "artist": "Slick Rick",
+    "startTime": 0,
+    "youtubeId": "HjNTu8jdukA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "If I Ruled the World (imagine That)",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "-8dyp89uWxA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Light",
+    "artist": "Common",
+    "startTime": 0,
+    "youtubeId": "OjHX7jf-znA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Crossroads",
+    "artist": "Bone Thugs N Harmony",
+    "startTime": 0,
+    "youtubeId": "VMYAEHE2GrM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Notorious Thugs",
+    "artist": "Biggie Smalls",
+    "startTime": 0,
+    "youtubeId": "N6XhzXB3oY8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Check the Rhime",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "1QWEPdgS3As"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Straight Outta Compton",
+    "artist": "N.w.a.",
+    "startTime": 0,
+    "youtubeId": "TMZi25Pq3T8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "C.r.e.a.m.",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "PBwAxmrE194"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Who Am I (what's My Name)?",
+    "artist": "Snoop Dogg",
+    "startTime": 0,
+    "youtubeId": "2soGJXQAQec"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ready Or Not",
+    "artist": "Fugees",
+    "startTime": 0,
+    "youtubeId": "aIXyKmElvv8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ether",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "tub7EoRBwO0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Still D.r.e.",
+    "artist": "Dr. Dre",
+    "startTime": 0,
+    "youtubeId": "_CL6n0FJZpk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Still Not a Player",
+    "artist": "Big Pun",
+    "startTime": 0,
+    "youtubeId": "7Xue-dOOLiY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Through the Wire",
+    "artist": "Kanye West",
+    "startTime": 0,
+    "youtubeId": "uvb-1wjAtk4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mass Appeal",
+    "artist": "Gang Starr",
+    "startTime": 0,
+    "youtubeId": "y9lNbNGbo24"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Put It on",
+    "artist": "Big L",
+    "startTime": 0,
+    "youtubeId": "WWMjRMJ0dTI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Deep Cover - Deep Cover",
+    "artist": "Dr. Dre Feat. Snoop Dogg",
+    "startTime": 0,
+    "youtubeId": "Op9Ml7pS6uA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I'll Be Missing You",
+    "artist": "Puff Daddy [feat. Faith Evans & 112]",
+    "startTime": 0,
+    "youtubeId": "NKMtZm2YuBE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Survival of the Fittest",
+    "artist": "Mobb Deep",
+    "startTime": 0,
+    "youtubeId": "hIq4UTgqDAc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Scenario",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "Q6TLWqn82J4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Bridge Is Over",
+    "artist": "Bdp",
+    "startTime": 0,
+    "youtubeId": "r0Sy4twXSn0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Warm It Up Kane",
+    "artist": "Big Daddy Kane",
+    "startTime": 0,
+    "youtubeId": "xBCOe0J4ynk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "My Philosophy",
+    "artist": "Boogie Down Productions",
+    "startTime": 0,
+    "youtubeId": "h1vKOchATXs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Get Ur Freak on",
+    "artist": "Missy Elliott",
+    "startTime": 0,
+    "youtubeId": "FPoKiGQzbSQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Twinz",
+    "artist": "Big Pun",
+    "startTime": 0,
+    "youtubeId": "AiwvPmRTv6M"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Me Myself and I",
+    "artist": "De la Soul",
+    "startTime": 0,
+    "youtubeId": "jdtKT5q-CW8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Insane in the Brain",
+    "artist": "Cypress Hill",
+    "startTime": 0,
+    "youtubeId": "RijB8wnJCN0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sucker Mc's",
+    "artist": "Run-D.M.C.",
+    "startTime": 0,
+    "youtubeId": "iOKMWSR2Aio"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Express Yourself",
+    "artist": "N.w.a.",
+    "startTime": 0,
+    "youtubeId": "u31FO_4d9TY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Da Art of Storytellin'",
+    "artist": "Outkast",
+    "startTime": 0,
+    "youtubeId": "F0tamp9XdqU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Don't Believe the Hype",
+    "artist": "Public Enemy",
+    "startTime": 0,
+    "youtubeId": "9vQaVIoEjOM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Killing Me Softly With His Song",
+    "artist": "Fugees",
+    "startTime": 0,
+    "youtubeId": "oKOtzIo-uYw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The World Is Yours",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "e5PnuIRnJW8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ice Cream",
+    "artist": "Raekwon",
+    "startTime": 0,
+    "youtubeId": "jgh10of6DKA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Ain't No Joke",
+    "artist": "Eric B. & Rakim",
+    "startTime": 0,
+    "youtubeId": "2TN-kDEKxF0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "All I Need",
+    "artist": "Method Man",
+    "startTime": 0,
+    "youtubeId": "XW1HNWqdVbk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "100% (featuring Tony Sunshine)",
+    "artist": "Big Pun",
+    "startTime": 0,
+    "youtubeId": "gzkAQ_TkXPQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Song Cry",
+    "artist": "Jaÿ-Z",
+    "startTime": 0,
+    "youtubeId": "w5srnNrICJo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Love Is Blind",
+    "artist": "Eve",
+    "startTime": 0,
+    "youtubeId": "ODBDFGeZaSs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Tennessee",
+    "artist": "Arrested Development",
+    "startTime": 0,
+    "youtubeId": "6VCdJyOAQYM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rebel Without a Pause",
+    "artist": "Public Enemy",
+    "startTime": 0,
+    "youtubeId": "ViOFMMQ4S8k"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "O.p.p.",
+    "artist": "Naughty By Nature",
+    "startTime": 0,
+    "youtubeId": "7f7FuDagYLU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mama Said Knock You Out",
+    "artist": "Ll Cool J",
+    "startTime": 0,
+    "youtubeId": "vimZj8HW0Kg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Let Me Clear My Throat",
+    "artist": "Dj Kool",
+    "startTime": 0,
+    "youtubeId": "_o5Bujo5kWk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "All Eyez on Me Lyrics",
+    "artist": "2pac",
+    "startTime": 0,
+    "youtubeId": "g4o4Ct_ZuLI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Winter Warz",
+    "artist": "Ghostface Killah",
+    "startTime": 0,
+    "youtubeId": "WUAwdXRbyWM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Don't Let It Go to Your Head",
+    "artist": "Brand Nubian",
+    "startTime": 0,
+    "youtubeId": "500F9W1qku8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "In Da Club",
+    "artist": "50 Cent",
+    "startTime": 0,
+    "youtubeId": "5qm8PH4xAss"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "X Gon' Give It to Ya",
+    "artist": "Dmx",
+    "startTime": 0,
+    "youtubeId": "fGx6K90TmCI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Zingalamaduni",
+    "artist": "Arrested Development ‎– Ease My Mind",
+    "startTime": 0,
+    "youtubeId": "TEaS0_phG8o"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Where the Hood At? (dirty) Hq",
+    "artist": "Dmx",
+    "startTime": 0,
+    "youtubeId": "6CqXgs-7ico"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Return of the Mack",
+    "artist": "Mark Morrison",
+    "startTime": 0,
+    "youtubeId": "uB1D9wWxd2w"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Push It",
+    "artist": "Salt-N-Pepa",
+    "startTime": 0,
+    "youtubeId": "vCadcBR95oU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Bitch, Don't Kill My Vibe",
+    "artist": "Kendrick Lamar",
+    "startTime": 0,
+    "youtubeId": "GF8aaTu2kg0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Strictly Business",
+    "artist": "Epmd",
+    "startTime": 0,
+    "youtubeId": "5aCYQ1fRQc8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Looking for the Perfect Beat",
+    "artist": "Afrika Bambaataa & Soulsonic Force",
+    "startTime": 0,
+    "youtubeId": "rHQ11l4uiM4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rebirth of Slick",
+    "artist": "Digable Planets",
+    "startTime": 0,
+    "youtubeId": "cM4kqL13jGM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Human Beat Box",
+    "artist": "Fat Boys",
+    "startTime": 0,
+    "youtubeId": "jJewbFZHI34"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "400 Degreez",
+    "artist": "Juvenile",
+    "startTime": 0,
+    "youtubeId": "7eh-2qkoyS8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Work It",
+    "artist": "Missy Elliott",
+    "startTime": 0,
+    "youtubeId": "cjIvu7e6Wq8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Always on Time",
+    "artist": "Ja Rule",
+    "startTime": 0,
+    "youtubeId": "0tcDXJfAFVw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Good Day",
+    "artist": "Greg Street",
+    "startTime": 0,
+    "youtubeId": "hjPLkPsLxc4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Make 'em Say Uhh",
+    "artist": "Master P",
+    "startTime": 0,
+    "youtubeId": "bQSHAfzU5ks"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hope",
+    "artist": "Twista ft Faith Evans",
+    "startTime": 0,
+    "youtubeId": "i0XOCs86om0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "They Want Efx",
+    "artist": "Das Efx",
+    "startTime": 0,
+    "youtubeId": "1PU22-fsGA0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "U.n.i.t.y.",
+    "artist": "Queen Latifah",
+    "startTime": 0,
+    "youtubeId": "f8cHxydDb7o"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "King of Rock",
+    "artist": "Run-D.M.C.",
+    "startTime": 0,
+    "youtubeId": "qXzWlPL_TKw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Can't Live Without My Radio",
+    "artist": "Ll Cool J",
+    "startTime": 0,
+    "youtubeId": "6rWFDZ5f5DA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Till I Collapse",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "ytQ5CYE1VZw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rock Box",
+    "artist": "Run-D.M.C.",
+    "startTime": 0,
+    "youtubeId": "GND7sPNwWko"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Flava in Ya Ear",
+    "artist": "Craig Mack",
+    "startTime": 0,
+    "youtubeId": "PMbELEUfmIA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Black Steel in the Hour of Chaos",
+    "artist": "Public Enemy",
+    "startTime": 0,
+    "youtubeId": "ZM5_6js19eM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Big Poppa",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "phaJXp_zMYM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Real Muthaphuckkin G's",
+    "artist": "Eazy-E",
+    "startTime": 0,
+    "youtubeId": "fJuapp9SORA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Lost Ones",
+    "artist": "Lauryn Hill",
+    "startTime": 0,
+    "youtubeId": "NdNFFC0p7N4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Back Down",
+    "artist": "50 Cent",
+    "startTime": 0,
+    "youtubeId": "4iPJ3gSaPrI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Who Shot Ya?",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "U4Md8ZGtUN8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "When I B on Tha Mic",
+    "artist": "Rakim",
+    "startTime": 0,
+    "youtubeId": "M34OelgSlKI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Stan",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "gOMhN-hfMtY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "One Love",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "hxce_qvhi5I"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Jazz (we've Got) Buggin' Out",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "cxN4nKk2cfk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Testify",
+    "artist": "Common",
+    "startTime": 0,
+    "youtubeId": "CZRH68Ib1Ko"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Ghetto",
+    "artist": "Too $hort",
+    "startTime": 0,
+    "youtubeId": "fw0uz88E2gI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "No Diggity",
+    "artist": "Blackstreet",
+    "startTime": 0,
+    "youtubeId": "3KL9mRus19o"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ms. Jackson",
+    "artist": "Outkast",
+    "startTime": 0,
+    "youtubeId": "MYxAiK6VnXw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I'm Not a Player",
+    "artist": "Big Pun",
+    "startTime": 0,
+    "youtubeId": "DtGwr4J2kfA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Fuck Wit Dre Dray",
+    "artist": "Dr. Dre ft Snoop Dogg",
+    "startTime": 0,
+    "youtubeId": "9M92C7D8elA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Can I Kick It?",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "D-uV8TGjaGU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "So What Cha Want",
+    "artist": "Beastie Boys",
+    "startTime": 0,
+    "youtubeId": "ru3gH27Fn6E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "2 of Amerikaz Most Wanted",
+    "artist": "2pac Ft. Snoop Dogg",
+    "startTime": 0,
+    "youtubeId": "5V7u672xw4g"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hip Hop Hooray",
+    "artist": "Naughty By Nature",
+    "startTime": 0,
+    "youtubeId": "Rz1Xn1vzOM4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Chief Rocka",
+    "artist": "Lords of the Underground",
+    "startTime": 0,
+    "youtubeId": "5AeaQYaVfaM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "They Reminisce Over You",
+    "artist": "Pete Rock & C.l. Smooth",
+    "startTime": 0,
+    "youtubeId": "1ut9spXrkDw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Fu-Gee-La",
+    "artist": "Fugees",
+    "startTime": 0,
+    "youtubeId": "MPlb9HoOCxs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Foe Tha Love of Money",
+    "artist": "Bone Thugs N Harmony",
+    "startTime": 0,
+    "youtubeId": "DtsKcHmceqY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Slam",
+    "artist": "Onyx",
+    "startTime": 0,
+    "youtubeId": "7ADgCeYJMN4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Choice Is Yours",
+    "artist": "Black Sheep",
+    "startTime": 0,
+    "youtubeId": "K9F5xcpjDMU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dirt Off Your Shoulder",
+    "artist": "Jaÿ-Z",
+    "startTime": 0,
+    "youtubeId": "Oz_-VaTHpc8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hypnotize",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "glEiPXAYE-U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Big Daddy Kane",
+    "artist": "Ain't No Half Steppin'",
+    "startTime": 0,
+    "youtubeId": "Vi2tA4rM-xQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Wu-Tang Clan Ain't Nuthing Ta F' Wit",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "HnOZea4Zgbc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Electric Relaxation",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "WHRnvjCkTsw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mind Playing Tricks on Me",
+    "artist": "Geto Boys",
+    "startTime": 0,
+    "youtubeId": "IJtHdkyo0hc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Money , Power ,respect .",
+    "artist": "The Lox",
+    "startTime": 0,
+    "youtubeId": "YAOgWDLo--w"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Without Me",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "YVkUvmDQ3HY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Fantasy",
+    "artist": "Mariah Carey",
+    "startTime": 0,
+    "youtubeId": "-tCTm5M3Cp8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Break Ya Neck",
+    "artist": "Busta Rhymes",
+    "startTime": 0,
+    "youtubeId": "W7FfCJb8JZQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Gnarls Barkley",
+    "artist": "Crazy",
+    "startTime": 0,
+    "youtubeId": "-N4jf6rtyuw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Got 5 on It Lyrics in Discription.",
+    "artist": "Luniz",
+    "startTime": 0,
+    "youtubeId": "YyDqoLimejg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Country Grammar",
+    "artist": "Nelly",
+    "startTime": 0,
+    "youtubeId": "Y5qKNlcUwKs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ante Up (dirty) W",
+    "artist": "M.o.p.",
+    "startTime": 0,
+    "youtubeId": "3MUGAxpI0Bc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Int'l Players Anthem (i Choose You) (director's Cut)",
+    "artist": "Ugk (underground Kingz)",
+    "startTime": 0,
+    "youtubeId": "awMIbA34MT8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Way You Move",
+    "artist": "Outkast",
+    "startTime": 0,
+    "youtubeId": "xI5NQ-0Ubfs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Rain",
+    "artist": "Missy Elliott",
+    "startTime": 0,
+    "youtubeId": "hHcyJPTTn9w"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Shut Up",
+    "artist": "Trick Daddy",
+    "startTime": 0,
+    "youtubeId": "OG0stuDMHO0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Apparently",
+    "artist": "J. Cole",
+    "startTime": 0,
+    "youtubeId": "eRaFMlZ1YHA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Know You Got Soul",
+    "artist": "Eric B. & Rakim",
+    "startTime": 0,
+    "youtubeId": "fvAAETHrXv0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Whatta Man (feat. en Vogue) Lyrics Video",
+    "artist": "Salt-N-Pepa",
+    "startTime": 0,
+    "youtubeId": "jsBt4QNIjV4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Triumph",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "cPRKsKwEdUQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Worst",
+    "artist": "Onyx & Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "q1oa07Kw_RQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Brand Nubian",
+    "artist": "Brand Nubian",
+    "startTime": 0,
+    "youtubeId": "QpA-dYbSl0Y"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Da Mystery of Chessboxin'",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "pJk0p-98Xzc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "(you Gotta) Fight for Your Right",
+    "artist": "Beastie Boys",
+    "startTime": 0,
+    "youtubeId": "eBShN8qT4lk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Cleanin' Out My Closet",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "RQ9_TKayu9s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Humpty Dance",
+    "artist": "Digital Underground",
+    "startTime": 0,
+    "youtubeId": "PBsjggc5jHM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "1st of Tha Month",
+    "artist": "Bone Thugs-N-Harmony",
+    "startTime": 0,
+    "youtubeId": "PArF9k2SbQk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Ain´t Mad At Cha",
+    "artist": "2pac Ft. Danny Boy",
+    "startTime": 0,
+    "youtubeId": "oXkKURgzYVY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Poor Georgie",
+    "artist": "Mc Lyte",
+    "startTime": 0,
+    "youtubeId": "hSTzr2V4KMw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "It's All About the Benjamins",
+    "artist": "Puff Daddy",
+    "startTime": 0,
+    "youtubeId": "0c58ppLPJcQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Planet Rock",
+    "artist": "Afrika Bambaataa & Soulsonic Force",
+    "startTime": 0,
+    "youtubeId": "_rlUQsC8ECk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Gimme Some More",
+    "artist": "Busta Rhymes",
+    "startTime": 0,
+    "youtubeId": "un3NkWnHl9Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ever So Clear",
+    "artist": "Bushwick Bill",
+    "startTime": 0,
+    "youtubeId": "VTn2fOAVHYM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Definition",
+    "artist": "Black Star (mos Def & Talib Kweli)",
+    "startTime": 0,
+    "youtubeId": "EuJaStSL0xM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Feel It in the Air",
+    "artist": "Beanie Sigel",
+    "startTime": 0,
+    "youtubeId": "qKdS2WHUsIE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Crush on You Explicit Version",
+    "artist": "Lil Kim",
+    "startTime": 0,
+    "youtubeId": "5wnHKbJVXEg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Take It Personal",
+    "artist": "Gang Starr",
+    "startTime": 0,
+    "youtubeId": "kLIoldHh53Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Get Around",
+    "artist": "2pac",
+    "startTime": 0,
+    "youtubeId": "YqJAnQTwmJs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "One Mic",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "JCOURZ-yx4E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Check Yo Self",
+    "artist": "Icecube",
+    "startTime": 0,
+    "youtubeId": "5aAbOgdbTbM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Notorious B.i.g.",
+    "artist": "Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "bs7Ur81Z6Qg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Big Pimpin'",
+    "artist": "Jaÿ-Z",
+    "startTime": 0,
+    "youtubeId": "Cgoqrgc_0cM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Walk This Way",
+    "artist": "Run-D.M.C.",
+    "startTime": 0,
+    "youtubeId": "4B_UYYPb-Gk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Apache",
+    "artist": "The Sugarhill Gang",
+    "startTime": 0,
+    "youtubeId": "YKhi9ITkRgA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ruff Ryders' Anthem",
+    "artist": "Dmx",
+    "startTime": 0,
+    "youtubeId": "ThlhSnRk21E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sabotage",
+    "artist": "Beastie Boys",
+    "startTime": 0,
+    "youtubeId": "z5rRZdiu1UE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Damn It Feels Good to Be a Gangsta",
+    "artist": "Geto Boys",
+    "startTime": 0,
+    "youtubeId": "6IJCFc_qkHw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Excursions",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "NZWS6CITutY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Drop",
+    "artist": "Timbaland & Magoo",
+    "startTime": 0,
+    "youtubeId": "NwE2Qr568jw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Move B***h",
+    "artist": "Ludacris",
+    "startTime": 0,
+    "youtubeId": "tw429JGL5zo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Let's Get Married",
+    "artist": "Jagged Edge",
+    "startTime": 0,
+    "youtubeId": "Mo1HaVN1Pt0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Supersonic",
+    "artist": "J.j. Fad",
+    "startTime": 0,
+    "youtubeId": "Ti1bFMBd6V4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "U Can't Touch This",
+    "artist": "M.c. Hammer",
+    "startTime": 0,
+    "youtubeId": "otCpCn0l4Wo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hate Me Now",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "dKSJN3WWR3E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Friends",
+    "artist": "Whodini",
+    "startTime": 0,
+    "youtubeId": "o5r0i2ZAbCc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mrs. International",
+    "artist": "Method Man, Redman",
+    "startTime": 0,
+    "youtubeId": "zNByABjotAc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "It Ain't Hard to Tell",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "3hOZaTGnHU4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "My Name",
+    "artist": "Xzibit Ft. Eminem & Nate Dogg",
+    "startTime": 0,
+    "youtubeId": "7iRlkVWZeAQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Make Some Noise",
+    "artist": "Beastie Boys",
+    "startTime": 0,
+    "youtubeId": "WdgLMslbDuY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Pop That Coochie",
+    "artist": "The 2 Live Crew",
+    "startTime": 0,
+    "youtubeId": "poHH1eduYUM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Vocab",
+    "artist": "Fugees",
+    "startTime": 0,
+    "youtubeId": "m4t5R3fTbD0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I'll Be",
+    "artist": "Foxy Brown",
+    "startTime": 0,
+    "youtubeId": "ppDMvRMNfCo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Beautiful",
+    "artist": "Snoop Dogg",
+    "startTime": 0,
+    "youtubeId": "_FE194VN6c4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Swimming Pools",
+    "artist": "Kendrick Lamar",
+    "startTime": 0,
+    "youtubeId": "B5YNiCfWC3A"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Tell Me When to Go",
+    "artist": "E-40",
+    "startTime": 0,
+    "youtubeId": "2GZbaXdK8Js"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Speedom (wwc2) (feat. Eminem & Krizz Kaliko)",
+    "artist": "Tech N9ne",
+    "startTime": 0,
+    "youtubeId": "_FBwVRNOL70"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Jump",
+    "artist": "Kris Kross",
+    "startTime": 0,
+    "youtubeId": "010KyIQjkTk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Act a Fool",
+    "artist": "Ludacris",
+    "startTime": 0,
+    "youtubeId": "qfjbe4RKbwQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Its Like That",
+    "artist": "Run-D.M.C.",
+    "startTime": 0,
+    "youtubeId": "_hN1SKVx31s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "How I Could Just Kill a Man",
+    "artist": "Cypress Hill",
+    "startTime": 0,
+    "youtubeId": "Yg-RIOATCbU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Who's That Girl?",
+    "artist": "Eve",
+    "startTime": 0,
+    "youtubeId": "8N9PL3Iz3xc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Frontin'",
+    "artist": "Pharrell",
+    "startTime": 0,
+    "youtubeId": "LOtkH5amC7s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "3 Years, 5 Months and 2 Days in the Life of",
+    "artist": "Arrested Development ‎– People Everyday",
+    "startTime": 0,
+    "youtubeId": "SvlcpJX4Dn0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ya Playin' Yaself",
+    "artist": "Jeru the Damaja",
+    "startTime": 0,
+    "youtubeId": "i0zHaI4Soqk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hail Mary",
+    "artist": "Makaveli",
+    "startTime": 0,
+    "youtubeId": "vw-O1JdXcXk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Real Slim Shady",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "eJO5HU_7_1w"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Woo-Hah!! Got You All in Check",
+    "artist": "Busta Rhymes Ft. Ol' Dirty Bastard",
+    "startTime": 0,
+    "youtubeId": "hFrl7rnCx4A"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ho Problems",
+    "artist": "Jt Money",
+    "startTime": 0,
+    "youtubeId": "zYaWOX1ea0Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Grindin'",
+    "artist": "Clipse",
+    "startTime": 0,
+    "youtubeId": "TjWAWcx4xdE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "You Gots to Chill",
+    "artist": "Epmd",
+    "startTime": 0,
+    "youtubeId": "JUGisre9xNU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Get Back",
+    "artist": "Ludacris",
+    "startTime": 0,
+    "youtubeId": "5yt849wJyVk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Bitch in Yoo",
+    "artist": "Common",
+    "startTime": 0,
+    "youtubeId": "XGXG5LS9X2I"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Oh Boy",
+    "artist": "Cam'ron",
+    "startTime": 0,
+    "youtubeId": "9GvB9ySUJ3A"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Outkast",
+    "artist": "Roses",
+    "startTime": 0,
+    "youtubeId": "gWju37TZfo0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "What They Do",
+    "artist": "The Roots",
+    "startTime": 0,
+    "youtubeId": "_qzacv8dtb4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Why",
+    "artist": "Jadakiss",
+    "startTime": 0,
+    "youtubeId": "0-cpL--0AQA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "How We Do",
+    "artist": "The Game",
+    "startTime": 0,
+    "youtubeId": "PH34kMOjmQk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mesmerize",
+    "artist": "Ja Rule",
+    "startTime": 0,
+    "youtubeId": "VcP96KbFIIU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Looseys",
+    "artist": "Das Efx",
+    "startTime": 0,
+    "youtubeId": "KzGgAtuwgLo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Southern Hospitality",
+    "artist": "Ludacris",
+    "startTime": 0,
+    "youtubeId": "2QWQVm9J5DM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Jump Off",
+    "artist": "Lil' Kim",
+    "startTime": 0,
+    "youtubeId": "37bRlLzE43E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Get the Job Done Music Video",
+    "artist": "Big Daddy Kane",
+    "startTime": 0,
+    "youtubeId": "eMAST0hMitw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Amerikkka's Most Wanted",
+    "artist": "03. Ice Cube",
+    "startTime": 0,
+    "youtubeId": "J6_BPjEr3bY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "It's So Hard",
+    "artist": "Big Pun",
+    "startTime": 0,
+    "youtubeId": "eMIzWh1yhCA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Thuggish Ruggish Bone",
+    "artist": "Bone Thugs N Harmony",
+    "startTime": 0,
+    "youtubeId": "2tzSjtuMGOQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hurricane",
+    "artist": "The Roots, Mos Def & Common",
+    "startTime": 0,
+    "youtubeId": "TXS0c8BBqwQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "93 'til Infinity",
+    "artist": "Souls of Mischief",
+    "startTime": 0,
+    "youtubeId": "fXJc2NYwHjw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ladies First",
+    "artist": "Queen Latifah",
+    "startTime": 0,
+    "youtubeId": "8Qimg_q7LbQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "How Ya Like Me Now",
+    "artist": "Kool Moe Dee",
+    "startTime": 0,
+    "youtubeId": "A9_nAZ3VEA0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Me So Horny",
+    "artist": "2 Live Crew",
+    "startTime": 0,
+    "youtubeId": "cYqSgWFgGxM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "What's Golden",
+    "artist": "Jurassic 5",
+    "startTime": 0,
+    "youtubeId": "XsZKrctSDaw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Luchini Aka This Is It",
+    "artist": "Camp Lo",
+    "startTime": 0,
+    "youtubeId": "WvAqy1i2hEA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Paper Thin",
+    "artist": "Mc Lyte",
+    "startTime": 0,
+    "youtubeId": "1POru2g5mQU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "All Caps",
+    "artist": "Madvillain",
+    "startTime": 0,
+    "youtubeId": "gSJeHDlhYls"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Kick, Push",
+    "artist": "Lupe Fiasco",
+    "startTime": 0,
+    "youtubeId": "Gl83mI69nX4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Back That Ass Up",
+    "artist": "Juvenile",
+    "startTime": 0,
+    "youtubeId": "T4W8hdegL3g"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Need Love",
+    "artist": "Ll Cool J",
+    "startTime": 0,
+    "youtubeId": "NEUX-HYRtUA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hits From the Bong",
+    "artist": "Cypress Hill",
+    "startTime": 0,
+    "youtubeId": "eMK4cfXj5c0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Jump Around",
+    "artist": "House of Pain",
+    "startTime": 0,
+    "youtubeId": "XhzpxjuwZy0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Da Baddest Bitch",
+    "artist": "Trina",
+    "startTime": 0,
+    "youtubeId": "ABZDZY5aCLY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mo Money Mo Problems",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "gUhRKVIjJtw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "This Is How We Do It",
+    "artist": "Montell Jordan",
+    "startTime": 0,
+    "youtubeId": "0hiUuL5uTKc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Get Low",
+    "artist": "Lil Jon & the East Side Boyz",
+    "startTime": 0,
+    "youtubeId": "ZN43UoyAbwg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "P.i.m.p.",
+    "artist": "50 Cent",
+    "startTime": 0,
+    "youtubeId": "UDApZhXTpH8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Kool G Rap",
+    "artist": "It's a Demo",
+    "startTime": 0,
+    "youtubeId": "VoFV1tNNBfM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Craziest",
+    "artist": "Naughty By Nature",
+    "startTime": 0,
+    "youtubeId": "JabHFckk5nk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Come Close",
+    "artist": "Common",
+    "startTime": 0,
+    "youtubeId": "dbbRrNHJ4Lg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Passin' Me By",
+    "artist": "The Pharcyde",
+    "startTime": 0,
+    "youtubeId": "a-mAK3uB2_0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Shimmy Shimmy Ya",
+    "artist": "Ol' Dirty Bastard",
+    "startTime": 0,
+    "youtubeId": "h2zgB93KANE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Forgot About Dre",
+    "artist": "Eminem, Dr. Dre",
+    "startTime": 0,
+    "youtubeId": "QFcv5Ma8u8k"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hey Ya!",
+    "artist": "Outkast",
+    "startTime": 0,
+    "youtubeId": "PWgvGjAhvIw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Here I Go",
+    "artist": "Mystikal",
+    "startTime": 0,
+    "youtubeId": "Z7Xm6MFTcqU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Purple Hills",
+    "artist": "D12",
+    "startTime": 0,
+    "youtubeId": "Uuq6HgKgEFQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rosa Parks",
+    "artist": "Outkast",
+    "startTime": 0,
+    "youtubeId": "drsQLEU0N1Y"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hey Ma",
+    "artist": "Cam'ron",
+    "startTime": 0,
+    "youtubeId": "m60XKqEEnfg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Smooth Operator",
+    "artist": "Big Daddy Kane",
+    "startTime": 0,
+    "youtubeId": "iCbT0s4_bbs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Bet That",
+    "artist": "Trick Daddy",
+    "startTime": 0,
+    "youtubeId": "YjnHLvrYosc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Put It on Me",
+    "artist": "Ja Rule",
+    "startTime": 0,
+    "youtubeId": "V1D5lTxRwtQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hey Young World",
+    "artist": "Slick Rick",
+    "startTime": 0,
+    "youtubeId": "ea-ezolZq5k"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Bring the Noise",
+    "artist": "Anthrax & Public Enemy",
+    "startTime": 0,
+    "youtubeId": "kl1hgXfX5-U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Next Movement",
+    "artist": "The Roots",
+    "startTime": 0,
+    "youtubeId": "qm7Xt2Qsjcg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Quiet Storm",
+    "artist": "Mobb Deep",
+    "startTime": 0,
+    "youtubeId": "splv6HpkIIM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Go to Work",
+    "artist": "Kool Moe Dee",
+    "startTime": 0,
+    "youtubeId": "VDFx8hJY5x8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Earthquake",
+    "artist": "Lil Wayne",
+    "startTime": 0,
+    "youtubeId": "Q-v6o23lZXk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Party Up",
+    "artist": "Dmx",
+    "startTime": 0,
+    "youtubeId": "thIVtEOtlWM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "B.o.b.",
+    "artist": "Outkast",
+    "startTime": 0,
+    "youtubeId": "lVehcuJXe6I"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "U Understand",
+    "artist": "Juvenile",
+    "startTime": 0,
+    "youtubeId": "rJwPjpI__PM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Smell Smoke",
+    "artist": "Mystikal",
+    "startTime": 0,
+    "youtubeId": "kBtyCtxllP0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "What You Know",
+    "artist": "T.i.",
+    "startTime": 0,
+    "youtubeId": "X1OZuxdM90w"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Pocket Full of Stones",
+    "artist": "Ugk",
+    "startTime": 0,
+    "youtubeId": "MnP1XmxyqxA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Love's Gonna Get'cha",
+    "artist": "Boogie Down Productions",
+    "startTime": 0,
+    "youtubeId": "4NACMjwR5DE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Bonita Applebum",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "jJ3Ffu-2cNY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Paparazzi",
+    "artist": "Xzibit",
+    "startTime": 0,
+    "youtubeId": "g5xJBKVGTGs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Jesus Walks",
+    "artist": "Kanye West",
+    "startTime": 0,
+    "youtubeId": "MYF7H_fpc-g"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Slippin'",
+    "artist": "Dmx",
+    "startTime": 0,
+    "youtubeId": "9Ww-TQUeA3E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Tambourine",
+    "artist": "Eve",
+    "startTime": 0,
+    "youtubeId": "sWUV71G5W8g"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dear Mama",
+    "artist": "2pac",
+    "startTime": 0,
+    "youtubeId": "Mb1ZvUDvLDY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "One More Chance",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "0Ogs_NsXh58"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Bring Em Out",
+    "artist": "T.i.",
+    "startTime": 0,
+    "youtubeId": "VuX_zwX3jPg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "All Falls Down",
+    "artist": "Kanye West",
+    "startTime": 0,
+    "youtubeId": "8kyWDhB_QeI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "My Name Is",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "sNPnbI1arSE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "What's My Name?",
+    "artist": "Dmx",
+    "startTime": 0,
+    "youtubeId": "4FFK5Oh10os"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Warning",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "TbSm6HsX_ek"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hate It Or Love It",
+    "artist": "The Game, 50 Cent",
+    "startTime": 0,
+    "youtubeId": "BuMBmK5uksg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Freek-A-Leek",
+    "artist": "Petey Pablo",
+    "startTime": 0,
+    "youtubeId": "M48nlk-1kH8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Living It Up",
+    "artist": "Ja Rule",
+    "startTime": 0,
+    "youtubeId": "AUmpGFcdFyE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Still Tippin'",
+    "artist": "Mike Jones Feat. Slim Thug and Paul Wall",
+    "startTime": 0,
+    "youtubeId": "7ZAYzLjQAd4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dr. Greenthumb",
+    "artist": "Cypress Hill",
+    "startTime": 0,
+    "youtubeId": "lj9FVlEtknU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Street Struck",
+    "artist": "Big L",
+    "startTime": 0,
+    "youtubeId": "rCF_OSzl6jo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "My Place",
+    "artist": "Nelly",
+    "startTime": 0,
+    "youtubeId": "Vh2I2HabjEM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I'm a Thug",
+    "artist": "Trick Daddy",
+    "startTime": 0,
+    "youtubeId": "ILCNAln_7Z4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Murder",
+    "artist": "Ugk",
+    "startTime": 0,
+    "youtubeId": "wVjk9firE9s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "21 Questions",
+    "artist": "50 Cent",
+    "startTime": 0,
+    "youtubeId": "cDMhlvbOFaM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "100 Bars",
+    "artist": "Canibus",
+    "startTime": 0,
+    "youtubeId": "MwUxHH1G6Do"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Award Tour",
+    "artist": "A Tribe Called Quest",
+    "startTime": 0,
+    "youtubeId": "P800UWoE9xs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mockingbird",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "S9bCLPwzSC0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "U Don't Know Me",
+    "artist": "T.i.",
+    "startTime": 0,
+    "youtubeId": "z9H5_zDoBrU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Just a Friend",
+    "artist": "Biz Markie",
+    "startTime": 0,
+    "youtubeId": "9aofoBrFNdg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Roxanne's Revenge",
+    "artist": "Roxanne Shante",
+    "startTime": 0,
+    "youtubeId": "0eckRNcHCKA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Deadly Combination",
+    "artist": "Tupac Ft. Notorious B.i.g, Big L",
+    "startTime": 0,
+    "youtubeId": "7yc0FY89CT4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sure Shot",
+    "artist": "Beastie Boys",
+    "startTime": 0,
+    "youtubeId": "JhqyZeUlE8U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Man Right Chea",
+    "artist": "Mystikal",
+    "startTime": 0,
+    "youtubeId": "iEQJZ8Ccpqc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "American Dream",
+    "artist": "Big L",
+    "startTime": 0,
+    "youtubeId": "nZFj1PVL320"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Intergalactic",
+    "artist": "Beastie Boys",
+    "startTime": 0,
+    "youtubeId": "qORYO0atB6g"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mvp",
+    "artist": "Big L",
+    "startTime": 0,
+    "youtubeId": "jGMGTrNgvzs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Nappy Heads",
+    "artist": "Fugees",
+    "startTime": 0,
+    "youtubeId": "s8sNnNRhQ2g"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ring Ring Ring",
+    "artist": "De la Soul",
+    "startTime": 0,
+    "youtubeId": "z_VQQvjanm0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Boys in the Hood",
+    "artist": "N.w.a.",
+    "startTime": 0,
+    "youtubeId": "mYn6Vz9X0VQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Freaky Tales",
+    "artist": "Too $hort",
+    "startTime": 0,
+    "youtubeId": "F0fkzqLt3Jk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mind of a Lunatic",
+    "artist": "Geto Boys",
+    "startTime": 0,
+    "youtubeId": "OiW-ItoEM88"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Crooklyn",
+    "artist": "Crooklyn Dodgers (special Ed, Masta Ace & Buckshot)",
+    "startTime": 0,
+    "youtubeId": "a2pzmty3LVs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "It Takes Two",
+    "artist": "Rob Base & Dj Ez Rock",
+    "startTime": 0,
+    "youtubeId": "phOW-CZJWT0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Stakes Is High",
+    "artist": "De la Soul",
+    "startTime": 0,
+    "youtubeId": "radJQyaC5kY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Ain't Goin' Out Like That",
+    "artist": "Cypress Hill",
+    "startTime": 0,
+    "youtubeId": "q7p-ihYOG5s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "It's Funky Enough",
+    "artist": "The D.o.c",
+    "startTime": 0,
+    "youtubeId": "UiPbeIXZpD4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I'm Bad",
+    "artist": "Ll Cool J",
+    "startTime": 0,
+    "youtubeId": "oVDfyc2lh4Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "\"have a Nice Day\"",
+    "artist": "Roxanne Shante",
+    "startTime": 0,
+    "youtubeId": "5QkEHUMmpyM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Got Cha Opin",
+    "artist": "Black Moon",
+    "startTime": 0,
+    "youtubeId": "dceorz43MwY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Who Got Da Props",
+    "artist": "Black Moon",
+    "startTime": 0,
+    "youtubeId": "58lZYDxHRV8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Wrath of My Madness",
+    "artist": "Queen Latifah",
+    "startTime": 0,
+    "youtubeId": "aCXGfft5Y-c"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "One Day",
+    "artist": "U.g.k",
+    "startTime": 0,
+    "youtubeId": "uu5P4pOUuYk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Nas Is Like",
+    "artist": "Nas",
+    "startTime": 0,
+    "youtubeId": "VC4ORS5n9Hg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Microphone Fiend",
+    "artist": "Eric B. & Rakim",
+    "startTime": 0,
+    "youtubeId": "uPfIIn5V_LQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Juice",
+    "artist": "Eric B. & Rakim",
+    "startTime": 0,
+    "youtubeId": "OPkWYTUiPTo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Used to Love H.e.r.",
+    "artist": "Common",
+    "startTime": 0,
+    "youtubeId": "TrUERC2Zk64"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Brooklyn Zoo",
+    "artist": "Ol' Dirty Bastard",
+    "startTime": 0,
+    "youtubeId": "GRblYfKwa88"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Slow Down",
+    "artist": "Brand Nubian",
+    "startTime": 0,
+    "youtubeId": "asVzJUPvTsQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Symphony",
+    "artist": "Marley Marl",
+    "startTime": 0,
+    "youtubeId": "62gl8dtMjCw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "You Never Knew",
+    "artist": "Hieroglyphics",
+    "startTime": 0,
+    "youtubeId": "2A7E0zz94f8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Pull Over",
+    "artist": "Trina",
+    "startTime": 0,
+    "youtubeId": "grmJsiGf5Bk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Let's Talk About Sex",
+    "artist": "Salt N Pepa",
+    "startTime": 0,
+    "youtubeId": "qzfo4txaQJA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Second Round K.o.",
+    "artist": "Canibus",
+    "startTime": 0,
+    "youtubeId": "z63cQKWlDgQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Drop",
+    "artist": "The Pharcyde",
+    "startTime": 0,
+    "youtubeId": "wqVsfGQ_1SU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Feel Me Flow",
+    "artist": "Naughty By Nature",
+    "startTime": 0,
+    "youtubeId": "SLSbWDVI_pw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Code of the Street",
+    "artist": "Gang Starr",
+    "startTime": 0,
+    "youtubeId": "u1kwZUeog30"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Eye Know",
+    "artist": "De la Soul",
+    "startTime": 0,
+    "youtubeId": "q9jCsOCfUUg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Say No Go",
+    "artist": "De la Soul",
+    "startTime": 0,
+    "youtubeId": "QLoDlBwL2T4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Shoop",
+    "artist": "Salt-N-Pepa",
+    "startTime": 0,
+    "youtubeId": "4vaN01VLYSQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mr. Wendal -",
+    "artist": "Arrested Development",
+    "startTime": 0,
+    "youtubeId": "FMz79H8JotQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Gold Digger",
+    "artist": "Kanye West",
+    "startTime": 0,
+    "youtubeId": "6vwNcNOTVzY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dead & Gone",
+    "artist": "T.i.",
+    "startTime": 0,
+    "youtubeId": "6mEx9FtuN0k"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Touch the Sky",
+    "artist": "Kanye West",
+    "startTime": 0,
+    "youtubeId": "YkwQbuAGLj4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Smokin' Me Out",
+    "artist": "Warren G",
+    "startTime": 0,
+    "youtubeId": "xrrGi_VGvzc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Goodies",
+    "artist": "Ciara",
+    "startTime": 0,
+    "youtubeId": "YtC92pzp5vw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Life Goes on Lyrics",
+    "artist": "Tupac",
+    "startTime": 0,
+    "youtubeId": "edaBh-VNTBQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Breakadawn",
+    "artist": "De la Soul",
+    "startTime": 0,
+    "youtubeId": "2WbSBLplJS0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Down 4 My Niggaz (feat. Magic & Snoop Dogg) 2000",
+    "artist": "C-Murder",
+    "startTime": 0,
+    "youtubeId": "TDQLcu7HqHE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Pray for Me Lyrics",
+    "artist": "Joe Budden",
+    "startTime": 0,
+    "youtubeId": "yfG_TdnZep4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Method Man",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "PEnwXYJcSZc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Freaks Come Out At Night",
+    "artist": "Whodini",
+    "startTime": 0,
+    "youtubeId": "FxwrLLlQwBw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Haunted House of Rock",
+    "artist": "Whodini",
+    "startTime": 0,
+    "youtubeId": "bgK8aex4wHA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Everything's Gonna Be Alright",
+    "artist": "Naughty By Nature",
+    "startTime": 0,
+    "youtubeId": "DoSdfhaMXQU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ego Trippin' (part Two)",
+    "artist": "De la Soul",
+    "startTime": 0,
+    "youtubeId": "eu1g18U1_6s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Something Good",
+    "artist": "Ugk (underground Kingz)",
+    "startTime": 0,
+    "youtubeId": "3_5S2sUOj2Y"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Danger",
+    "artist": "Blahzay Blahzay",
+    "startTime": 0,
+    "youtubeId": "x7uJzdu7Pak"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Doin' It",
+    "artist": "Ll Cool J",
+    "startTime": 0,
+    "youtubeId": "OqEksaLoZYQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "On My Block",
+    "artist": "Scarface",
+    "startTime": 0,
+    "youtubeId": "DHyqs0PoBgE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Flavor of the Month",
+    "artist": "Black Sheep",
+    "startTime": 0,
+    "youtubeId": "F01fzPwBwc4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Cha Cha Cha",
+    "artist": "Mc Lyte",
+    "startTime": 0,
+    "youtubeId": "F2_y5ECaQUc"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sugarhill",
+    "artist": "Az Ft. Miss Jones",
+    "startTime": 0,
+    "youtubeId": "uKRcCyAOHWk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Da Rockwilder",
+    "artist": "Method Man, Redman",
+    "startTime": 0,
+    "youtubeId": "WCYy8jpp7R8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "You Know How We Do It",
+    "artist": "Ice Cube",
+    "startTime": 0,
+    "youtubeId": "rzRqEWJYwX4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Everyday Struggle",
+    "artist": "The Notorious B.i.g.",
+    "startTime": 0,
+    "youtubeId": "Uz5o4EjCNLg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Cell Therapy",
+    "artist": "Goodie Mob",
+    "startTime": 0,
+    "youtubeId": "OGy4bmG5SJw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Beware",
+    "artist": "Big Pun",
+    "startTime": 0,
+    "youtubeId": "bWze_JdO57s"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Real Hip Hop",
+    "artist": "Das Efx",
+    "startTime": 0,
+    "youtubeId": "Jxg6FckcesI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mic Checka",
+    "artist": "Das Efx",
+    "startTime": 0,
+    "youtubeId": "BXSBk_ebq-A"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Scarface",
+    "artist": "Never Seen a Man Cry",
+    "startTime": 0,
+    "youtubeId": "QQeN-OXZrLo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Mathematics",
+    "artist": "Mos Def",
+    "startTime": 0,
+    "youtubeId": "6v0hk4FGTDU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Don't Sweat the Technique",
+    "artist": "Eric B. & Rakim",
+    "startTime": 0,
+    "youtubeId": "6Y1Emb7Jyks"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Murder Was the Case",
+    "artist": "Snoop Dogg",
+    "startTime": 0,
+    "youtubeId": "oGFVySHbeqA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Around the Way Girl",
+    "artist": "Ll Cool J",
+    "startTime": 0,
+    "youtubeId": "Sm36viw6q1U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Baknaffek",
+    "artist": "Das Efx",
+    "startTime": 0,
+    "youtubeId": "yTFJxybGW_o"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ambitionz Az a Ridah",
+    "artist": "2pac",
+    "startTime": 0,
+    "youtubeId": "VZ7fFtsIE-8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Bring the Pain",
+    "artist": "Method Man",
+    "startTime": 0,
+    "youtubeId": "T0BlXy3Roj4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Still",
+    "artist": "Geto Boys",
+    "startTime": 0,
+    "youtubeId": "eF8c3BjFWsw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Can It Be All So Simple",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "7m148vZDwJA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Slow Jamz",
+    "artist": "Twista",
+    "startTime": 0,
+    "youtubeId": "h_yJIlzvK0o"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Gravel Pit",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "55aQnea7arY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Jamboree",
+    "artist": "Naughty By Nature",
+    "startTime": 0,
+    "youtubeId": "2P4Ws0Isd7E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Baby Got Back",
+    "artist": "Sir Mix-A-Lot",
+    "startTime": 0,
+    "youtubeId": "X53ZSxkQ3Ho"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Set It Off - Big Daddy Kane",
+    "artist": "Big Daddy Kane",
+    "startTime": 0,
+    "youtubeId": "CikybHxxOB0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "(rock) Superstar",
+    "artist": "Cypress Hill",
+    "startTime": 0,
+    "youtubeId": "W4VpE-0zitU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rap God",
+    "artist": "Eminem",
+    "startTime": 0,
+    "youtubeId": "XbGs_qK2PQA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "I Need a Doctor",
+    "artist": "Dr. Dre",
+    "startTime": 0,
+    "youtubeId": "VA770wpLX-Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "This D.j.",
+    "artist": "Warren G",
+    "startTime": 0,
+    "youtubeId": "jEJa7t4ST0I"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Word Is Bond",
+    "artist": "Brand Nubian",
+    "startTime": 0,
+    "youtubeId": "8ztzZbpreLk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Road to the Riches",
+    "artist": "Kool G Rap & Dj Polo",
+    "startTime": 0,
+    "youtubeId": "-RVQeJPAW2U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Alright",
+    "artist": "Kendrick Lamar",
+    "startTime": 0,
+    "youtubeId": "Z-48u_uWMHY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Looking At the Front Door",
+    "artist": "Main Source",
+    "startTime": 0,
+    "youtubeId": "RNRCQ9eagWQ"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Punks Jump Up to Get Beat Down",
+    "artist": "Brand Nubian",
+    "startTime": 0,
+    "youtubeId": "MMpAq3cB4zs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Fakin' the Funk",
+    "artist": "Main Source",
+    "startTime": 0,
+    "youtubeId": "JLvkEMUPdRk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Eye for An Eye",
+    "artist": "Mobb Deep, Nas & Raekwon",
+    "startTime": 0,
+    "youtubeId": "TLfAIL7VSyY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Poppa Large",
+    "artist": "Ultramagnetic Mc's",
+    "startTime": 0,
+    "youtubeId": "tGkyva_3fy4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sally Got a One Track Mind",
+    "artist": "Diamond D and the Psychotic Neurotics",
+    "startTime": 0,
+    "youtubeId": "1h_ExqClcz8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Public Enemy No. 1",
+    "artist": "Public Enemy",
+    "startTime": 0,
+    "youtubeId": "sOe7HdN7mPA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Atliens",
+    "artist": "Outkast",
+    "startTime": 0,
+    "youtubeId": "ktc9hsSfUck"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Let Me Blow Ya Mind",
+    "artist": "Eve",
+    "startTime": 0,
+    "youtubeId": "Wt88GMJmVk0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "My Hood",
+    "artist": "Jeezy",
+    "startTime": 0,
+    "youtubeId": "zsc5gAeLQ5U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Between Me & You",
+    "artist": "Ja Rule",
+    "startTime": 0,
+    "youtubeId": "P2yJJGA5Fys"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The Format",
+    "artist": "Az",
+    "startTime": 0,
+    "youtubeId": "_YZuCdS5_t0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Soul Survivor",
+    "artist": "Jeezy",
+    "startTime": 0,
+    "youtubeId": "gczBgNB-p1w"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dangerous",
+    "artist": "Busta Rhymes",
+    "startTime": 0,
+    "youtubeId": "4b6P12eiLpo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "My Band",
+    "artist": "D12",
+    "startTime": 0,
+    "youtubeId": "ttWQK5VXskA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Shame on a Nigga",
+    "artist": "Wu-Tang Clan",
+    "startTime": 0,
+    "youtubeId": "EKWZgO2mUm8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Let the Rhythm Hit 'em",
+    "artist": "Eric B. & Rakim",
+    "startTime": 0,
+    "youtubeId": "P2wMJ3Liq5Y"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Poison",
+    "artist": "Bell Biv Devoe",
+    "startTime": 0,
+    "youtubeId": "RcbMW2-Goog"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hot in Herre",
+    "artist": "Nelly",
+    "startTime": 0,
+    "youtubeId": "GeZZr_p6vB8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "You Got Me",
+    "artist": "The Roots",
+    "startTime": 0,
+    "youtubeId": "MJCHeEQV454"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "You Can't Play With My Yo Yo",
+    "artist": "Yo Yo",
+    "startTime": 0,
+    "youtubeId": "89dhI9e_Dcg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "We'll Always Love Big Poppa",
+    "artist": "The Lox",
+    "startTime": 0,
+    "youtubeId": "jY3oTYBZZ3w"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "What's Your Fantasy",
+    "artist": "Ludacris",
+    "startTime": 0,
+    "youtubeId": "mq-Ru6kQhE4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ebonics",
+    "artist": "Big L",
+    "startTime": 0,
+    "youtubeId": "TMeFcVHNT1Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "O.g. Original Gangster",
+    "artist": "Ice T",
+    "startTime": 0,
+    "youtubeId": "scILa5iPBcg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sound of Da Police",
+    "artist": "Krs-One",
+    "startTime": 0,
+    "youtubeId": "9ZrAYxWPN6c"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "How About Some Hardcore",
+    "artist": "M.o.p.",
+    "startTime": 0,
+    "youtubeId": "u7JYQ7vjrRI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Where I'm From",
+    "artist": "Digable Planets",
+    "startTime": 0,
+    "youtubeId": "sl-pjb7y3y0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Who Run It",
+    "artist": "Three 6 Mafia",
+    "startTime": 0,
+    "youtubeId": "My9WTi7PN1I"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Peter Piper",
+    "artist": "Run-D.M.C.",
+    "startTime": 0,
+    "youtubeId": "Sd5gFx001qg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Eazy Er Said Than Dunn",
+    "artist": "Eazy E",
+    "startTime": 0,
+    "youtubeId": "tFJQlFvkmQw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Big Daddy Kane",
+    "artist": "It's Hard Being the Kane",
+    "startTime": 0,
+    "youtubeId": "wtukD_VOGog"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Many Men",
+    "artist": "50 Cent",
+    "startTime": 0,
+    "youtubeId": "5D3crqpClPY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Nothin'",
+    "artist": "N.o.r.e.",
+    "startTime": 0,
+    "youtubeId": "sul16s0VSzs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Just Another Day",
+    "artist": "Queen Latifah",
+    "startTime": 0,
+    "youtubeId": "YkGY5EzA-h4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Summer's Too Hot",
+    "artist": "The Lox",
+    "startTime": 0,
+    "youtubeId": "DR7J8HFICx8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Crooked Smile",
+    "artist": "J. Cole",
+    "startTime": 0,
+    "youtubeId": "fzzMOMkjm8A"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Otha Fish",
+    "artist": "The Pharcyde",
+    "startTime": 0,
+    "youtubeId": "eJunijzmjks"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "99 Problèmes",
+    "artist": "T.i.",
+    "startTime": 0,
+    "youtubeId": "jTU2E34810Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Travelling At the Speed of Thought",
+    "artist": "Ultramagnetic Mc's",
+    "startTime": 0,
+    "youtubeId": "q_wfhfErbSE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dirty South",
+    "artist": "Goodie Mob",
+    "startTime": 0,
+    "youtubeId": "KiuEFG0ZBd8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sweet Black Pussy",
+    "artist": "Dj Quik",
+    "startTime": 0,
+    "youtubeId": "HnG6toN4Fx0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "King of the Hill",
+    "artist": "09. Westside Connection",
+    "startTime": 0,
+    "youtubeId": "0WZKRIdZNBU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Uknowhowwedu",
+    "artist": "Bahamadia",
+    "startTime": 0,
+    "youtubeId": "xyGUesyG7bU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "That's What I'm Looking for",
+    "artist": "Da Brat",
+    "startTime": 0,
+    "youtubeId": "EDExY9TK9Ow"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "All Glocks Down",
+    "artist": "Heather B.",
+    "startTime": 0,
+    "youtubeId": "Dk65Sk6_o-I"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "They Don't Dance No Mo'",
+    "artist": "Goodie Mob",
+    "startTime": 0,
+    "youtubeId": "vDmGnGueik8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Quik Is the Name",
+    "artist": "Dj Quik",
+    "startTime": 0,
+    "youtubeId": "lDba6HBbmqE"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "3 the Hard Way",
+    "artist": "Bahamadia",
+    "startTime": 0,
+    "youtubeId": "JIxNPJqKGS4"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Tonite",
+    "artist": "Dj Quik",
+    "startTime": 0,
+    "youtubeId": "WWSLM2lFjvg"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sittin' on Top of the World",
+    "artist": "Da Brat",
+    "startTime": 0,
+    "youtubeId": "rW2wt4ktlZA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rebel Soul",
+    "artist": "Isis",
+    "startTime": 0,
+    "youtubeId": "XIAOT_QfkBI"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Obie Trice",
+    "artist": "Adrenaline Rush",
+    "startTime": 0,
+    "youtubeId": "8tempSlqMG8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Lifestyles of the Rich and Shameless",
+    "artist": "Lost Boyz",
+    "startTime": 0,
+    "youtubeId": "0D-f01H6Kos"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "6 Feet Deep",
+    "artist": "Geto Boys",
+    "startTime": 0,
+    "youtubeId": "yWYtxd9maQ8"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ryde Or Die, Chick",
+    "artist": "L.o.x., Drag-On, Eve",
+    "startTime": 0,
+    "youtubeId": "fLwyvNjYUdY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Wild Out",
+    "artist": "L.o.x.",
+    "startTime": 0,
+    "youtubeId": "eiTAB7ORK8M"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Do You",
+    "artist": "Heather B",
+    "startTime": 0,
+    "youtubeId": "_iwZC9JK4qU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Black Ice (sky High)",
+    "artist": "Goodie Mob",
+    "startTime": 0,
+    "youtubeId": "F9ULbmCvmxY"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "The People",
+    "artist": "Common",
+    "startTime": 0,
+    "youtubeId": "S7B2VgRShew"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Hoochie Mama",
+    "artist": "2 Live Crew",
+    "startTime": 0,
+    "youtubeId": "IHGDP0Gvs3Q"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "How High",
+    "artist": "Redman & Method Man",
+    "startTime": 0,
+    "youtubeId": "VcEJyFjBwrs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rap Name",
+    "artist": "Obie Trice Feat.eminem",
+    "startTime": 0,
+    "youtubeId": "k0CukaaPmpk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Gangsta Rap Made Me Do It",
+    "artist": "Ice Cube",
+    "startTime": 0,
+    "youtubeId": "1WkvomHrfVo"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Shook Ones Pt. 1",
+    "artist": "Mobb Deep",
+    "startTime": 0,
+    "youtubeId": "3vN-4Xwy-Cw"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Doomsday Rip",
+    "artist": "Mf Doom",
+    "startTime": 0,
+    "youtubeId": "ayfv0SOjvRs"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Dollars & Sense",
+    "artist": "Dj Quik",
+    "startTime": 0,
+    "youtubeId": "U149pZ9xwxM"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "How High Part 2",
+    "artist": "Method Man & Redman",
+    "startTime": 0,
+    "youtubeId": "6kGIeBMbX9Y"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Above the Clouds",
+    "artist": "Gang Starr",
+    "startTime": 0,
+    "youtubeId": "N_4O5iodyOA"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Take It to Da House",
+    "artist": "Trick Daddy Ft. Trina & the Slip-N-Slide Express",
+    "startTime": 0,
+    "youtubeId": "mWF3RWN1G0I"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Ni**as in Paris",
+    "artist": "Jay-Z & Kanye West",
+    "startTime": 0,
+    "youtubeId": "gG_dA32oH44"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Watch Out Now",
+    "artist": "The Beatnuts",
+    "startTime": 0,
+    "youtubeId": "e-TsLuQz3kk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Words I Never Said",
+    "artist": "Lupe Fiasco",
+    "startTime": 0,
+    "youtubeId": "22l1sf5JZD0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Sho Nuff",
+    "artist": "Tela",
+    "startTime": 0,
+    "youtubeId": "GcCaiCkEF_E"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Rapper's Ball",
+    "artist": "E-40",
+    "startTime": 0,
+    "youtubeId": "aqkxWMxaBOU"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "01 Life Is...too Short",
+    "artist": "Too $hort",
+    "startTime": 0,
+    "youtubeId": "_kMc6ELFM1U"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Death Blow",
+    "artist": "Kool Moe Dee",
+    "startTime": 0,
+    "youtubeId": "ZpWvfAN3Yqk"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Proceed",
+    "artist": "The Roots",
+    "startTime": 0,
+    "youtubeId": "O5TUqdxqHS0"
+  },
+  {
+    "genre": "blind-rap-us",
+    "title": "Shake It Fast",
+    "artist": "Mystikal",
+    "startTime": 0,
+    "youtubeId": "Vb2mnDp68S0"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Greatest Love of All",
+    "artist": "Whitney Houston",
+    "startTime": 0,
+    "youtubeId": "IYzlVDlE72w"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Let's Get It on",
+    "artist": "Marvin Gaye",
+    "startTime": 0,
+    "youtubeId": "x6QZn9xiuOE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Forever Mine",
+    "artist": "The O'jays",
+    "startTime": 0,
+    "youtubeId": "rfRKzouM9lo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Please Mr. Postman",
+    "artist": "The Marvelettes",
+    "startTime": 0,
+    "youtubeId": "425GpjTSlS4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Just My Imagination",
+    "artist": "The Temptations",
+    "startTime": 0,
+    "youtubeId": "S13ZLMNQBjc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Filthy Hands",
+    "artist": "Love Ghost",
+    "startTime": 0,
+    "youtubeId": "y2VdsXQPEVI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Cruisin'",
+    "artist": "Smokey Robinson",
+    "startTime": 0,
+    "youtubeId": "Gx77P0VH6FA"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Shining Star",
+    "artist": "The Manhattans",
+    "startTime": 0,
+    "youtubeId": "I_sxBUOR0Kk"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Earth Angel",
+    "artist": "The Penguins",
+    "startTime": 0,
+    "youtubeId": "VJcGi4-n_Yw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Can't Help Myself",
+    "artist": "Four Tops",
+    "startTime": 0,
+    "youtubeId": "EBA6z9sEzAo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "After the Love Has Gone",
+    "artist": "Earth, Wind & Fire",
+    "startTime": 0,
+    "youtubeId": "CUCLNPOjPZw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Love Again",
+    "artist": "Mira",
+    "startTime": 0,
+    "youtubeId": "L9C9WiBBeRk"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Oh Honey",
+    "artist": "Delegation",
+    "startTime": 0,
+    "youtubeId": "BbMzoSVKp1Q"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "My Girl",
+    "artist": "The Temptations",
+    "startTime": 0,
+    "youtubeId": "y3KJ7d2qBoA"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Only You, and You Alone (1955) 4k",
+    "artist": "The Platters",
+    "startTime": 0,
+    "youtubeId": "rAUJSc6unAg"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "As",
+    "artist": "Stevie Wonder",
+    "startTime": 0,
+    "youtubeId": "GYQfWJNWe3I"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Ring, Ring",
+    "artist": "Mira",
+    "startTime": 0,
+    "youtubeId": "mkCaf6tuhGM"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Angel Baby",
+    "artist": "Rosie & the Originals",
+    "startTime": 0,
+    "youtubeId": "9xm3qnh1sck"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "A Song for You",
+    "artist": "Donny Hathaway",
+    "startTime": 0,
+    "youtubeId": "91K2jpmwj9o"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Can't Get Enough of Your Love Baby.",
+    "artist": "Barry White",
+    "startTime": 0,
+    "youtubeId": "x0I6mhZ5wMw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Footsteps in the Dark [part 1 & 2]",
+    "artist": "The Isley Brothers",
+    "startTime": 0,
+    "youtubeId": "WK5uHVJN6EU"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Ladida",
+    "artist": "Mira",
+    "startTime": 0,
+    "youtubeId": "iXYroDymuMk"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "The Great Pretender (1959) 4k",
+    "artist": "The Platters",
+    "startTime": 0,
+    "youtubeId": "RBj2HN2uuNA"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "It's Gonna Take a Miracle",
+    "artist": "Deniece Williams",
+    "startTime": 0,
+    "youtubeId": "YOXCvyfsjB8"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Smoke Gets in Your Eyes",
+    "artist": "The Platters",
+    "startTime": 0,
+    "youtubeId": "H2di83WAOhU"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Only Have Eyes for You",
+    "artist": "The Flamingos",
+    "startTime": 0,
+    "youtubeId": "FvzNeh4Mq1o"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Basit Numaralar",
+    "artist": "Zerrin Özer",
+    "startTime": 0,
+    "youtubeId": "OFWBSpsqYM8"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Lonely Teardrops",
+    "artist": "Jackie Wilson",
+    "startTime": 0,
+    "youtubeId": "2nEfuE8Pw4U"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Thin Line Between Love & Hate - Video",
+    "artist": "The Persuaders",
+    "startTime": 0,
+    "youtubeId": "ULuHJgCos7A"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "The Closer I Get to You",
+    "artist": "Roberta Flack Ft. Donny Hathaway",
+    "startTime": 0,
+    "youtubeId": "_jhYENBxRVo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Use Ta Be My Girl",
+    "artist": "The O'jays",
+    "startTime": 0,
+    "youtubeId": "HkXeTFgJBR8"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Fever",
+    "artist": "Peggy Lee",
+    "startTime": 0,
+    "youtubeId": "REryc1TpeY8"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Given the Weather",
+    "artist": "Ciera Mackenzie",
+    "startTime": 0,
+    "youtubeId": "Rz4tOmewrrM"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Groove With You, Pts. 1 & 2",
+    "artist": "The Isley Brothers",
+    "startTime": 0,
+    "youtubeId": "H765qCD-Zw4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Respect Official Video Winner",
+    "artist": "Aretha Franklin",
+    "startTime": 0,
+    "youtubeId": "U0yIf9Tkgu4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Smokey Robinson & the Miracles",
+    "artist": "The Tracks of My Tears",
+    "startTime": 0,
+    "youtubeId": "rNS6D4hSQdA"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "If You Don't Know Me By Now",
+    "artist": "Harold Melvin & the Blue Notes",
+    "startTime": 0,
+    "youtubeId": "C1Qgh0_JF5o"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Duro",
+    "artist": "Mira",
+    "startTime": 0,
+    "youtubeId": "HRJd_Qhb9k0"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Back Stabbers",
+    "artist": "The O'jays",
+    "startTime": 0,
+    "youtubeId": "UCY6flzgfA4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Twilight Time - Lyrics",
+    "artist": "The Platters",
+    "startTime": 0,
+    "youtubeId": "UGwa2tw7Vws"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Miss You",
+    "artist": "Harold Melvin & the Blue Notes",
+    "startTime": 0,
+    "youtubeId": "p7-quESqRpg"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Almost 25",
+    "artist": "Svetlana",
+    "startTime": 0,
+    "youtubeId": "rzOpzz8r8EM"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Turn Off the Lights",
+    "artist": "Teddy Pendergrass",
+    "startTime": 0,
+    "youtubeId": "PK4wofMj5-k"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Try a Little Tenderness",
+    "artist": "Otis Redding",
+    "startTime": 0,
+    "youtubeId": "CjO7qdADCyQ"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Midnight Haze",
+    "artist": "Desmond Cheese",
+    "startTime": 0,
+    "youtubeId": "b6TaalRVi54"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Somebody Loves You Baby",
+    "artist": "Patti Labelle",
+    "startTime": 0,
+    "youtubeId": "ormnL7n-bPg"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Dream on Dreamer",
+    "artist": "The Brand New Heavies",
+    "startTime": 0,
+    "youtubeId": "FB8nIGKbpJY"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Exhale",
+    "artist": "Whitney Houston",
+    "startTime": 0,
+    "youtubeId": "wrTuV4Szxzo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Someone to Love",
+    "artist": "Jon B.",
+    "startTime": 0,
+    "youtubeId": "3geit04i9DY"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I'll Give All My Love to You",
+    "artist": "Keith Sweat",
+    "startTime": 0,
+    "youtubeId": "MC6YLqio-bI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Not Gon Cry - Music Video",
+    "artist": "Mary J. Blige",
+    "startTime": 0,
+    "youtubeId": "Xxk4e59M8og"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Power of Love",
+    "artist": "Luther Vandross",
+    "startTime": 0,
+    "youtubeId": "LlLsbL2LJKw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "All 4 Love",
+    "artist": "Color Me Badd",
+    "startTime": 0,
+    "youtubeId": "PccRs1HR7VI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "You Remind Me",
+    "artist": "Mary J. Blige",
+    "startTime": 0,
+    "youtubeId": "Nia2C6JW4VU"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "You Make Me Wanna...",
+    "artist": "Usher",
+    "startTime": 0,
+    "youtubeId": "bQRzrnH6_HY"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I'm Your Baby Tonight",
+    "artist": "Whitney Houston",
+    "startTime": 0,
+    "youtubeId": "0H-jLOoz-YY"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "No Diggity",
+    "artist": "Blackstreet",
+    "startTime": 0,
+    "youtubeId": "3KL9mRus19o"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Don't Take It Personal",
+    "artist": "Monica",
+    "startTime": 0,
+    "youtubeId": "asXau88O5Is"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Belong to You",
+    "artist": "Toni Braxton",
+    "startTime": 0,
+    "youtubeId": "GkKrZslx0vE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "You're the One",
+    "artist": "Swv",
+    "startTime": 0,
+    "youtubeId": "7piC0yg3C7Q"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Running Back to You",
+    "artist": "Vanessa Williams",
+    "startTime": 0,
+    "youtubeId": "d3PzWGLkZLo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Do Me!",
+    "artist": "Bell Biv Devoe",
+    "startTime": 0,
+    "youtubeId": "ZieygZyvw4A"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Spend My Life With You",
+    "artist": "Eric Benét (featuring Tamia)",
+    "startTime": 0,
+    "youtubeId": "Bl3tIXeZRo8"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Nobody's Supposed to Be Here",
+    "artist": "Deborah Cox",
+    "startTime": 0,
+    "youtubeId": "H947PtHmh0Y"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "In My Bed",
+    "artist": "Dru Hill",
+    "startTime": 0,
+    "youtubeId": "_Ixip0K2r10"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Honey",
+    "artist": "Mariah Carey",
+    "startTime": 0,
+    "youtubeId": "w3KOowB4k_k"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Stroke You Up",
+    "artist": "Changing Faces Ft. R. Kelly",
+    "startTime": 0,
+    "youtubeId": "n6GU6HN-M6k"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Stevie Wonder",
+    "artist": "For Your Love",
+    "startTime": 0,
+    "youtubeId": "mq6Lc7TwVIU"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "On & on",
+    "artist": "Erykah Badu",
+    "startTime": 0,
+    "youtubeId": "-CPCs7vVz6s"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Wanna Know",
+    "artist": "Joe",
+    "startTime": 0,
+    "youtubeId": "dJ8VjyPw0qY"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "At Your Best",
+    "artist": "Aaliyah",
+    "startTime": 0,
+    "youtubeId": "8D1Zn-Ij6Mw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Got 'till It's Gone",
+    "artist": "Janet Jackson",
+    "startTime": 0,
+    "youtubeId": "AnyqVRijCNw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "One Sweet Day",
+    "artist": "Mariah Carey, Boyz Ii Men",
+    "startTime": 0,
+    "youtubeId": "UXxRyNvTPr8"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Fantasy",
+    "artist": "Mariah Carey",
+    "startTime": 0,
+    "youtubeId": "qq09UkPRdFY"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Ex-Factor",
+    "artist": "Lauryn Hill",
+    "startTime": 0,
+    "youtubeId": "cE-bnWqLqxE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Free Your Mind",
+    "artist": "En Vogue",
+    "startTime": 0,
+    "youtubeId": "i7iQbBbMAFE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Stay",
+    "artist": "Eternal",
+    "startTime": 0,
+    "youtubeId": "12q2SZTHsCo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Let's Chill",
+    "artist": "Guy",
+    "startTime": 0,
+    "youtubeId": "3Wj8Yxa309E"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Unpretty",
+    "artist": "Tlc",
+    "startTime": 0,
+    "youtubeId": "g2gy1Evb1Kg"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Say My Name",
+    "artist": "Destiny's Child",
+    "startTime": 0,
+    "youtubeId": "sQgd6MccwZc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Twisted",
+    "artist": "Keith Sweat",
+    "startTime": 0,
+    "youtubeId": "cP4yAnbtDZE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "If Your Girl Only Knew",
+    "artist": "Aaliyah",
+    "startTime": 0,
+    "youtubeId": "wG5ilt3Hrt4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I'm Still in Love With You",
+    "artist": "New Edition",
+    "startTime": 0,
+    "youtubeId": "RT1MAzyUkJE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Remember the Time",
+    "artist": "Michael Jackson",
+    "startTime": 0,
+    "youtubeId": "LeiFF0gvqcc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Every Time I Close My Eyes",
+    "artist": "Babyface",
+    "startTime": 0,
+    "youtubeId": "GbrSO81KhBY"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Do Me Right",
+    "artist": "Guy",
+    "startTime": 0,
+    "youtubeId": "JdFceqWv2OI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "D'angelo",
+    "artist": "Lady",
+    "startTime": 0,
+    "youtubeId": "YBB8valskCQ"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "No No No Part 2",
+    "artist": "Destiny's Child Ft. Wyclef Jean",
+    "startTime": 0,
+    "youtubeId": "VSfoD0SQ3cg"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Close to You",
+    "artist": "Maxi Priest",
+    "startTime": 0,
+    "youtubeId": "-G4zRwcmY9o"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Tell Me",
+    "artist": "Groove Theory",
+    "startTime": 0,
+    "youtubeId": "THtqUDitQ4I"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Don't Leave Me",
+    "artist": "Blackstreet",
+    "startTime": 0,
+    "youtubeId": "DBUz2nkOKsc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Hey Mr Dj",
+    "artist": "Zhane",
+    "startTime": 0,
+    "youtubeId": "bFAhwS-NeNo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Waterfalls",
+    "artist": "Tlc",
+    "startTime": 0,
+    "youtubeId": "8WEtxJ4-sh4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Hold on - Music Video",
+    "artist": "En Vogue",
+    "startTime": 0,
+    "youtubeId": "liT8cILFAV4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Anita Baker",
+    "artist": "Body and Soul",
+    "startTime": 0,
+    "youtubeId": "tBcro1Thrsg"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "U Know What's Up",
+    "artist": "Donell Jones",
+    "startTime": 0,
+    "youtubeId": "W2mEjkBmDQo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Just Kickin' It",
+    "artist": "Xscape",
+    "startTime": 0,
+    "youtubeId": "w_BTEFAVwjU"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Heartbreak Hotel",
+    "artist": "Whitney Houston",
+    "startTime": 0,
+    "youtubeId": "xEmdW3_bi4c"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "If I Ever Fall in Love",
+    "artist": "Shai",
+    "startTime": 0,
+    "youtubeId": "caNRc1ER8p4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Don't Walk Away",
+    "artist": "Jade",
+    "startTime": 0,
+    "youtubeId": "wZ9HG0nGe-g"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Adore Mi Amor",
+    "artist": "Color Me Badd",
+    "startTime": 0,
+    "youtubeId": "92NdfSeOLA0"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Will Always Love You",
+    "artist": "Whitney Houston",
+    "startTime": 0,
+    "youtubeId": "3JWTaaS7LdU"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I'm Ready",
+    "artist": "Tevin Campbell",
+    "startTime": 0,
+    "youtubeId": "wrXYlObVQ6g"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "This Is How We Do It",
+    "artist": "Montell Jordan",
+    "startTime": 0,
+    "youtubeId": "0hiUuL5uTKc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Hold You Tight",
+    "artist": "Tara Kemp",
+    "startTime": 0,
+    "youtubeId": "BeZ3QV_IJXc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Caught Out There",
+    "artist": "Kelis",
+    "startTime": 0,
+    "youtubeId": "N3JFwd1bk4Q"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Emotions",
+    "artist": "Mariah Carey",
+    "startTime": 0,
+    "youtubeId": "NrJEFrth27Q"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Why You Get Funky on Me",
+    "artist": "Today",
+    "startTime": 0,
+    "youtubeId": "Ly4KqNdBgO8"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Can't You See (feat. the Notorious B.i.g.)",
+    "artist": "Total",
+    "startTime": 0,
+    "youtubeId": "fqyLnPaz5KA"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Hero",
+    "artist": "Mariah Carey",
+    "startTime": 0,
+    "youtubeId": "0IA3ZvCkRkQ"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Scream",
+    "artist": "Michael Jackson, Janet Jackson",
+    "startTime": 0,
+    "youtubeId": "0P4A1K4lXDo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Angel of Mine",
+    "artist": "Monica",
+    "startTime": 0,
+    "youtubeId": "3eOuK-pYhy4"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Love Shoulda Brought You Home",
+    "artist": "Toni Braxton",
+    "startTime": 0,
+    "youtubeId": "7oc7NnKklfM"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Back At One",
+    "artist": "Brian Mcknight",
+    "startTime": 0,
+    "youtubeId": "rXPfovXw2tw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "End of the Road",
+    "artist": "Boyz Ii Men",
+    "startTime": 0,
+    "youtubeId": "zDKO6XYXioc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "How Deep Is Your Love",
+    "artist": "Dru Hill",
+    "startTime": 0,
+    "youtubeId": "43XWafBLJIM"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Giving You the Benefit",
+    "artist": "Pebbles",
+    "startTime": 0,
+    "youtubeId": "ChvLHqmX27o"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Real Love",
+    "artist": "Mary J Blige",
+    "startTime": 0,
+    "youtubeId": "90c9pEtZquw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I Have Nothing",
+    "artist": "Whitney Houston",
+    "startTime": 0,
+    "youtubeId": "FxYw0XPEoKE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Breakin' My Heart",
+    "artist": "Mint Condition",
+    "startTime": 0,
+    "youtubeId": "OgCv-qrlRrI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Candy Rain",
+    "artist": "Soul for Real",
+    "startTime": 0,
+    "youtubeId": "Cx0xzO73Amo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "If You Love Me",
+    "artist": "Brownstone",
+    "startTime": 0,
+    "youtubeId": "91NExZP5dZI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Feels Good",
+    "artist": "Tony! Toni! Toné!",
+    "startTime": 0,
+    "youtubeId": "Jfoxsfhi-kk"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Bills, Bills, Bills",
+    "artist": "Destiny's Child",
+    "startTime": 0,
+    "youtubeId": "NiF6-0UTqtc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "No Scrubs",
+    "artist": "Tlc",
+    "startTime": 0,
+    "youtubeId": "VyfLER3Z0-Q"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Creep",
+    "artist": "Tlc",
+    "startTime": 0,
+    "youtubeId": "LlZydtG3xqI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Love Takes Time",
+    "artist": "Mariah Carey",
+    "startTime": 0,
+    "youtubeId": "FkDpwF6-QiA"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Baby-Baby-Baby",
+    "artist": "Tlc",
+    "startTime": 0,
+    "youtubeId": "Q2H6pTtEVlo"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Don't Wanna Fall in Love",
+    "artist": "Jane Child",
+    "startTime": 0,
+    "youtubeId": "zWd__w5UWVc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "All My Life",
+    "artist": "K-Ci & Jojo",
+    "startTime": 0,
+    "youtubeId": "DXvMT_mVbqw"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Live and Learn",
+    "artist": "Joe Public",
+    "startTime": 0,
+    "youtubeId": "TbMKTZbUxzI"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "I'll Make Love to You",
+    "artist": "Boyz Ii Men",
+    "startTime": 0,
+    "youtubeId": "fV8vB1BB2qc"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Thong Song",
+    "artist": "Sisqo",
+    "startTime": 0,
+    "youtubeId": "Oai1V7kaFBk"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Nobody",
+    "artist": "Keith Sweat Feat. Athena Cage",
+    "startTime": 0,
+    "youtubeId": "FMar1ifzdmk"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "When Can I See You",
+    "artist": "Babyface",
+    "startTime": 0,
+    "youtubeId": "Ee9SCW91urE"
+  },
+  {
+    "genre": "blind-rnb",
+    "title": "Where My Girls At",
+    "artist": "702",
+    "startTime": 0,
+    "youtubeId": "3lO5eGEnyRA"
+  },
+  {
     "genre": "blind-rock",
     "title": "Bohemian Rhapsody",
     "artist": "Queen",
@@ -9593,6 +13805,573 @@ export const blindTracks = [
     "artist": "1503cowey",
     "startTime": 0,
     "youtubeId": "y19lPk-vqCg"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Holy Wars...the Punishment Due",
+    "artist": "Megadeth",
+    "startTime": 0,
+    "youtubeId": "9d4ui9q7eDM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "One",
+    "artist": "Metallica",
+    "startTime": 0,
+    "youtubeId": "EzgGTTtR0kc"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "\"paranoid\" Birmingham 2012",
+    "artist": "Black Sabbath",
+    "startTime": 0,
+    "youtubeId": "cen1SvpTsYk"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Enter Sandman",
+    "artist": "Metallica",
+    "startTime": 0,
+    "youtubeId": "CD-E-LDc384"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Painkiller",
+    "artist": "Judas Priest",
+    "startTime": 0,
+    "youtubeId": "nM__lPTWThU"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Chop Suey!",
+    "artist": "System of a Down",
+    "startTime": 0,
+    "youtubeId": "CSvFpBOe8eY"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Holy Diver",
+    "artist": "Dio",
+    "startTime": 0,
+    "youtubeId": "tTO1n7GNXyM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Pantera",
+    "artist": "Cemetery Gates",
+    "startTime": 0,
+    "youtubeId": "1OYw7FPB7CE"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "The Four Horsemen",
+    "artist": "Metallica",
+    "startTime": 0,
+    "youtubeId": "C4nCy5CITc8"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Back in Black",
+    "artist": "AC/DC",
+    "startTime": 0,
+    "youtubeId": "pAgnJDJN4VA"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Walk",
+    "artist": "Pantera",
+    "startTime": 0,
+    "youtubeId": "AkFqg5wAuFk"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Peace Sells Music Video Full!!!",
+    "artist": "Megadeth",
+    "startTime": 0,
+    "youtubeId": "5qmCuwDYidw"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Nightmare",
+    "artist": "Avenged Sevenfold",
+    "startTime": 0,
+    "youtubeId": "94bGzWyHbu0"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "For Whom the Bell Tolls {offical Music Video}",
+    "artist": "Metallica",
+    "startTime": 0,
+    "youtubeId": "17HRV8k1YMw"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Beast and the Harlot",
+    "artist": "Avenged Sevenfold",
+    "startTime": 0,
+    "youtubeId": "9fM3ylFs3hs"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Duality",
+    "artist": "Slipknot",
+    "startTime": 0,
+    "youtubeId": "6fVE8kSM43I"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Seasons in the Abyss",
+    "artist": "Slayer",
+    "startTime": 0,
+    "youtubeId": "rvuO2EvCTAE"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Mouth for War",
+    "artist": "Pantera",
+    "startTime": 0,
+    "youtubeId": "a3JSbOt7CLo"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Laid to Rest",
+    "artist": "Lamb of God",
+    "startTime": 0,
+    "youtubeId": "HL9kaJZw8iw"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Sweet Dreams",
+    "artist": "Marilyn Manson",
+    "startTime": 0,
+    "youtubeId": "QUvVdTlA23w"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "\"mortal Share\" Candlelight/peaceville Records",
+    "artist": "Insomnium",
+    "startTime": 0,
+    "youtubeId": "Q4Fvf6JFP4U"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Bring Me to Life",
+    "artist": "Evanescence",
+    "startTime": 0,
+    "youtubeId": "3YxaaGgTQYM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Toxicity",
+    "artist": "System of a Down",
+    "startTime": 0,
+    "youtubeId": "iywaBOMvYLI"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Dante's Inferno",
+    "artist": "Iced Earth",
+    "startTime": 0,
+    "youtubeId": "LY5WEJ-tiC8"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Tears Don't Fall",
+    "artist": "Bullet for My Valentine",
+    "startTime": 0,
+    "youtubeId": "9sTQ0QdkN3Q"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "The Night",
+    "artist": "Disturbed",
+    "startTime": 0,
+    "youtubeId": "VyctTU_0FiM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Killing in the Name",
+    "artist": "Rage Against the Machine",
+    "startTime": 0,
+    "youtubeId": "bWXazVhlyxQ"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "War Ensemble",
+    "artist": "Slayer",
+    "startTime": 0,
+    "youtubeId": "Y2e47wBWTV8"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Lack of Comprehension",
+    "artist": "Death",
+    "startTime": 0,
+    "youtubeId": "dkKOfB_g5rk"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Down With the Sickness",
+    "artist": "Disturbed",
+    "startTime": 0,
+    "youtubeId": "09LTT0xwdfw"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Walk With Me in Hell",
+    "artist": "Lamb of God",
+    "startTime": 0,
+    "youtubeId": "6NvntVb0Q_o"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Redneck",
+    "artist": "Lamb of God",
+    "startTime": 0,
+    "youtubeId": "oqdZpxkzNvc"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Domination",
+    "artist": "Pantera",
+    "startTime": 0,
+    "youtubeId": "lYPFrXvc2rE"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Victim of Changes",
+    "artist": "Judas Priest",
+    "startTime": 0,
+    "youtubeId": "EKSU1W0ZUmQ"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Wasted Years",
+    "artist": "Iron Maiden",
+    "startTime": 0,
+    "youtubeId": "Ij99dud8-0A"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Through the Fire and Flames",
+    "artist": "Dragonforce",
+    "startTime": 0,
+    "youtubeId": "0jgrCKhxE1s"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Alison Hell",
+    "artist": "Annihilator",
+    "startTime": 0,
+    "youtubeId": "pTYHYglem-M"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Numb",
+    "artist": "Linkin Park",
+    "startTime": 0,
+    "youtubeId": "kXYiU_JCYtU"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "In Waves",
+    "artist": "Trivium",
+    "startTime": 0,
+    "youtubeId": "0Xfvk028Kv0"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Breaking the Law",
+    "artist": "Judas Priest",
+    "startTime": 0,
+    "youtubeId": "L397TWLwrUU"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Under and Over It",
+    "artist": "Five Finger Death Punch",
+    "startTime": 0,
+    "youtubeId": "ZLk75fFXqH4"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Bleed",
+    "artist": "Angel Dust",
+    "startTime": 0,
+    "youtubeId": "9e4xLo56xE4"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Orion",
+    "artist": "Metallica",
+    "startTime": 0,
+    "youtubeId": "-qYqi-EMErU"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Throes of Perdition",
+    "artist": "Trivium",
+    "startTime": 0,
+    "youtubeId": "UR7k3XnvbU0"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Art of Life",
+    "artist": "X Japan",
+    "startTime": 0,
+    "youtubeId": "eIyileQzcug"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Welcome to the Jungle",
+    "artist": "Guns N' Roses",
+    "startTime": 0,
+    "youtubeId": "o1tj2zJ2Wvg"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "B.y.o.b.",
+    "artist": "System of a Down",
+    "startTime": 0,
+    "youtubeId": "zUzd9KyIDrM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Bulls on Parade",
+    "artist": "Rage Against the Machine",
+    "startTime": 0,
+    "youtubeId": "3L4YrGaR8E4"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "P.l.u.c.k Lyrics",
+    "artist": "System of a Down",
+    "startTime": 0,
+    "youtubeId": "IVfXRmw5QEY"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Freak on a Leash",
+    "artist": "Korn",
+    "startTime": 0,
+    "youtubeId": "jRGrNDV2mKc"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Blind",
+    "artist": "Korn",
+    "startTime": 0,
+    "youtubeId": "SGK00Q7xx-s"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Thunderstruck",
+    "artist": "AC/DC",
+    "startTime": 0,
+    "youtubeId": "v2AC41dglnM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Sweet Child O' Mine",
+    "artist": "Guns N' Roses",
+    "startTime": 0,
+    "youtubeId": "1w7OgIMMRc4"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Electric Eye",
+    "artist": "Judas Priest",
+    "startTime": 0,
+    "youtubeId": "yMVV_HsHcX0"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Y'all Want a Single",
+    "artist": "Korn",
+    "startTime": 0,
+    "youtubeId": "ECE27vtp4WU"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Hangar 18",
+    "artist": "Megadeth",
+    "startTime": 0,
+    "youtubeId": "B-oU2xlViRQ"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Disposable Heroes",
+    "artist": "Metallica",
+    "startTime": 0,
+    "youtubeId": "tRqCOIsTx8M"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Black Label -Live At Download- High Definition",
+    "artist": "Lamb of God",
+    "startTime": 0,
+    "youtubeId": "Qf0589ViXt8"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Metal Az Esz",
+    "artist": "Pokolgep",
+    "startTime": 0,
+    "youtubeId": "OF7PRts82IQ"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Sound City - From Can to Can't",
+    "artist": "Corey Taylor",
+    "startTime": 0,
+    "youtubeId": "RTxAS4jGsyU"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Papercut",
+    "artist": "Linkin Park",
+    "startTime": 0,
+    "youtubeId": "vjVkXlxsO8Q"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Pull Harder on the Strings of Your Martyr",
+    "artist": "Trivium",
+    "startTime": 0,
+    "youtubeId": "tX226Db63ZE"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "5 Minutes Alone",
+    "artist": "Pantera",
+    "startTime": 0,
+    "youtubeId": "7m7njvwB-Ks"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "In My Darkest Hour",
+    "artist": "Megadeth",
+    "startTime": 0,
+    "youtubeId": "S6LL5iA6y9o"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "The Odyssey",
+    "artist": "Symphony X",
+    "startTime": 0,
+    "youtubeId": "MaN3pwBsRf8"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "In the Shadow of Our Pale Companion",
+    "artist": "Agalloch",
+    "startTime": 0,
+    "youtubeId": "7Yo9zPfmVEc"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Antichrist Superstar",
+    "artist": "Marilyn Manson",
+    "startTime": 0,
+    "youtubeId": "NPQD7KxutcM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Bat Country",
+    "artist": "Avenged Sevenfold",
+    "startTime": 0,
+    "youtubeId": "IHS3qJdxefY"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "The Unforgiven",
+    "artist": "Metallica",
+    "startTime": 0,
+    "youtubeId": "Ckom3gf57Yw"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Ropes",
+    "artist": "In Flames",
+    "startTime": 0,
+    "youtubeId": "B66G9hVd57I"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Touch of Hate",
+    "artist": "Graveworm",
+    "startTime": 0,
+    "youtubeId": "EAZetBh2-oM"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Coming Undone",
+    "artist": "Korn",
+    "startTime": 0,
+    "youtubeId": "CSJXle3LP_Q"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "My Way",
+    "artist": "Limp Bizkit",
+    "startTime": 0,
+    "youtubeId": "Dn8vzTsnPps"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Oblivion",
+    "artist": "Mastodon",
+    "startTime": 0,
+    "youtubeId": "s6WGNd8QR-U"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Rainbow in the Dark",
+    "artist": "Dio",
+    "startTime": 0,
+    "youtubeId": "qcWKZTI9OC4"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Ghost of Perdition",
+    "artist": "Opeth",
+    "startTime": 0,
+    "youtubeId": "MDBykpSXsSE"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Beyond the Space, Beyond the Time",
+    "artist": "[symphonic Power Metal] Pathfinder",
+    "startTime": 0,
+    "youtubeId": "mf2fCD1hrow"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "Blow Me Away",
+    "artist": "Breaking Benjamin",
+    "startTime": 0,
+    "youtubeId": "4YshHpybh2I"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "\"n.i.b.\" From the End",
+    "artist": "Black Sabbath",
+    "startTime": 0,
+    "youtubeId": "Zxjz6VhUOr8"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "\"children of the Grave\" From the End",
+    "artist": "Black Sabbath",
+    "startTime": 0,
+    "youtubeId": "zUT730G-xvA"
+  },
+  {
+    "genre": "blind-metal",
+    "title": "\"no More Tears\"",
+    "artist": "Ozzy Osbourne",
+    "startTime": 0,
+    "youtubeId": "CprfjfN5PRs"
   },
   {
     "genre": "blind-electro",
@@ -12073,6 +16852,2099 @@ export const blindTracks = [
     "youtubeId": "L-mRcnF5tSc"
   },
   {
+    "genre": "blind-latino",
+    "title": "Beéle, Westcol, Ovy on the Drums",
+    "artist": "W Sound 05 \"la Plena\"",
+    "startTime": 0,
+    "youtubeId": "F1_aOX0acbY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Katteyes X Kidd Voodoo",
+    "artist": "Ponte Lokita",
+    "startTime": 0,
+    "youtubeId": "oNAx3WJiEsY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Una Aventura",
+    "artist": "Ozuna",
+    "startTime": 0,
+    "youtubeId": "AhSEA30GSOw"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "+57",
+    "artist": "Karol G, Feid, Dfzm Ft. Ovy on the Drums, J Balvin, Maluma, Ryan Castro, Blessd",
+    "startTime": 0,
+    "youtubeId": "5r5UePOgMQU"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Dai Dai",
+    "artist": "Shakira, Burna Boy",
+    "startTime": 0,
+    "youtubeId": "fcnDmrtj6Sk"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Ola Mi Chica",
+    "artist": "Timebelle X Mc Mami",
+    "startTime": 0,
+    "youtubeId": "v21PoJWrBcw"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Si No Es Contigo",
+    "artist": "Cris Mj",
+    "startTime": 0,
+    "youtubeId": "vX1fgqKXSsk"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Capaz",
+    "artist": "Alleh & Yorghaki",
+    "startTime": 0,
+    "youtubeId": "cMhT1SqxqHY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Vitamina",
+    "artist": "Jombriel, Dfzm",
+    "startTime": 0,
+    "youtubeId": "l0H-YaOaIIY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Top Diesel",
+    "artist": "Beéle",
+    "startTime": 0,
+    "youtubeId": "8H61_9M6IUs"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Qué Pasaría...",
+    "artist": "Rauw Alejandro, Bad Bunny",
+    "startTime": 0,
+    "youtubeId": "g08y_x83d5E"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Sin Ti",
+    "artist": "Mago Sol",
+    "startTime": 0,
+    "youtubeId": "m3NIoSOi7_g"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Mi Refe",
+    "artist": "Beéle, Ovy on the Drums",
+    "startTime": 0,
+    "youtubeId": "w8l33K5D5CI"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Papasito",
+    "artist": "Karol G",
+    "startTime": 0,
+    "youtubeId": "15iEJ0qY_70"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "No Tiene Sentido",
+    "artist": "Beéle",
+    "startTime": 0,
+    "youtubeId": "HL9VoQ-er_U"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Gata Only",
+    "artist": "Floyymenor, Cris Mj",
+    "startTime": 0,
+    "youtubeId": "-r687V8yqKY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Dalinda",
+    "artist": "Alex Mica",
+    "startTime": 0,
+    "youtubeId": "ECIU3SQyUU4"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Quédate",
+    "artist": "Beéle",
+    "startTime": 0,
+    "youtubeId": "0ElD2qJ5ZoU"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Khé?",
+    "artist": "Rauw Alejandro, Romeo Santos",
+    "startTime": 0,
+    "youtubeId": "7SNycTMOF74"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Baile Inolvidable",
+    "artist": "Bad Bunny",
+    "startTime": 0,
+    "youtubeId": "a1Femq4NPxs"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Te Quería Ver",
+    "artist": "Alemán, Neton Vega",
+    "startTime": 0,
+    "youtubeId": "Fu3u83byc5A"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Si Antes Te Hubiera Conocido",
+    "artist": "Karol G",
+    "startTime": 0,
+    "youtubeId": "MgsdDfdGdHc"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "En Privado",
+    "artist": "Xavi, Manuel Turizo",
+    "startTime": 0,
+    "youtubeId": "kE1-O0tU-UU"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Dtmf",
+    "artist": "Bad Bunny",
+    "startTime": 0,
+    "youtubeId": "v9T_MGfzq7I"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Tqg",
+    "artist": "Karol G, Shakira",
+    "startTime": 0,
+    "youtubeId": "jZGpkLElSu8"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Samba",
+    "artist": "Andreea Banica Feat. Dony",
+    "startTime": 0,
+    "youtubeId": "uv8nGq-XMQM"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Sobelove",
+    "artist": "Beéle",
+    "startTime": 0,
+    "youtubeId": "dIUX2IfPR8M"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Kapo",
+    "artist": "Uwaie",
+    "startTime": 0,
+    "youtubeId": "spbagny8OjM"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Luna",
+    "artist": "Feid, Atl Jacob",
+    "startTime": 0,
+    "youtubeId": "x2oUajHp8pg"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Bailando Bachata",
+    "artist": "Chayanne",
+    "startTime": 0,
+    "youtubeId": "dsLjyLn859g"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Kapo",
+    "artist": "Ohnana",
+    "startTime": 0,
+    "youtubeId": "lmDfmilZ4Xo"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Lala",
+    "artist": "Myke Towers",
+    "startTime": 0,
+    "youtubeId": "BVdngsy95mY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Ramen Para Dos",
+    "artist": "Maria Becerra, Paulo Londra, Xross",
+    "startTime": 0,
+    "youtubeId": "9Gjlrd_YqaE"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "J Abdiel, de la Rose, Yan Block, Jay Wheeler, Izaak",
+    "artist": "Wya Remix Red",
+    "startTime": 0,
+    "youtubeId": "g5Ow-kFPtLI"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "La Luna",
+    "artist": "Lidia Buble X Jay Maly X Costi",
+    "startTime": 0,
+    "youtubeId": "4U3zYBv2y7g"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Soltera",
+    "artist": "Shakira",
+    "startTime": 0,
+    "youtubeId": "oBofuVYDoG4"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Loco",
+    "artist": "Neton Vega",
+    "startTime": 0,
+    "youtubeId": "z7-bDzJbtis"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Mírame",
+    "artist": "Blessd Ovy on the Drums",
+    "startTime": 0,
+    "youtubeId": "zcw8NlHljF4"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Stereo Love",
+    "artist": "Edward Maya Feat. Vika Jigulina",
+    "startTime": 0,
+    "youtubeId": "sCfdE36OPsU"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Latina Foreva",
+    "artist": "Karol G",
+    "startTime": 0,
+    "youtubeId": "BgMU9Vuj17Y"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Bella",
+    "artist": "Lucky Brown & Jere Klein",
+    "startTime": 0,
+    "youtubeId": "EdJyh26157U"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Yogurcito",
+    "artist": "Blessd",
+    "startTime": 0,
+    "youtubeId": "CHXzLUzzW5c"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Peso Pluma, Anitta",
+    "artist": "Bellakeo",
+    "startTime": 0,
+    "youtubeId": "fOT0BUpITw8"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Frente Al Mar",
+    "artist": "Beéle",
+    "startTime": 0,
+    "youtubeId": "IryOLXtyTRU"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Santa",
+    "artist": "Rvssian, Rauw Alejandro, Ayra Starr",
+    "startTime": 0,
+    "youtubeId": "9V_HpS9p4QY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Mi Ex Tenía Razón",
+    "artist": "Karol G",
+    "startTime": 0,
+    "youtubeId": "VBcs8DZxBGc"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "I Miss You",
+    "artist": "Beéle",
+    "startTime": 0,
+    "youtubeId": "BrGl81E4ZOc"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Eoo",
+    "artist": "Bad Bunny",
+    "startTime": 0,
+    "youtubeId": "myDIeOjqQos"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Morena",
+    "artist": "Beéle",
+    "startTime": 0,
+    "youtubeId": "4dyjL34qDis"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Se Me Olvida",
+    "artist": "Feid, Maisak",
+    "startTime": 0,
+    "youtubeId": "ROgcM9-N9jM"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Peligrosa",
+    "artist": "Floyymenor",
+    "startTime": 0,
+    "youtubeId": "LW5oQl0CxdQ"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Corazón Roto Pt.3",
+    "artist": "Brray, Anuel Aa, Chencho Corleone, Jhayco, Ryan Castro",
+    "startTime": 0,
+    "youtubeId": "TK8M7zsYAFE"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Milagros",
+    "artist": "Karol G",
+    "startTime": 0,
+    "youtubeId": "5SqxM864Fy8"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Hiekka",
+    "artist": "Nicky Jam X Beéle",
+    "startTime": 0,
+    "youtubeId": "0B1ujEFubrE"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Normal",
+    "artist": "Feid",
+    "startTime": 0,
+    "youtubeId": "oD5f55ohsc4"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Nicky Jam X Beéle",
+    "artist": "Calor",
+    "startTime": 0,
+    "youtubeId": "B6bDkrFLi64"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Blackout",
+    "artist": "Emilia, Tini, Nicki Nicole",
+    "startTime": 0,
+    "youtubeId": "WMfOaOSz0R4"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Lollipop",
+    "artist": "Darell",
+    "startTime": 0,
+    "youtubeId": "5ospiemGG3M"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Orión",
+    "artist": "Boza, Elena Rose",
+    "startTime": 0,
+    "youtubeId": "fAFiHTyCioI"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Si No Estás",
+    "artist": "Iñigo Quintero",
+    "startTime": 0,
+    "youtubeId": "vldYYjCQ7jc"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "El Merengue",
+    "artist": "Marshmello, Manuel Turizo",
+    "startTime": 0,
+    "youtubeId": "25vNYV0qdgA"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Maquillaje Official Video",
+    "artist": "Myke Towers, Renn, Nio García, Yexel",
+    "startTime": 0,
+    "youtubeId": "9j4f67o_5iw"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Tiene",
+    "artist": "Tobal Mj, Lucky Brown",
+    "startTime": 0,
+    "youtubeId": "uP2bFEgbaaA"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Triple Lavada",
+    "artist": "Esau Ortiz",
+    "startTime": 0,
+    "youtubeId": "AT_aOfuEbDI"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Sirenita",
+    "artist": "Ozuna",
+    "startTime": 0,
+    "youtubeId": "JZWuKQFprSQ"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Imagínate",
+    "artist": "Danny Ocean X Kapo",
+    "startTime": 0,
+    "youtubeId": "TVyLcqNg5lY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Si la Gata Se Amotinan",
+    "artist": "Peipper, Doblep, Locuramix",
+    "startTime": 0,
+    "youtubeId": "FeG8e97rEmM"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Resentia",
+    "artist": "Pablo Chill-E",
+    "startTime": 0,
+    "youtubeId": "KGOF8lHbS1U"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Nena Moxita",
+    "artist": "El Bogueto , Yeri Mua , Uzielito Mix",
+    "startTime": 0,
+    "youtubeId": "NhGvn_KMLdM"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Quema",
+    "artist": "Ryan Castro, Peso Pluma",
+    "startTime": 0,
+    "youtubeId": "aTcpp8La4T0"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Daytona",
+    "artist": "Cris Mj",
+    "startTime": 0,
+    "youtubeId": "Ql88PQ4oYbo"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Despechá",
+    "artist": "Rosalía",
+    "startTime": 0,
+    "youtubeId": "5g2hT4GmAGU"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Que Haces",
+    "artist": "Becky G, Manuel Turizo",
+    "startTime": 0,
+    "youtubeId": "xU3OvYoE1rc"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Ando",
+    "artist": "Jere Klein",
+    "startTime": 0,
+    "youtubeId": "LfwVGlW237o"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Cosas Pendientes",
+    "artist": "Maluma",
+    "startTime": 0,
+    "youtubeId": "6vPhcRew8hA"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Classy 101",
+    "artist": "Feid, Young Miko",
+    "startTime": 0,
+    "youtubeId": "cD5T1Y4b7wA"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Después de la Una",
+    "artist": "Cris Mj, Floyymenor, Louki",
+    "startTime": 0,
+    "youtubeId": "2tnYogbWwmY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Soleao",
+    "artist": "Myke Towers & Quevedo",
+    "startTime": 0,
+    "youtubeId": "JgqsAvvwZAQ"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Una Noche",
+    "artist": "Alleh & Yorghaki",
+    "startTime": 0,
+    "youtubeId": "bjw_PUWq9zE"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "M.a.i",
+    "artist": "Milo J",
+    "startTime": 0,
+    "youtubeId": "MldGX_mbS-o"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Volver",
+    "artist": "Piso 21, Marc Anthony Y Beéle",
+    "startTime": 0,
+    "youtubeId": "yTLWGt4e6Hw"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Bby Boo",
+    "artist": "Izaak, Jhayco, Anuel Aa",
+    "startTime": 0,
+    "youtubeId": "MKw2FQ2yKEY"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Cuando Te Vi",
+    "artist": "Maria Becerra, Trueno, Big One",
+    "startTime": 0,
+    "youtubeId": "auDMCMqiW8U"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Gatúbela",
+    "artist": "Karol G, Maldy",
+    "startTime": 0,
+    "youtubeId": "SK37InR9j38"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Yandel 150",
+    "artist": "Yandel, Feid",
+    "startTime": 0,
+    "youtubeId": "WHejvUhX6rk"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Una Vida Pasada",
+    "artist": "Camilo, Carin Leon",
+    "startTime": 0,
+    "youtubeId": "lx6t1zS-bC8"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "Ponte Bonita",
+    "artist": "Cris Mj",
+    "startTime": 0,
+    "youtubeId": "JA92Akt_rQQ"
+  },
+  {
+    "genre": "blind-latino",
+    "title": "La Bebe",
+    "artist": "Yng Lvcas & Peso Pluma",
+    "startTime": 0,
+    "youtubeId": "3mchJ-EW9rM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Three Little Birds",
+    "artist": "Bob Marley & the Wailers",
+    "startTime": 0,
+    "youtubeId": "n4SO7z010JE"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Get Up, Stand Up",
+    "artist": "Bob Marley & the Wailers",
+    "startTime": 0,
+    "youtubeId": "UubfH-1S43k"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "I Can See Clearly Now",
+    "artist": "Jimmy Cliff",
+    "startTime": 0,
+    "youtubeId": "MrHxhQPOO2c"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "It Must Be True Love",
+    "artist": "Toots & the Maytals",
+    "startTime": 0,
+    "youtubeId": "RCjODKqMJuQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Dreamland",
+    "artist": "Bunny Wailer",
+    "startTime": 0,
+    "youtubeId": "1jfoScCnjRY"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "The Harder They Come",
+    "artist": "Jimmy Cliff",
+    "startTime": 0,
+    "youtubeId": "7Znh0OM9jiA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sinsemilla",
+    "artist": "Black Uhuru",
+    "startTime": 0,
+    "youtubeId": "8vCumnMX1HU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Funky Kingston",
+    "artist": "Toots & the Maytals",
+    "startTime": 0,
+    "youtubeId": "U79o7qwul48"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Could You Be Loved",
+    "artist": "Bob Marley & the Wailers",
+    "startTime": 0,
+    "youtubeId": "HGIkImLf11o"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "I Shot the Sheriff",
+    "artist": "Bob Marley & the Wailers",
+    "startTime": 0,
+    "youtubeId": "qsYzKtnvHfs"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Night Nurse",
+    "artist": "Gregory Isaacs",
+    "startTime": 0,
+    "youtubeId": "K6oYyG0KcvQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Bob Marley & the Wailers -",
+    "artist": "Redemption Song",
+    "startTime": 0,
+    "youtubeId": "K_eYsGP7EcE"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sweat",
+    "artist": "Inner Circle",
+    "startTime": 0,
+    "youtubeId": "uc2UEfWjvo8"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Tenement Yard",
+    "artist": "Jacob Miller",
+    "startTime": 0,
+    "youtubeId": "g5sOdcK2hp4"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Reggae Night",
+    "artist": "Jimmy Cliff",
+    "startTime": 0,
+    "youtubeId": "hozj4wzFpqI"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Everything I Own",
+    "artist": "Ken Boothe",
+    "startTime": 0,
+    "youtubeId": "JZHTg26q1Js"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "One Draw",
+    "artist": "Rita Marley",
+    "startTime": 0,
+    "youtubeId": "TOT322nAt2A"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Fisherman Dub",
+    "artist": "Lee Scratch Perry",
+    "startTime": 0,
+    "youtubeId": "PrmYhWsE1d8"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Johnny Be Good",
+    "artist": "Peter Tosh",
+    "startTime": 0,
+    "youtubeId": "AVmfQ4yXzY8"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Confrontation",
+    "artist": "Damian Marley",
+    "startTime": 0,
+    "youtubeId": "iyKdbrsm0Yo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Welcome to Jamrock",
+    "artist": "Damian Marley",
+    "startTime": 0,
+    "youtubeId": "xlCmQcRPtRg"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Bill Lovelady",
+    "artist": "One More Reggae for the Road",
+    "startTime": 0,
+    "youtubeId": "snwKV-Wm8YA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Affairs of the Heart",
+    "artist": "Damian \"jr. Gong\" Marley",
+    "startTime": 0,
+    "youtubeId": "HT2789urycI"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Set Up Shop",
+    "artist": "Damian \"jr. Gong\" Marley",
+    "startTime": 0,
+    "youtubeId": "tvy5TGLUls8"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Ghetto Youth",
+    "artist": "Damian Marley",
+    "startTime": 0,
+    "youtubeId": "chjgX77Nquk"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Violence in the Streets",
+    "artist": "Julian Marley",
+    "startTime": 0,
+    "youtubeId": "r-irzi9a2qM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Rasta Love",
+    "artist": "Protoje Ft. Ky-Mani Marley",
+    "startTime": 0,
+    "youtubeId": "AkWXXGe49cw"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "My Eyes Are Red",
+    "artist": "Laid Blak",
+    "startTime": 0,
+    "youtubeId": "R5aZxK1lnmw"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Let the Fire Burn",
+    "artist": "Ras Cricket",
+    "startTime": 0,
+    "youtubeId": "behRoYDAa3k"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Ju Mer Dom Spottar",
+    "artist": "Kapten Röd",
+    "startTime": 0,
+    "youtubeId": "MbPNwzFNQ7E"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Fumando Vamos a Casa!!",
+    "artist": "Zona Ganjah",
+    "startTime": 0,
+    "youtubeId": "jsL_3Lui1_A"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "I Can See Clearly Now",
+    "artist": "Johnny Nash",
+    "startTime": 0,
+    "youtubeId": "FscIgtDJFXg"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Wayne Wade",
+    "artist": "Lady",
+    "startTime": 0,
+    "youtubeId": "kqDL5DsmWOk"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Eeak a Mouse",
+    "artist": "Ganja Smuggling",
+    "startTime": 0,
+    "youtubeId": "q0VYOcOjryg"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Police in Helicopter",
+    "artist": "Eek a Mouse",
+    "startTime": 0,
+    "youtubeId": "jr66A4NDuYw"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Laid Back",
+    "artist": "Sunshine Reggae",
+    "startTime": 0,
+    "youtubeId": "mPjIC0TRstY"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "No Coke",
+    "artist": "Dr. Alban",
+    "startTime": 0,
+    "youtubeId": "3EHBj5eXXkM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "När Solen Går Ner",
+    "artist": "Aki & Kapten Röd",
+    "startTime": 0,
+    "youtubeId": "ViWjRp4XBrI"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Concrete Jungle",
+    "artist": "Bob Marley",
+    "startTime": 0,
+    "youtubeId": "y07vgARrOUE"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "I Can See Clearly Now",
+    "artist": "Jimmy Cliff",
+    "startTime": 0,
+    "youtubeId": "xzGV9Bl6CGg"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Holiday",
+    "artist": "Damian Marley",
+    "startTime": 0,
+    "youtubeId": "XOQm5Y8pBzM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Rumors",
+    "artist": "Alborosie Ft. Boom Boom Vibration",
+    "startTime": 0,
+    "youtubeId": "TrIxp4VIDag"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Driver",
+    "artist": "Buju Banton",
+    "startTime": 0,
+    "youtubeId": "rSMDu02kVHA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Official Alborosie Video",
+    "artist": "Jah Jah Crown",
+    "startTime": 0,
+    "youtubeId": "YgSw69xukkM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Herbalist",
+    "artist": "Cali P.",
+    "startTime": 0,
+    "youtubeId": "XqHV6cX7gY4"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Who Dem a Program",
+    "artist": "Protoje",
+    "startTime": 0,
+    "youtubeId": "2aeac-fjwt0"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "I & I",
+    "artist": "Protoje",
+    "startTime": 0,
+    "youtubeId": "z8C5nZvwU8c"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Jah Army",
+    "artist": "Stephen Marley Feat. Damian Marley & Buju Banton",
+    "startTime": 0,
+    "youtubeId": "M79KsXmsvec"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Informer",
+    "artist": "Snow",
+    "startTime": 0,
+    "youtubeId": "6aIfxT5h1IM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Dread",
+    "artist": "Protoje",
+    "startTime": 0,
+    "youtubeId": "e-u_8WVnlgM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Reggae Is Coming",
+    "artist": "Gondwana",
+    "startTime": 0,
+    "youtubeId": "KbtlGNtlubs"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Reggae Vibes",
+    "artist": ".shaggy",
+    "startTime": 0,
+    "youtubeId": "kXXJw2Ngwzs"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sensemilla",
+    "artist": "Yellowman",
+    "startTime": 0,
+    "youtubeId": "8PqA0ekm1R8"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Rainy Night Dub",
+    "artist": "Lee Scratch Perry",
+    "startTime": 0,
+    "youtubeId": "SBHucOSjkQs"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Kingston Be Wise",
+    "artist": "Protoje",
+    "startTime": 0,
+    "youtubeId": "FFA5e_1Mrvo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Crazy Girl",
+    "artist": "Half Pint",
+    "startTime": 0,
+    "youtubeId": "lZAkwUyn9L8"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Rest of My Life",
+    "artist": "Soja",
+    "startTime": 0,
+    "youtubeId": "X572Mp_r46E"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Soja",
+    "artist": "Summer Breeze",
+    "startTime": 0,
+    "youtubeId": "dR0k2sAdhTA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Wicked Inna Bed",
+    "artist": "Shabba Ranks",
+    "startTime": 0,
+    "youtubeId": "yQ4RFezhWUo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "King Tubby Meets Rockers Uptown",
+    "artist": "Augustus Pablo",
+    "startTime": 0,
+    "youtubeId": "ztq7-kkygZk"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Revolution",
+    "artist": "Dennis Brown",
+    "startTime": 0,
+    "youtubeId": "EQ_Lq49Gmmo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Rude Boy Jamaican",
+    "artist": "Eek a Mouse",
+    "startTime": 0,
+    "youtubeId": "BrBpewHG-wI"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sister Nancy 1982 Reggae Classic",
+    "artist": "Bam Bam",
+    "startTime": 0,
+    "youtubeId": "auYJ4ggWAKE"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Om Numah Shivaya By Apache Indian",
+    "artist": "Indian Reggae",
+    "startTime": 0,
+    "youtubeId": "MXYha0jsNGA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Boom Draw",
+    "artist": "Julian Marley",
+    "startTime": 0,
+    "youtubeId": "YKhhzGKr_zQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "No Cocaine",
+    "artist": "Alborosie",
+    "startTime": 0,
+    "youtubeId": "aEwhjwGn9rc"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Aswad",
+    "artist": "Don't Turn Around",
+    "startTime": 0,
+    "youtubeId": "AwD2IDKd3Cs"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Richie Spice",
+    "artist": "Marijuana Pon de Corner",
+    "startTime": 0,
+    "youtubeId": "MxTkjv74wlQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Gyptian",
+    "artist": "Sensi",
+    "startTime": 0,
+    "youtubeId": "gHCbuubVGQA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Fantan Mojah",
+    "artist": "Jah Time",
+    "startTime": 0,
+    "youtubeId": "bA38x37McZw"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Little Hero",
+    "artist": "Inna Di Ghetto",
+    "startTime": 0,
+    "youtubeId": "4oqueCDrjvc"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Ras Shiloh",
+    "artist": "Rastaman Up in the Hills",
+    "startTime": 0,
+    "youtubeId": "-i9xDUFMggs"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Linval Thompson",
+    "artist": "I Love Marijuana",
+    "startTime": 0,
+    "youtubeId": "zHDg9GqZQpo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sizzla",
+    "artist": "One Love",
+    "startTime": 0,
+    "youtubeId": "5Qt5rUmJDeo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Marlon Asher",
+    "artist": "Ganja Farmer",
+    "startTime": 0,
+    "youtubeId": "2WsbbiAorEc"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Babylon Too Rough",
+    "artist": "Gregory Isaacs",
+    "startTime": 0,
+    "youtubeId": "kU959L4fLO0"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Don't Worry Be Happy",
+    "artist": "Bobby Mcferrin",
+    "startTime": 0,
+    "youtubeId": "d-diB65scQU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "In the Summertime",
+    "artist": "Shaggy, Rayvon",
+    "startTime": 0,
+    "youtubeId": "nW_MJRscgHE"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"israelites\"",
+    "artist": "Desmond Dekker & the Aces",
+    "startTime": 0,
+    "youtubeId": "mxtfdH3-TQ4"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"the Tide Is High\"",
+    "artist": "The Paragons",
+    "startTime": 0,
+    "youtubeId": "SQXqkiKXiHc"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"baby I'll Be Yours\"",
+    "artist": "The Gaylads",
+    "startTime": 0,
+    "youtubeId": "_mlq55QbU7g"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"the Upsetter\"",
+    "artist": "Lee 'scratch' Perry",
+    "startTime": 0,
+    "youtubeId": "JE4ja5oErfA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"perfidia\"",
+    "artist": "Phyllis Dillon",
+    "startTime": 0,
+    "youtubeId": "ZnXIM3yPhw4"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"soul of England\"",
+    "artist": "Lloyd Charmers",
+    "startTime": 0,
+    "youtubeId": "y2F9h6BxqEA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Liquidator",
+    "artist": "The Harry J All Stars",
+    "startTime": 0,
+    "youtubeId": "OTn01jjEFfY"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sweet Sensation",
+    "artist": "The Melodians",
+    "startTime": 0,
+    "youtubeId": "a0j63hrc2oQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Return of Django",
+    "artist": "The Upsetters",
+    "startTime": 0,
+    "youtubeId": "ax5phXqMjCU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Ok Fred",
+    "artist": "Errol Dunkley",
+    "startTime": 0,
+    "youtubeId": "CgLtd4jhWys"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "It Mek",
+    "artist": "Desmond Dekker & the Aces",
+    "startTime": 0,
+    "youtubeId": "5JXwN1HrnFY"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Money in My Pocket",
+    "artist": "Dennis Brown",
+    "startTime": 0,
+    "youtubeId": "Ultwo-qSbfQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Help Me Make It Through the Night",
+    "artist": "John Holt",
+    "startTime": 0,
+    "youtubeId": "SgTJAyGSPmM"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Hurt So Good",
+    "artist": "Susan Cadogan",
+    "startTime": 0,
+    "youtubeId": "sYA2FLFFl00"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Girlie Girlie",
+    "artist": "Sophia George",
+    "startTime": 0,
+    "youtubeId": "_lx1--_xYqU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Let Your Yeah Be Yeah",
+    "artist": "The Pioneers",
+    "startTime": 0,
+    "youtubeId": "Qx_GDCOdtjw"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Monkey Spanner",
+    "artist": "Dave Barker & Ansel Collins",
+    "startTime": 0,
+    "youtubeId": "227xIbb6qNw"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Suzanne Beware of the Devil",
+    "artist": "Dandy Livingstone",
+    "startTime": 0,
+    "youtubeId": "Z1oKcitiKKU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Elizabethan Reggae",
+    "artist": "Boris Gardiner",
+    "startTime": 0,
+    "youtubeId": "pEQ7Uxw1kJU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "007",
+    "artist": "Desmond Dekker",
+    "startTime": 0,
+    "youtubeId": "jpwH2Y58TeI"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Rudy, a Message to You",
+    "artist": "Dandy Livingstone",
+    "startTime": 0,
+    "youtubeId": "7BwNgQ51hSI"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Wet Dream",
+    "artist": "Max Romeo",
+    "startTime": 0,
+    "youtubeId": "m7xLUXHNw8g"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"rivers of Babylon\"",
+    "artist": "The Melodians",
+    "startTime": 0,
+    "youtubeId": "BXf1j8Hz2bU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"you've Made Me So Very Happy\"",
+    "artist": "Alton Ellis",
+    "startTime": 0,
+    "youtubeId": "b_yI7OpjQsY"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Long Shot Kick de Bucket",
+    "artist": "The Pioneers",
+    "startTime": 0,
+    "youtubeId": "ZivevzNnZyw"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Montego Bay",
+    "artist": "Freddie Notes & the Rudies",
+    "startTime": 0,
+    "youtubeId": "cCbANM4YsT8"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Double Barrel",
+    "artist": "Dave & Ansel Collins",
+    "startTime": 0,
+    "youtubeId": "w94BfHCeTBI"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"stealing Stealing\"",
+    "artist": "John Holt",
+    "startTime": 0,
+    "youtubeId": "uNTJpGWU5ug"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"tonight\"",
+    "artist": "John Holt",
+    "startTime": 0,
+    "youtubeId": "jWoWkKrhqoU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Israelites",
+    "artist": "Desmond Dekker & the Aces",
+    "startTime": 0,
+    "youtubeId": "0wSXTN2EfRo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "The Battle of the Giants",
+    "artist": "The Pioneers",
+    "startTime": 0,
+    "youtubeId": "t2AchKZ-9xQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Everything I Own ( Totp ) 1974",
+    "artist": "Ken Boothe",
+    "startTime": 0,
+    "youtubeId": "fLfT5MuNT-I"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "\"pharaoh's Walk\"",
+    "artist": "Exodus",
+    "startTime": 0,
+    "youtubeId": "1qM0tyr1Ags"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Dennis Brown",
+    "artist": "Money in My Pocket",
+    "startTime": 0,
+    "youtubeId": "O1VbRLBY6vA"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Israelites",
+    "artist": "Desmond Dekker",
+    "startTime": 0,
+    "youtubeId": "dJ_CIqgcEvg"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Pretty Africa",
+    "artist": "Desmond Dekker & the Aces",
+    "startTime": 0,
+    "youtubeId": "AnZDKe8XErg"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sons of Slaves",
+    "artist": "Junior Delgado",
+    "startTime": 0,
+    "youtubeId": "dhIMdQoXwOQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Ram Goat Liver",
+    "artist": "Pluto Shervington",
+    "startTime": 0,
+    "youtubeId": "hrtOFz5EVoE"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Papa Was a Rolling Stone",
+    "artist": "The Pioneers",
+    "startTime": 0,
+    "youtubeId": "FLQl-NLhH8M"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Screaming Target",
+    "artist": "Big Youth",
+    "startTime": 0,
+    "youtubeId": "BQm4sBkGT3s"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Rudy, a Message to You",
+    "artist": "Dandy Livingstone",
+    "startTime": 0,
+    "youtubeId": "OXXOaecD52k"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Sweet and Dandy",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "4n9CzPJqG4I"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Do the Reggay",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "13HREnWb9WU"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Peeping Tom",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "9IJyudxj254"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Bim Today",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "TqlO_WBF9Wo"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Gold and Silver",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "tEUjpkbI63g"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "54-46 That’s My Number",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "wbVuyZEe1fs"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Do the Boogaloo",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "JM-sjpnom7c"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Funky Funky",
+    "artist": "The Maytals",
+    "startTime": 0,
+    "youtubeId": "PpXKLYggMmQ"
+  },
+  {
+    "genre": "blind-reggae",
+    "title": "Hurt So Good",
+    "artist": "Susan Cadogan",
+    "startTime": 0,
+    "youtubeId": "O0LeKs6foYA"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Heartbreaker M/v",
+    "artist": "G-Dragon",
+    "startTime": 0,
+    "youtubeId": "LOXEVd-Z7NE"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Mirotic' Mv",
+    "artist": "Tvxq! 동방신기 '주문",
+    "startTime": 0,
+    "youtubeId": "HtJS32n6LNQ"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'shock'",
+    "artist": "Beast",
+    "startTime": 0,
+    "youtubeId": "JXxGo1MvNls"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'fiction'",
+    "artist": "Beast",
+    "startTime": 0,
+    "youtubeId": "ZAzWT8mRoR0"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "내가 제일 잘 나가(i Am the Best) M/v",
+    "artist": "2ne1",
+    "startTime": 0,
+    "youtubeId": "j7_lSP8Vc3o"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'bubble Pop!'",
+    "artist": "Hyuna",
+    "startTime": 0,
+    "youtubeId": "bw9CALKOvAI"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Oppa Oppa, 동해, 은혁 - 떴다 오빠, Music Core 20111224",
+    "artist": "Dong-Hae, Eun-Hyuk",
+    "startTime": 0,
+    "youtubeId": "T8ct9YLuXeM"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Fantastic Baby M/v",
+    "artist": "Bigbang",
+    "startTime": 0,
+    "youtubeId": "AAbokV76tkU"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'volume Up'",
+    "artist": "4minute",
+    "startTime": 0,
+    "youtubeId": "qsWl1--Niyg"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Gangnam Style(강남스타일) M/v",
+    "artist": "Psy",
+    "startTime": 0,
+    "youtubeId": "9bZkp7q19f0"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Rock Ur Body 뮤직비디오 [vixx] Rock Ur Body Official Music Video",
+    "artist": "빅스(vixx)",
+    "startTime": 0,
+    "youtubeId": "_uRrv67FCb0"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "오빤 딱 내 스타일 M/v",
+    "artist": "Psy (ft. Hyuna)",
+    "startTime": 0,
+    "youtubeId": "wcLNteez3c4"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "One of a Kind M/v",
+    "artist": "G-Dragon",
+    "startTime": 0,
+    "youtubeId": "rJnICByeL8Q"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Crayon(크레용) M/v",
+    "artist": "G-Dragon",
+    "startTime": 0,
+    "youtubeId": "t3ULhmadHkg"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "이러지마 제발",
+    "artist": "[mv] 케이윌(k.will)",
+    "startTime": 0,
+    "youtubeId": "PdUiCJnRptk"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'ice Cream'",
+    "artist": "Hyuna",
+    "startTime": 0,
+    "youtubeId": "QlWZluzBNxM"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "M/v",
+    "artist": "[crayon Pop] 크레용팝 빠빠빠(bar Bar Bar)",
+    "startTime": 0,
+    "youtubeId": "yMqL1iWfku4"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "New Single「boys Meet U」music Video",
+    "artist": "Shinee",
+    "startTime": 0,
+    "youtubeId": "E15ZWMZ8Fgs"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "삐딱하게(crooked) M/v",
+    "artist": "G-Dragon",
+    "startTime": 0,
+    "youtubeId": "RKhsHGfrFmY"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Doom Dada M/v",
+    "artist": "T.o.p",
+    "startTime": 0,
+    "youtubeId": "tAoME_aMm1w"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "I Got a Boy' 안무연습 영상",
+    "artist": "빅스(vixx) '원식시대",
+    "startTime": 0,
+    "youtubeId": "02T1N1hhH0E"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Video Game (dance Ver.) Music Video",
+    "artist": "Boys Republic(소년공화국)",
+    "startTime": 0,
+    "youtubeId": "8z8mt8pCFBE"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Come Back Home M/v",
+    "artist": "2ne1",
+    "startTime": 0,
+    "youtubeId": "vLbfv-AAyvQ"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Don't Tease Me, 스피드 - 놀리러 간다, Music Core 20140222",
+    "artist": "Speed",
+    "startTime": 0,
+    "youtubeId": "zLnQtELgH7Q"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Speed(스피드) _ Zombie Party",
+    "artist": "Simply K-Pop",
+    "startTime": 0,
+    "youtubeId": "28ippdDipnw"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Chisa' Bounce, 엠아이비 - 치사 Bounce, Music Core 20140405",
+    "artist": "M.i.b",
+    "startTime": 0,
+    "youtubeId": "uOKDcTbhGVM"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Jackpot Mv",
+    "artist": "블락비 (block B)",
+    "startTime": 0,
+    "youtubeId": "83Yscg5vtVQ"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Topdog",
+    "artist": "[mv] 탑독 (toppdogg)",
+    "startTime": 0,
+    "youtubeId": "kUSIdLEs2hA"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Bad Lady-」m/v Full Version",
+    "artist": "Cross Gene 「amazing",
+    "startTime": 0,
+    "youtubeId": "abcv7Ua1JrU"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Speical Stage With (f(x)), 샤이니 - 합동 무대 (with 에프엑스) 2012 Kmf Live",
+    "artist": "【tvpp】shinee",
+    "startTime": 0,
+    "youtubeId": "9EL2oOsvzsY"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Her Mv",
+    "artist": "블락비 (block B)",
+    "startTime": 0,
+    "youtubeId": "o0WCva5Stk4"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'빨개요 (red)'",
+    "artist": "Hyuna(현아)",
+    "startTime": 0,
+    "youtubeId": "oTXCgR93zC8"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "사뿐사뿐(like a Cat) Music Video",
+    "artist": "Aoa",
+    "startTime": 0,
+    "youtubeId": "qEYOyZVWlzs"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Good Boy M/v",
+    "artist": "Gd X Taeyang",
+    "startTime": 0,
+    "youtubeId": "1ZRb1we80kM"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "위글위글(wigglewiggle) M/v",
+    "artist": "Hellovenus 헬로비너스",
+    "startTime": 0,
+    "youtubeId": "SkRSXFQerZs"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "미쳐",
+    "artist": "4minute",
+    "startTime": 0,
+    "youtubeId": "1nCLBTmjJBY"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Zero for Conduct",
+    "artist": "Block B-Bastarz",
+    "startTime": 0,
+    "youtubeId": "x9u2_de7OXk"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "뱅뱅뱅 (bang Bang Bang) M/v",
+    "artist": "Bigbang",
+    "startTime": 0,
+    "youtubeId": "2ips2mM7Zqw"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "우리 사랑하지 말아요(let's Not Fall in Love) M/v",
+    "artist": "Bigbang",
+    "startTime": 0,
+    "youtubeId": "9jTo6hTZmiQ"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "쩔어(zutter) M/v",
+    "artist": "Bigbang(gd&t.o.p)",
+    "startTime": 0,
+    "youtubeId": "D8t8A8E_Tqc"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'잘나가서 그래 (feat. 정일훈 of Btob)' (roll Deep) M/v",
+    "artist": "Hyuna(현아)",
+    "startTime": 0,
+    "youtubeId": "ib_1ATfr8wM"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "리듬 타(rhythm Ta) M/v",
+    "artist": "Ikon",
+    "startTime": 0,
+    "youtubeId": "tYI5CriE6XU"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "The Beat",
+    "artist": "[mv] 탑독 (toppdogg)",
+    "startTime": 0,
+    "youtubeId": "urmX0l5aBs8"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'shake the World (세상을 흔들어)'",
+    "artist": "G-Dragon (지드래곤)",
+    "startTime": 0,
+    "youtubeId": "4MdJrR-fd6E"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "사슬 (chained Up) Official M/v",
+    "artist": "빅스(vixx)",
+    "startTime": 0,
+    "youtubeId": "vqzBrI76e4g"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Young, Wild & Free M/v",
+    "artist": "B.a.p",
+    "startTime": 0,
+    "youtubeId": "BZpBrdG3sDc"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "‘hello Bitches’ Dance Performance Video",
+    "artist": "Cl",
+    "startTime": 0,
+    "youtubeId": "8o4Zj98FeX4"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Daddy(feat. Cl of 2ne1) M/v",
+    "artist": "Psy",
+    "startTime": 0,
+    "youtubeId": "FrG4TEcSuRg"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "「d×d×d」music Video",
+    "artist": "Shinee",
+    "startTime": 0,
+    "youtubeId": "OTZMso8njbo"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "\"pick Me\" M Countdown 151217 Ep.453",
+    "artist": "Produce101(프로듀스101)",
+    "startTime": 0,
+    "youtubeId": "M3rg-rh6MPo"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Get Down Mv",
+    "artist": "Boys Republic (소년공화국)",
+    "startTime": 0,
+    "youtubeId": "nIiZ_jHlzS8"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Girl Group Medley, 세븐틴 - 걸그룹 메들리 Show Music Core 20160416",
+    "artist": "[special Stage] Seventeen",
+    "startTime": 0,
+    "youtubeId": "9KiW1Xuxa7k"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "‘re-Bye' M/v",
+    "artist": "Akmu",
+    "startTime": 0,
+    "youtubeId": "ST8O-AeY3Uo"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "‘사람들이 움직이는 게(how People Move)’ M/v",
+    "artist": "Akmu",
+    "startTime": 0,
+    "youtubeId": "sbc2yBheAbo"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "White T-Shirt Comeback Stage M Countdown 160526 Ep.475",
+    "artist": "Jonghyun",
+    "startTime": 0,
+    "youtubeId": "3ITAzmpf0dc"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'붐바야 (boombayah)' M/v",
+    "artist": "Blackpink",
+    "startTime": 0,
+    "youtubeId": "bwmSjveL3Lc"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Tell Me What to Do 인기가요 Inkigayo 20161127",
+    "artist": "《emotional》 Shinee (샤이니)",
+    "startTime": 0,
+    "youtubeId": "jzSeM0guEWg"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "2015 Bts Live Trilogy Episode I : Bts Begins",
+    "artist": "[eng] Born Singer Live",
+    "startTime": 0,
+    "youtubeId": "8cUQ3lF3_O8"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "A-Yo Shinee World Concert Ii.",
+    "artist": "Shinee",
+    "startTime": 0,
+    "youtubeId": "jLVm4J_aW4U"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "아름다워",
+    "artist": "[mv] 몬스타엑스(monsta X)",
+    "startTime": 0,
+    "youtubeId": "f5Zedh_5DDM"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'really Really' M/v",
+    "artist": "Winner",
+    "startTime": 0,
+    "youtubeId": "4tBnF46ybZk"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "도원경(桃源境) (shangri-La) Official M/v",
+    "artist": "빅스 (vixx)",
+    "startTime": 0,
+    "youtubeId": "CYEaI5y7QaM"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'bling Bling' M/v",
+    "artist": "Ikon",
+    "startTime": 0,
+    "youtubeId": "GUFw8wTzF_I"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Shine Forever] Comeback Stage",
+    "artist": "[monsta X",
+    "startTime": 0,
+    "youtubeId": "A0lgqpUbYhs"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "That Girl] Comeback Stage",
+    "artist": "[jung Yong Hwa",
+    "startTime": 0,
+    "youtubeId": "v_72V4Dw2z0"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'island' M/v",
+    "artist": "Winner",
+    "startTime": 0,
+    "youtubeId": "kRj4toENrnA"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Trigger the Fever] Comeback Stage",
+    "artist": "[nct Dream",
+    "startTime": 0,
+    "youtubeId": "Pl0aPxoJh5U"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Without You (결국) Mv",
+    "artist": "G-Dragon (feat. Rosé of Blackpink)",
+    "startTime": 0,
+    "youtubeId": "9bKSjRJhXwo"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Move] Comeback Stage",
+    "artist": "[taemin",
+    "startTime": 0,
+    "youtubeId": "DtCjo8T_6iA"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "박수",
+    "artist": "[m/v] Seventeen(세븐틴)",
+    "startTime": 0,
+    "youtubeId": "CyzEtbG-sxY"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'neverland (네버랜드)' M/v",
+    "artist": "Holland(홀랜드)",
+    "startTime": 0,
+    "youtubeId": "IVzGsh0zRec"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "‘사랑을 했다(love Scenario)’ M/v",
+    "artist": "Ikon",
+    "startTime": 0,
+    "youtubeId": "vecSVX1QYbQ"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Mamma Mia] Comeback Stage",
+    "artist": "[sf9",
+    "startTime": 0,
+    "youtubeId": "Ad2kXc1r7k0"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Latata] Kpop Tv Show",
+    "artist": "[(g)i-Dle",
+    "startTime": 0,
+    "youtubeId": "0aSiloGDzCY"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Whatta Man (good Man) Mv",
+    "artist": "아이오아이 (i.o.i)",
+    "startTime": 0,
+    "youtubeId": "1eq9F-t02GY"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'해적왕(pirate King)' Official Mv",
+    "artist": "Ateez(에이티즈)",
+    "startTime": 0,
+    "youtubeId": "RqJ1rH9M5G0"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Touch Official M/v",
+    "artist": "안다 Anda",
+    "startTime": 0,
+    "youtubeId": "lUyRuyB01Vo"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'lip & Hip' Official Music Video",
+    "artist": "Hyuna(현아)",
+    "startTime": 0,
+    "youtubeId": "qWi-yviL-oI"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Dazzling Girl Mv",
+    "artist": "Shinee",
+    "startTime": 0,
+    "youtubeId": "PWzufjAm0Ec"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "'wow' Official Music Video",
+    "artist": "Btob",
+    "startTime": 0,
+    "youtubeId": "cXcUXWL1mJA"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "I'm Da One",
+    "artist": "Jo Kwon (조권)",
+    "startTime": 0,
+    "youtubeId": "sP0sJC6rHlY"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Shall We Dance Mv",
+    "artist": "블락비 (block B)",
+    "startTime": 0,
+    "youtubeId": "NHglTopVlKQ"
+  },
+  {
+    "genre": "blind-kpop",
+    "title": "Hurricane M/v",
+    "artist": "B.a.p",
+    "startTime": 0,
+    "youtubeId": "PfOtieDrDkA"
+  },
+  {
     "genre": "blind-cine",
     "title": "Sunflower",
     "artist": "Post Malone, Swae Lee",
@@ -12995,5 +19867,1580 @@ export const blindTracks = [
     "artist": "Dalida",
     "startTime": 0,
     "youtubeId": "JnrCwkByuAo"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "\"tu T'envoles\"",
+    "artist": "Peter Pan",
+    "startTime": 0,
+    "youtubeId": "GMB2UVzi2XM"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Prince Ali",
+    "artist": "Aladdin",
+    "startTime": 0,
+    "youtubeId": "L-3-3iGCts0"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Bibbidi-Bobbidi-Boo Hd",
+    "artist": "Cendrillon",
+    "startTime": 0,
+    "youtubeId": "JdF3DWJZ950"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Jamais Je N'avouerai",
+    "artist": "Hercule",
+    "startTime": 0,
+    "youtubeId": "8E3zXZeZHgs"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Supercalifragilisticexpilialidocious",
+    "artist": "Marie Poppins",
+    "startTime": 0,
+    "youtubeId": "DYacXAd3eAo"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Je Voudrais Déjà Être Roi",
+    "artist": "Le Roi Lion",
+    "startTime": 0,
+    "youtubeId": "_t9rDWaZAjA"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Les Aristochats",
+    "artist": "Tout le Monde Veut Devenir un Cat",
+    "startTime": 0,
+    "youtubeId": "_IXSKwujXdw"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Reflection",
+    "artist": "Mulan",
+    "startTime": 0,
+    "youtubeId": "X6-zIh5wPNk"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Mon Tout Petit",
+    "artist": "Dumbo",
+    "startTime": 0,
+    "youtubeId": "F9l48lk1f0s"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "L'amour Brille Sous les Étoiles",
+    "artist": "Le Roi Lion",
+    "startTime": 0,
+    "youtubeId": "lKt-gEQUir4"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Friend Like Me",
+    "artist": "Aladdin",
+    "startTime": 0,
+    "youtubeId": "99Op1TaXmCw"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Snow White and the Seven Dwarfs",
+    "artist": "Whistle While You Work",
+    "startTime": 0,
+    "youtubeId": "mIwa9sPFT5I"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "I Can't Help Falling in Love With You",
+    "artist": "Lilo and Stitch Music Video",
+    "startTime": 0,
+    "youtubeId": "hay_4HG5i1Q"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Can You Feel the Love Tonight",
+    "artist": "Lion King",
+    "startTime": 0,
+    "youtubeId": "aF4CWCXirZ8"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Let It Go",
+    "artist": "Idina Menzel",
+    "startTime": 0,
+    "youtubeId": "L0MK7qz13bU"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Anastasia",
+    "artist": "Loin du Froid de Décembre",
+    "startTime": 0,
+    "youtubeId": "FtCnpHRs-4M"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Anastasia",
+    "artist": "Voyage dans le Temps",
+    "startTime": 0,
+    "youtubeId": "cxphhYGHKuY"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "*je Ne Savais Pas*",
+    "artist": "La Belle et la Bête",
+    "startTime": 0,
+    "youtubeId": "1C-QosBNOXY"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Bonjour",
+    "artist": "La Belle et la Bête",
+    "startTime": 0,
+    "youtubeId": "2HOKNozqXMc"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Je Voudrais Déjà Être Roi - le Roi Lion",
+    "artist": "Hd & 3d",
+    "startTime": 0,
+    "youtubeId": "g4cLqXlDTEI"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "En Bas Rien Qu'un Jour",
+    "artist": "Le Bossu de Notre Dame",
+    "startTime": 0,
+    "youtubeId": "JT09KTf55dc"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Le Monde Qui Est le Mien",
+    "artist": "Hercule",
+    "startTime": 0,
+    "youtubeId": "eeTnpDtnEMM"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Gospel Pur I",
+    "artist": "Hercules",
+    "startTime": 0,
+    "youtubeId": "rEt_oDr52iU"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Comme un Homme",
+    "artist": "Mulan",
+    "startTime": 0,
+    "youtubeId": "qIkF48pw3qw"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Une Belle Fille à Aimer",
+    "artist": "Mulan",
+    "startTime": 0,
+    "youtubeId": "aQPTXmUJumg"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Au Bout du Rêve",
+    "artist": "La Princesse et la Grenouille",
+    "startTime": 0,
+    "youtubeId": "m9N9CxzBNcs"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Je Veux Y Croire",
+    "artist": "Raiponce",
+    "startTime": 0,
+    "youtubeId": "w8Fmr4mzstc"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Où Est la Vraie Vie ?",
+    "artist": "Raiponce",
+    "startTime": 0,
+    "youtubeId": "a0sRW1Z-lNo"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Maeva Meline (2012) - Rebelle",
+    "artist": "\"vers le Ciel\"",
+    "startTime": 0,
+    "youtubeId": "urPEbt8d6BI"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Sous le Soleil et Sous L'océan",
+    "artist": "La Petite Sirène 2",
+    "startTime": 0,
+    "youtubeId": "tIGjxIIwlMo"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "La Terre et L'océan",
+    "artist": "La Petite Sirène 2",
+    "startTime": 0,
+    "youtubeId": "_BfgCSFdJGk"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Ce Grand Moment",
+    "artist": "La Petite Sirène 2",
+    "startTime": 0,
+    "youtubeId": "nZjAB43RMSQ"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Cast - Rotten to the Core",
+    "artist": "Descendants",
+    "startTime": 0,
+    "youtubeId": "zGlLe1w3DJM"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Cast - Set It Off",
+    "artist": "Descendants",
+    "startTime": 0,
+    "youtubeId": "E-e7U_JqWco"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Did I Mention",
+    "artist": "Mitchell Hope",
+    "startTime": 0,
+    "youtubeId": "U4WPjBZy-7s"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Cast - Be Our Guest",
+    "artist": "Descendants",
+    "startTime": 0,
+    "youtubeId": "hIKhoEIBSxU"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "If Only",
+    "artist": "Dove Cameron",
+    "startTime": 0,
+    "youtubeId": "JFYedt-KnB0"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Genie in a Bottle",
+    "artist": "Dove Cameron",
+    "startTime": 0,
+    "youtubeId": "QFlLybox4To"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Comment Savoir ?",
+    "artist": "Il Était une Fois",
+    "startTime": 0,
+    "youtubeId": "7STM73MqV80"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "L'explorateur",
+    "artist": "Jean-Michel Vaubien",
+    "startTime": 0,
+    "youtubeId": "GZhKMW4fXO4"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Pour les Hommes",
+    "artist": "Anthony Kavanagh",
+    "startTime": 0,
+    "youtubeId": "z_t4naPO0yc"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Bling-Bling",
+    "artist": "Adrien Antoine",
+    "startTime": 0,
+    "youtubeId": "ncBokOeW6Qg"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Un Poco Loco",
+    "artist": "Andrea Santamaria, Damien Ferrette",
+    "startTime": 0,
+    "youtubeId": "c9Hsvhe6gy4"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Corazón",
+    "artist": "Andrea Santamaria",
+    "startTime": 0,
+    "youtubeId": "BhtYvQcsrMQ"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "El Latido de Mi Corazón",
+    "artist": "Luis Ángel Gómez Jaramillo",
+    "startTime": 0,
+    "youtubeId": "wC8nl9T7HPs"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "Le Monde Es Mi Familia",
+    "artist": "Andrea Santamaria, Michel Lerousseau",
+    "startTime": 0,
+    "youtubeId": "0zbOqT3oxDA"
+  },
+  {
+    "genre": "blind-disney",
+    "title": "La Llorona",
+    "artist": "Alanna Ubach, Antonio Sol",
+    "startTime": 0,
+    "youtubeId": "T3I_bUwoQOM"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "1989 Japanese Anime Intro Opening Theme Hd",
+    "artist": "Dragon Ball Z: Cha-La Head-Cha-La",
+    "startTime": 0,
+    "youtubeId": "hcdDnwm4pAE"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 7",
+    "artist": "Black Clover",
+    "startTime": 0,
+    "youtubeId": "X_fkh5VeOvI"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening Theme",
+    "artist": "Pokémon Season 1: Indigo League",
+    "startTime": 0,
+    "youtubeId": "6xKWiCMKKJg"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Brand New World",
+    "artist": "One Piece Op 6",
+    "startTime": 0,
+    "youtubeId": "Tyr7Ymbtl2Y"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "L'attaque des Titans Saison 4",
+    "startTime": 0,
+    "youtubeId": "rwCJvSKzQkc"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Love Is War?\" Opening Theme",
+    "artist": "\"kaguya-Sama",
+    "startTime": 0,
+    "youtubeId": "lTlzDfhPtFA"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "【official Op】 - Extreme Hd",
+    "artist": "Guilty Crown",
+    "startTime": 0,
+    "youtubeId": "DjUtmbZt8zc"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "Blood Blockade Battlefront",
+    "startTime": 0,
+    "youtubeId": "4J8jcI0WtzM"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Yoh Kamiyama」kan/eng/romaji Lyrics",
+    "artist": "「iro Kousui (色香水 )",
+    "startTime": 0,
+    "youtubeId": "7DpONAPM3Zw"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 1",
+    "artist": "The Rising of the Shield Hero",
+    "startTime": 0,
+    "youtubeId": "jZvFEtR8RH0"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Netsujou No Spectrum {highest Quality}",
+    "artist": "Seven Deadly Sins Opening 1",
+    "startTime": 0,
+    "youtubeId": "VU_19Eojnk4"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "Relife",
+    "startTime": 0,
+    "youtubeId": "EMe_zK3th8E"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "Gamers!",
+    "startTime": 0,
+    "youtubeId": "KE2ncZsxz50"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening Hd",
+    "artist": "Mahou Shoujo Madokamagica",
+    "startTime": 0,
+    "youtubeId": "OrgpX-_bFqM"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "\"aim to Be a Pokémon Master\"「めざせポケモンマスター」",
+    "artist": "Pocket Monsters Op01",
+    "startTime": 0,
+    "youtubeId": "TZMoQjvoICE"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "\"ready Go!\"",
+    "artist": "Pocket Monsters Op05",
+    "startTime": 0,
+    "youtubeId": "Iegk-ZqU3U4"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Op / Opening",
+    "artist": "Black Bullet",
+    "startTime": 0,
+    "youtubeId": "as1Rz1KODXc"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening Theme – Yasashisa No Riyuu",
+    "artist": "Hyouka",
+    "startTime": 0,
+    "youtubeId": "3tvOowLuKxs"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Subbed",
+    "artist": "Chuunibyou Demo Koi Ga Shitai! (op) Opening 1",
+    "startTime": 0,
+    "youtubeId": "Ep3QkaabO-c"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening Theme – Anicca",
+    "artist": "Unbreakable Machine Doll",
+    "startTime": 0,
+    "youtubeId": "idFxSa_QCFI"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening Theme Ver 2 – Knew Day",
+    "artist": "Grimgar, Ashes and Illusions",
+    "startTime": 0,
+    "youtubeId": "yHCh8ffTZWM"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "Date a Live",
+    "startTime": 0,
+    "youtubeId": "6GW0wXMt2CQ"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Choir Jail With Lyrics, English Sub",
+    "artist": "Dusk Maiden of Amnesia Pv",
+    "startTime": 0,
+    "youtubeId": "eRKYE-WVYA4"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 1 - Hd - With Lyrics",
+    "artist": "Mirai Nikki/future Diary",
+    "startTime": 0,
+    "youtubeId": "LLDA9cfRLlg"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 4",
+    "artist": "Gintama Recap",
+    "startTime": 0,
+    "youtubeId": "K-jEqtNOwKI"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 5",
+    "artist": "Gintama Recap",
+    "startTime": 0,
+    "youtubeId": "6l9gRs9ec5c"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "The Sketchbook - Michi",
+    "artist": "Sket Dance",
+    "startTime": 0,
+    "youtubeId": "mnuA2eORM9k"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Kantai Collection: Kancolle",
+    "artist": "Op",
+    "startTime": 0,
+    "youtubeId": "Z3Gmv4_HkN4"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 1",
+    "artist": "Steins;gate Anime",
+    "startTime": 0,
+    "youtubeId": "1FPdtR_5KFo"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "Blood Blockade Battlefront & Beyond",
+    "startTime": 0,
+    "youtubeId": "_16vOCt-sYk"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening Vo",
+    "artist": "Btooom!",
+    "startTime": 0,
+    "youtubeId": "5GjbLOe_cgw"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 12",
+    "artist": "Naruto Shippuden",
+    "startTime": 0,
+    "youtubeId": "ta48lV6pnok"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Listen to the Stereo!!",
+    "artist": "Katekyo Hitman Reborn! Op 8",
+    "startTime": 0,
+    "youtubeId": "I8uwTNmglrQ"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Last Cross By Masami Mitsuoka",
+    "artist": "Katekyo Hitman Reborn!",
+    "startTime": 0,
+    "youtubeId": "-zx0B0Ggako"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Brave Shine",
+    "artist": "Fate/stay Night [unlimited Blade Works] Aimer",
+    "startTime": 0,
+    "youtubeId": "7vZp3yGxZXE"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 1 | 4k | 60fps | Creditless",
+    "artist": "Fate Zero",
+    "startTime": 0,
+    "youtubeId": "gCnCFtbY0ZI"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Girlish Lover",
+    "artist": "Oreshura Op",
+    "startTime": 0,
+    "youtubeId": "bEgsB-hel0I"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 1",
+    "artist": "Fairy Tail",
+    "startTime": 0,
+    "youtubeId": "9jvVBVcZ0-Y"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "Hentai Ouji to Warawanai Neko",
+    "startTime": 0,
+    "youtubeId": "twdqg0QlmI0"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "The Devil Is a Part-Timer!",
+    "startTime": 0,
+    "youtubeId": "oe9gQt-x_BE"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening Hd",
+    "artist": "Eromanga Sensei",
+    "startTime": 0,
+    "youtubeId": "DeGw8-KwxM4"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening | 4k",
+    "artist": "Rascal Does Not Dream of Bunny Girl Senpai",
+    "startTime": 0,
+    "youtubeId": "HIoeEngUiKU"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "The Labyrinth of Magic Op / Opening 2「uhd 60fps」",
+    "artist": "「creditless」magi",
+    "startTime": 0,
+    "youtubeId": "QNWrygf815I"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Uverworld",
+    "artist": "Blood+ Opening 3 \"colors of the Heart\" By",
+    "startTime": 0,
+    "youtubeId": "sc4Q2E67U7w"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 4",
+    "artist": "Bakuman",
+    "startTime": 0,
+    "youtubeId": "rzojkxasBNg"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening",
+    "artist": "Eyeshield 21",
+    "startTime": 0,
+    "youtubeId": "gj4lN5hKp7o"
+  },
+  {
+    "genre": "blind-anime",
+    "title": "Opening 1",
+    "artist": "Hajime No Ippo: the Fighting",
+    "startTime": 0,
+    "youtubeId": "-LD0SUdJfeU"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Super Smash Bros: Brawl",
+    "artist": "Main Theme",
+    "startTime": 0,
+    "youtubeId": "zeKE0NHUtUw"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Title Theme Restored",
+    "artist": "Moon Child (amiga, Unreleased)",
+    "startTime": 0,
+    "youtubeId": "6p-Gfyhlc2g"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Legend of Zelda: Ocarina of Time",
+    "artist": "Gerudo Valley",
+    "startTime": 0,
+    "youtubeId": "0hEYvdMoF2g"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Honkai: Star Rail 4.7 Ost",
+    "artist": "Voracity Aha Boss Theme (all Phases)",
+    "startTime": 0,
+    "youtubeId": "Wlgd28fvNeo"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Olympus Aflame",
+    "artist": "Hades Ii",
+    "startTime": 0,
+    "youtubeId": "kjiYUgx74rU"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Legend of Zelda: the Windwaker Ost",
+    "artist": "Title",
+    "startTime": 0,
+    "youtubeId": "rBvAz3890-Y"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Character Select",
+    "artist": "Mario Hoops 3 on 3 Music",
+    "startTime": 0,
+    "youtubeId": "bj3aVrNOW0Q"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Toby Fox & Cametek.camelliaofficial",
+    "artist": "32. Cutie Mew Mew Magic (deltarune Chapter 5 Soundtrack)",
+    "startTime": 0,
+    "youtubeId": "tlFnfEWZCtQ"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Bewitching Eyes",
+    "artist": "Hades Ii",
+    "startTime": 0,
+    "youtubeId": "E4VT-_mEM_0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Flower Garden",
+    "artist": "Yoshi's Island",
+    "startTime": 0,
+    "youtubeId": "mP5SP2mCNHI"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mario Kart World",
+    "artist": "Rainbow Road (section 4) (final Lap)",
+    "startTime": 0,
+    "youtubeId": "ZXJCHuMOo14"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Hyrule Warriors.mp4",
+    "artist": "Hammer of Stones",
+    "startTime": 0,
+    "youtubeId": "NaWEGFpwlKA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "80s Seaside",
+    "artist": "Amillusion Ost",
+    "startTime": 0,
+    "youtubeId": "7WvlzgHawqA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Anegawa",
+    "artist": "Sengoku Musou 4 (samurai Warriors 4) Ost",
+    "startTime": 0,
+    "youtubeId": "Y8jj1OTN_68"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Higurashi No Naku Koro Ni Kai",
+    "artist": "Festivals (shiukusai/祝祭)",
+    "startTime": 0,
+    "youtubeId": "zLJW4lBlNAY"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mirage Saloon Zone Act 2",
+    "artist": "Rogues Gallery",
+    "startTime": 0,
+    "youtubeId": "sVYf4gSA7bk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Legend of Zelda: Skyward Sword",
+    "artist": "Zelda's Lullaby",
+    "startTime": 0,
+    "youtubeId": "YHO6EDIbGlk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Coral Crown",
+    "artist": "Hades Ii",
+    "startTime": 0,
+    "youtubeId": "N7QSavYWEE0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Toby Fox",
+    "artist": "60. the Second Sanctuary (deltarune Chapter 3+4 Soundtrack)",
+    "startTime": 0,
+    "youtubeId": "Jp7kfYH4VaE"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Training Stage",
+    "artist": "Smash Court 2 Bgm Rip",
+    "startTime": 0,
+    "youtubeId": "d0UoMF-cWls"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Majora's Mask): Ost Remastered",
+    "artist": "Song of Healing (legend of Zelda",
+    "startTime": 0,
+    "youtubeId": "uCis98BcML8"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Sightless Shepherd",
+    "artist": "Hades Ii",
+    "startTime": 0,
+    "youtubeId": "mqng4Szbb2c"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "I Am Gonna Claw",
+    "artist": "Hades Ii",
+    "startTime": 0,
+    "youtubeId": "cQFEcBIf8z0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Offing",
+    "artist": "Sega Marine Fishing",
+    "startTime": 0,
+    "youtubeId": "Rdxy3J_acRE"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Star Fox 64 Ost",
+    "artist": "Title Theme",
+    "startTime": 0,
+    "youtubeId": "LR1yX35Xc5w"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Moonlight Guide Us",
+    "artist": "Hades Ii",
+    "startTime": 0,
+    "youtubeId": "QrCfUga8AbE"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Studiopolis Zone Act 1",
+    "artist": "Lights, Camera, Action!",
+    "startTime": 0,
+    "youtubeId": "PvuYSybooLg"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "A Mother's Love",
+    "artist": "Undertale Yellow Ost: 120",
+    "startTime": 0,
+    "youtubeId": "pZvMeiODuY4"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Ezio's Family",
+    "artist": "Assassin's Creed 2 Ost / Jesper Kyd",
+    "startTime": 0,
+    "youtubeId": "FSVHx23ByhM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Rules of Nature Extended",
+    "artist": "Metal Gear Rising: Revengeance Ost",
+    "startTime": 0,
+    "youtubeId": "N3472Q6kvg0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "E1m1 - At Doom's Gate",
+    "artist": "Doom Ost",
+    "startTime": 0,
+    "youtubeId": "BSsfjHCFosw"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Your Reality",
+    "artist": "Doki Doki Literature Club! Ost",
+    "startTime": 0,
+    "youtubeId": "CAL4WMpBNs0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Fly Me to the Moon",
+    "artist": "Bayonetta",
+    "startTime": 0,
+    "youtubeId": "EV6E13xODyA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Jump Up, Super Star!",
+    "artist": "Super Mario Odyssey",
+    "startTime": 0,
+    "youtubeId": "e9r5hx47kxM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Epilogue \"main Theme\" - Crysis 2 Soundtrack",
+    "artist": "Hans Zimmer",
+    "startTime": 0,
+    "youtubeId": "Iy4iQvJo24U"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Green Hill Zone",
+    "artist": "Sonic the Hedgehog Ost",
+    "startTime": 0,
+    "youtubeId": "G-i8HYi1QH0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Best Is Yet to Come",
+    "artist": "Metal Gear Solid Soundtrack",
+    "startTime": 0,
+    "youtubeId": "6miaTf1gF4g"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Super Mario: World",
+    "artist": "Ending Theme",
+    "startTime": 0,
+    "youtubeId": "waKumDkYrDY"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Nuclear",
+    "artist": "Mike Oldfield",
+    "startTime": 0,
+    "youtubeId": "7XmDYJBZZdc"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Theme",
+    "artist": "Batman Arkham City Soundtrack",
+    "startTime": 0,
+    "youtubeId": "SXKrsJZWqK0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Floral Fury",
+    "artist": "Cuphead Ost",
+    "startTime": 0,
+    "youtubeId": "qD54sROmeIM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Theme",
+    "artist": "Metal Gear Solid 2 Soundtrack",
+    "startTime": 0,
+    "youtubeId": "QiPon8lr48U"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Battle Ost 1 - Moon River",
+    "artist": "Bayonetta 2",
+    "startTime": 0,
+    "youtubeId": "sXhhdNL05sY"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Invincible",
+    "artist": "World of Warcraft",
+    "startTime": 0,
+    "youtubeId": "4n6WP9qHyRM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Theme",
+    "artist": "Metal Gear Solid V: Big Boss Returns",
+    "startTime": 0,
+    "youtubeId": "nDtj-2qnTXk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Palm of a Tiny Hand",
+    "artist": "Clannad",
+    "startTime": 0,
+    "youtubeId": "i67ZXLPeg9s"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "It's Kill Or Be Killed ~ Destroy Resort",
+    "artist": "No More Heroes 2",
+    "startTime": 0,
+    "youtubeId": "q-V8htEtAYI"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "55 Your Contract Has Expired",
+    "artist": "A Hat in Time Ost",
+    "startTime": 0,
+    "youtubeId": "IrzjCwHbwF0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Sonic Heroes",
+    "artist": "Sonic Heroes",
+    "startTime": 0,
+    "youtubeId": "WMiELYCfyJA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Dire, Dire Docks",
+    "artist": "Super Mario 64 Soundtrack",
+    "startTime": 0,
+    "youtubeId": "Zqa2mgjbOIM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Flower Garden",
+    "artist": "Yoshi's Island Ost",
+    "startTime": 0,
+    "youtubeId": "DTpksvCC-hg"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Theme of Ryu",
+    "artist": "Super Street Fighter Iv",
+    "startTime": 0,
+    "youtubeId": "swPlzzavzWg"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "English Intro Soundtrack",
+    "artist": "Yakuza 0",
+    "startTime": 0,
+    "youtubeId": "zxrXgtSL2Rk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "01 - Katamari on the Rocks",
+    "artist": "Katamari Damacy Soundtrack",
+    "startTime": 0,
+    "youtubeId": "iMH49ieL4es"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Menu Theme Song",
+    "artist": "Forza Horizon 4",
+    "startTime": 0,
+    "youtubeId": "GYeADDB0Rt8"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Theme",
+    "artist": "Max Payne 2",
+    "startTime": 0,
+    "youtubeId": "u116HbMOF_Y"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Reach for the Stars",
+    "artist": "Sonic Colors",
+    "startTime": 0,
+    "youtubeId": "OP-uxSvHUn8"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Rush Hour",
+    "artist": "A Hat in Time Ost [nyakuza Metro]",
+    "startTime": 0,
+    "youtubeId": "OXBcBugpHZg"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Legend of Zelda: Twilight Princess",
+    "artist": "Hyrule Field",
+    "startTime": 0,
+    "youtubeId": "t6JgG__XbRA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Legend of Zelda: Ocarina of Time",
+    "artist": "Forest Temple",
+    "startTime": 0,
+    "youtubeId": "c_G7Haf1aOI"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Funk Goes on",
+    "artist": "龍が如く極",
+    "startTime": 0,
+    "youtubeId": "r7FLlQGXErY"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Ost - 04 Pepper Steak",
+    "artist": "Off",
+    "startTime": 0,
+    "youtubeId": "-1EPegIzD2M"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Pursuing My True Self",
+    "artist": "[persona 4 Ost] 01",
+    "startTime": 0,
+    "youtubeId": "cBWmvxc4L5I"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mirage Saloon Act 2",
+    "artist": "Sonic Mania Ost",
+    "startTime": 0,
+    "youtubeId": "Zb1mSGhyido"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Chase Theme",
+    "artist": "Assassin's Creed",
+    "startTime": 0,
+    "youtubeId": "LLMpQJK_ugc"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Stickerbush Symphony",
+    "artist": "Donkey Kong Country 2",
+    "startTime": 0,
+    "youtubeId": "qIk6YFTzckc"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Staff Roll",
+    "artist": "Super Mario 64 Soundtrack",
+    "startTime": 0,
+    "youtubeId": "o-xRxXYpavU"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "\"memory\"",
+    "artist": "Ib Ost",
+    "startTime": 0,
+    "youtubeId": "Pebi2O4uL7E"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Ennio Morricone",
+    "artist": "Here's to You",
+    "startTime": 0,
+    "youtubeId": "ZOVkYAxHvkk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Bowser's Road",
+    "artist": "Super Mario 64 Soundtrack",
+    "startTime": 0,
+    "youtubeId": "3WnQBZ6idbU"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Theme, Menu Music",
+    "artist": "Saints Row: the Third",
+    "startTime": 0,
+    "youtubeId": "m22k4h8jOf0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "My Patch",
+    "artist": "Littlebigplanet Ost",
+    "startTime": 0,
+    "youtubeId": "eeY7x2Zltfo"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Gangplank Galleon",
+    "artist": "Donkey Kong Country",
+    "startTime": 0,
+    "youtubeId": "3TIJQ-EddFs"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Maya Fey ~ Turnabout Sisters Theme 2001",
+    "artist": "Phoenix Wright Ace Attorney Ost",
+    "startTime": 0,
+    "youtubeId": "upOhRRYVGkA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mining Melancholy",
+    "artist": "Donkey Kong Country 2",
+    "startTime": 0,
+    "youtubeId": "cBK2YIrY62I"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "I Think You Should Do As He Says",
+    "artist": "Batman Arkham City Soundtrack",
+    "startTime": 0,
+    "youtubeId": "Nfhy0S93Ivk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Summoner's Call",
+    "artist": "League of Legends [ost]",
+    "startTime": 0,
+    "youtubeId": "R0cia14N9no"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Helghan Forever",
+    "artist": "Killzone 2",
+    "startTime": 0,
+    "youtubeId": "xPPXnU4vR2k"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Danganronpa",
+    "artist": "Dangan Ronpa",
+    "startTime": 0,
+    "youtubeId": "V61l6A3_6uA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Bust",
+    "artist": "Half-Life: Opposing Force [music]",
+    "startTime": 0,
+    "youtubeId": "bMF_PRSXbXk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Godot ~ the Fragrance of Black Coffee",
+    "artist": "Phoenix Wright: Trials and Tribulations Ost",
+    "startTime": 0,
+    "youtubeId": "2DTjNriHboA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Piranha Plant's Lullaby",
+    "artist": "Super Mario 64 Soundtrack",
+    "startTime": 0,
+    "youtubeId": "QahtGBmWh7s"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Legend of Zelda: Breath of the Wild",
+    "artist": "Kass's Complete Theme",
+    "startTime": 0,
+    "youtubeId": "nqCNLb1Q26E"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Original Soundtrack - 06 - Funk Goes on",
+    "artist": "龍が如く / Yakuza",
+    "startTime": 0,
+    "youtubeId": "_1uNUhIgC2g"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Lost Chair",
+    "artist": "The Witch's House Ost #3",
+    "startTime": 0,
+    "youtubeId": "TTSrjFn8DFw"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "20 We're Long Hua Expedition",
+    "artist": "Yakuza 0 Ost",
+    "startTime": 0,
+    "youtubeId": "Tfzk5WyqM_8"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Detention Center ~ Jailers' Elegy",
+    "artist": "Phoenix Wright Ace Attorney Ost",
+    "startTime": 0,
+    "youtubeId": "B8eTxPdU4sQ"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mario and Luigi Bowser's Inside Story + Bowser Jr.'s Journey Ost",
+    "artist": "Tough Guy Alert! Dx",
+    "startTime": 0,
+    "youtubeId": "MpwLIDRrXgc"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "\"the Steel Samurai\" Theme",
+    "artist": "Pw:aa",
+    "startTime": 0,
+    "youtubeId": "m1Syt7p2Iv0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Music Box 7",
+    "artist": "01",
+    "startTime": 0,
+    "youtubeId": "Wg9AL5LHzxE"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "01 Main Theme",
+    "artist": "A Hat in Time Ost",
+    "startTime": 0,
+    "youtubeId": "v5mRdc5q-ZQ"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Maskdemasque ~ Pleeeeease Listen!",
+    "artist": "Phoenix Wright: Trials and Tribulations Ost",
+    "startTime": 0,
+    "youtubeId": "t1rjTDfLhLM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Ice Cave Chant",
+    "artist": "Donkey Kong Country",
+    "startTime": 0,
+    "youtubeId": "2EFOZcg0rjE"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Luke Atmey ~ I Just Want Love",
+    "artist": "Phoenix Wright: Trials and Tribulations Ost",
+    "startTime": 0,
+    "youtubeId": "QJa9u_5_zK4"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Chapter 1's Main Theme",
+    "artist": "Corpse Party: Blood Covered Ost",
+    "startTime": 0,
+    "youtubeId": "-S8_U69e26M"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Blissful",
+    "artist": "De Blob",
+    "startTime": 0,
+    "youtubeId": "7fF7rwx9q5k"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Ema Skye ~ Scientific Detective",
+    "artist": "Apollo Justice: Ace Attorney: Soundtrack",
+    "startTime": 0,
+    "youtubeId": "c7rywnWMLyc"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "\"the Little Doll's Dream\"",
+    "artist": "Ib Ost",
+    "startTime": 0,
+    "youtubeId": "kdhSnZpDX0A"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mario and Luigi Bowser's Inside Story + Bowser Jr.'s Journey Ost",
+    "artist": "Fawful Is There Dx",
+    "startTime": 0,
+    "youtubeId": "xx86TbaauPk"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Bandit Camp Music",
+    "artist": "Stalker: Clear Sky Ost",
+    "startTime": 0,
+    "youtubeId": "rYpSg4n6lGo"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Welcome to Mafia Town",
+    "artist": "A Hat in Time Ost",
+    "startTime": 0,
+    "youtubeId": "uZxXZKcxiTA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Dojo & Puffle Training Area",
+    "artist": "Club Penguin: Elite Penguin Force Ds Music",
+    "startTime": 0,
+    "youtubeId": "MiBqRTXyuH8"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Half-Genie Hero *ost*:",
+    "artist": "Shantae",
+    "startTime": 0,
+    "youtubeId": "Od5Ngsv7x70"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "N. Tropy Ost",
+    "artist": "Crash Bandicoot N. Sane Trilogy: Crash 3",
+    "startTime": 0,
+    "youtubeId": "OLSsZ8UZUGw"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Magic Crafter's Home",
+    "artist": "Spyro 1",
+    "startTime": 0,
+    "youtubeId": "VV4y4uP6luA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Submap Shuffle",
+    "artist": "Donkey Kong Country 3",
+    "startTime": 0,
+    "youtubeId": "tCxLKje7JKA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Alleys and Gullies",
+    "artist": "Toy Story 2 Ost",
+    "startTime": 0,
+    "youtubeId": "ODVAnn_yb8c"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mill Fever",
+    "artist": "Donkey Kong Country 3",
+    "startTime": 0,
+    "youtubeId": "jiG9toAf1_0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Theme",
+    "artist": "Fire Emblem 25th Anniversary Concert",
+    "startTime": 0,
+    "youtubeId": "nffQbM1Ws2c"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Midnight Stricken Clock ~ Glass Slipper Extended",
+    "artist": "Pocket Mirror",
+    "startTime": 0,
+    "youtubeId": "Kzb3W7BM6qw"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "6f: Castle Macfrights",
+    "artist": "Luigi's Mansion 3 Music",
+    "startTime": 0,
+    "youtubeId": "IP5mdTMQe1Q"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Promise",
+    "artist": "Pocket Mirror Ost",
+    "startTime": 0,
+    "youtubeId": "__vtakmVolM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "02 Carniveral Wacky Joker Action",
+    "artist": "Lego Batman2: Dc Super Herores Soundtrack",
+    "startTime": 0,
+    "youtubeId": "DCVYOCF_7uM"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Feat. Saejima (冴島) & Akiyama",
+    "artist": "【人中之龍歌曲】baka Mitai 《跟笨蛋一樣》",
+    "startTime": 0,
+    "youtubeId": "_NvuRvT-miw"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Objective",
+    "artist": "Lego Battles Ost",
+    "startTime": 0,
+    "youtubeId": "Q0c318Bpvt4"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "11. Bfg Division",
+    "artist": "Mick Gordon",
+    "startTime": 0,
+    "youtubeId": "QHRuTYtSbJQ"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Welcome to Los Santos Soundtrack - Intro/theme Song",
+    "artist": "Gta V",
+    "startTime": 0,
+    "youtubeId": "KzKvPrIPVbE"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Sword of Destiny - Main Theme",
+    "artist": "The Witcher 3: Wild Hunt Ost",
+    "startTime": 0,
+    "youtubeId": "viM0-3PXef0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Assassin's Creed Iv Black Flag Main Theme",
+    "artist": "Assassin's Creed Iv Black Flag",
+    "startTime": 0,
+    "youtubeId": "UNREuwdJCw0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "God of War Ragnarök",
+    "artist": "Bear Mccreary",
+    "startTime": 0,
+    "youtubeId": "V5Ar0dKnl6Y"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Opening Titles",
+    "artist": "Call of Duty: Modern Warfare 2",
+    "startTime": 0,
+    "youtubeId": "FXLY_5xaYFo"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "The Last of Us (main Theme)",
+    "artist": "Gustavo Santaolalla",
+    "startTime": 0,
+    "youtubeId": "Pt1pOY3_W64"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Mii Channel Theme",
+    "artist": "Nintendo Wii",
+    "startTime": 0,
+    "youtubeId": "po-0n1BKW2w"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "3 - Subwoofer Lullaby",
+    "artist": "Minecraft Volume Alpha",
+    "startTime": 0,
+    "youtubeId": "o3_InDEtpLA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Main Theme",
+    "artist": "Super Smash Bros. 4",
+    "startTime": 0,
+    "youtubeId": "eWSU8YOa3jU"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Behold a Pale Horse",
+    "artist": "Halo 3",
+    "startTime": 0,
+    "youtubeId": "aDSQbCYrXu0"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "02 Welcome to Rapture",
+    "artist": "Bioshock Soundtrack",
+    "startTime": 0,
+    "youtubeId": "sEFIZh_Zscc"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Overworld Theme",
+    "artist": "Super Mario Bros 2 (nes) Music",
+    "startTime": 0,
+    "youtubeId": "P9Ee4TevHfA"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Kiss in the Dark",
+    "artist": "Metal Slug 3",
+    "startTime": 0,
+    "youtubeId": "PeBMHzbjmgw"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Sonic Mayhem - Big Gun",
+    "artist": "Quake 2 Soundtrack",
+    "startTime": 0,
+    "youtubeId": "7uhwgzXs8eg"
+  },
+  {
+    "genre": "blind-gaming",
+    "title": "Goroth",
+    "artist": "Andrew Hulshult",
+    "startTime": 0,
+    "youtubeId": "fj21GFbEQog"
   }
 ]

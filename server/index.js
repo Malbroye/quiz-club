@@ -337,6 +337,7 @@ function roomMode(room) {
   if (room.rents) return room.rents.market === 'items' ? 'price' : 'rent'
   if (room.geo) return 'geo'
   if (room.bac) return 'bac'
+  if (room.bomb) return 'bomb'
   if (room.personality) return 'personality'
   if (room.arcade) return 'arcade'
   if (room.settings.blindGenres.length > 0) return 'blind'
@@ -410,7 +411,7 @@ async function recordFinalStats(record) {
     } else if (mode === 'geo') {
       stats.points = (player.score ?? 0) + (player.id === winner?.id ? geoWinBonus : 0)
       stats.bestScore = player.score ?? 0
-    } else if (mode === 'bac' || mode === 'arcade') {
+    } else if (mode === 'bac' || mode === 'bomb' || mode === 'arcade') {
       stats.points = player.score ?? 0
       stats.bestScore = player.score ?? 0
     }
@@ -421,7 +422,7 @@ async function recordFinalStats(record) {
 function publish(record, now = Date.now()) {
   const previousPhase = record.lastPhase
   record.lastPhase = record.room.phase
-  const finalPhases = new Set(['final', 'rents-final', 'geo-final', 'personality-final', 'arcade-final'])
+  const finalPhases = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'personality-final', 'arcade-final'])
   if (finalPhases.has(record.room.phase) && previousPhase !== record.room.phase) {
     recordFinalStats(record).catch((error) => console.error('Stats non enregistrées :', error?.message || error))
   }
@@ -529,6 +530,7 @@ io?.on('connection', (socket) => {
       do { code = makeCode() } while (rooms.has(code))
       const created = createRoom(payload.profile, {
         code, now,
+        settings: payload.settings,
         personalityTest: payload.personalityTest,
         arcade: payload.arcade === true,
         rentGuess: payload.rentGuess === true,
@@ -545,6 +547,10 @@ io?.on('connection', (socket) => {
         bacRounds: payload.bacRounds,
         bacDuration: payload.bacDuration,
         bacBlitz: payload.bacBlitz === true,
+        bombGuess: payload.bombGuess === true,
+        bombMode: payload.bombMode,
+        bombLives: payload.bombLives,
+        bombDuration: payload.bombDuration,
         groupHome: payload.groupHome === true,
       })
       player = created.player
