@@ -48,42 +48,44 @@ function getMailer() {
       mailer = nodemailer.createTransport({
         service: 'gmail',
         auth: { user, pass: String(pass).replace(/\s+/g, '') },
+        // Railway (Free/Hobby) bloque le SMTP : on borne les délais pour ne jamais bloquer la requête.
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 12000,
       })
     }
   }
   return mailer
 }
 
-// Envoie l'email de notification : Gmail SMTP en priorité, sinon Resend.
+// Borne une promesse pour éviter qu'un envoi reste suspendu (ex. SMTP bloqué par l'hébergeur).
+function withTimeout(promise, ms, label = 'envoi') {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`Délai ${label} dépassé (${Math.round(ms / 1000)} s).`)), ms)),
+  ])
+}
+
+// Envoie l'email de notification. Resend d'abord (HTTPS, seule méthode fiable sur
+// Railway qui bloque le SMTP), puis repli Gmail SMTP pour le développement local.
 // Retourne un statut pour pouvoir diagnostiquer (utile pour le bouton de test admin).
 async function sendDonationEmail({ subject, html, recipients, throwOnError = false }) {
   if (!recipients.length) return { sent: false, reason: 'no-recipients' }
-  const user = process.env.EMAIL_USER
-  const mailerClient = getMailer()
-  if (mailerClient && user) {
-    try {
-      await mailerClient.sendMail({
-        from: `"La Bande de Quiz" <${user}>`,
-        to: recipients.join(', '),
-        subject,
-        html,
-      })
-      return { sent: true, via: 'gmail' }
-    } catch (error) {
-      console.error('Email de don (Gmail SMTP) non envoyé :', error?.message || error)
-      if (throwOnError) throw new Error(`Gmail a refusé l’envoi : ${error?.message || error}`)
-      return { sent: false, via: 'gmail', error: error?.message || String(error) }
-    }
-  }
+
   const resend = getResend()
   if (resend) {
     try {
-      await resend.emails.send({
-        from: process.env.RESEND_FROM || 'La Bande de Quiz <onboarding@resend.dev>',
-        to: recipients,
-        subject,
-        html,
-      })
+      const { error } = await withTimeout(
+        resend.emails.send({
+          from: process.env.RESEND_FROM || 'La Bande de Quiz <onboarding@resend.dev>',
+          to: recipients,
+          subject,
+          html,
+        }),
+        15000,
+        'd’envoi (Resend)',
+      )
+      if (error) throw new Error(error.message || 'Erreur Resend')
       return { sent: true, via: 'resend' }
     } catch (error) {
       console.error('Email de don (Resend) non envoyé :', error?.message || error)
@@ -91,7 +93,30 @@ async function sendDonationEmail({ subject, html, recipients, throwOnError = fal
       return { sent: false, via: 'resend', error: error?.message || String(error) }
     }
   }
-  if (throwOnError) throw new Error('Aucun service email configuré : ajoute EMAIL_USER + EMAIL_PASS (Gmail) ou RESEND_API_KEY.')
+
+  const user = process.env.EMAIL_USER
+  const mailerClient = getMailer()
+  if (mailerClient && user) {
+    try {
+      await withTimeout(
+        mailerClient.sendMail({
+          from: `"La Bande de Quiz" <${user}>`,
+          to: recipients.join(', '),
+          subject,
+          html,
+        }),
+        15000,
+        'd’envoi (Gmail)',
+      )
+      return { sent: true, via: 'gmail' }
+    } catch (error) {
+      console.error('Email de don (Gmail SMTP) non envoyé :', error?.message || error)
+      if (throwOnError) throw new Error(`Gmail a refusé l’envoi : ${error?.message || error}`)
+      return { sent: false, via: 'gmail', error: error?.message || String(error) }
+    }
+  }
+
+  if (throwOnError) throw new Error('Aucun service email configuré : ajoute RESEND_API_KEY (recommandé sur Railway) ou EMAIL_USER + EMAIL_PASS.')
   return { sent: false, reason: 'not-configured' }
 }
 
