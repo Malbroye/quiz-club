@@ -1847,10 +1847,13 @@ function AdminPanel({ account }) {
 }
 
 export function DonationAdmin({ account, players: providedPlayers, heading = true }) {
-  const { loadAdminDonors, saveDonation, removeDonation, loadAdminPlayers, request } = account
+  const { loadAdminDonors, saveDonation, removeDonation, loadAdminPlayers, request, setPlayerRole, loadRoles } = account
   const [donations, setDonations] = useState([])
   const [ranking, setRanking] = useState([])
   const [players, setPlayers] = useState(providedPlayers ?? [])
+  const [roles, setRoles] = useState([])
+  const [roleDrafts, setRoleDrafts] = useState({})
+  const [roleBusyId, setRoleBusyId] = useState('')
   const [form, setForm] = useState({ email: '', amount: '10', date: today(), playerId: '' })
   const [edits, setEdits] = useState({})
   const [saving, setSaving] = useState(false)
@@ -1879,6 +1882,12 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
       .catch((problem) => { if (!cancelled) setError(problem.message) })
     return () => { cancelled = true }
   }, [loadAdminDonors])
+
+  useEffect(() => {
+    let cancelled = false
+    loadRoles().then((data) => { if (!cancelled) setRoles(data.roles ?? []) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [loadRoles])
 
   function apply(data) {
     setDonations(data?.donations ?? [])
@@ -1961,6 +1970,22 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
     }
   }
 
+  async function saveDonorRole(playerId, currentRole) {
+    if (roleBusyId) return
+    const role = roleDrafts[playerId] !== undefined ? roleDrafts[playerId] : currentRole
+    setRoleBusyId(playerId)
+    setError('')
+    try {
+      const updated = await setPlayerRole(playerId, { role: role || null })
+      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated, role: updated?.role ?? role ?? null } : item)))
+      setRoleDrafts((current) => { const next = { ...current }; delete next[playerId]; return next })
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setRoleBusyId('')
+    }
+  }
+
   return <section className="donor-admin">
     {heading && <div className="section-head"><h2>Dons &amp; donateurs</h2><HeartHandshake size={20} /></div>}
     <p className="field-note">Ajoute ici les dons reçus par email PayPal. L’email permet de retrouver le compte Google ; s’il est différent, choisis le compte à la main. Dès 5 € : badge 💖. Dès 10 € : classement des donateurs, dans l’ordre où tu les ajoutes.</p>
@@ -2001,6 +2026,7 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
         const draft = edits[donation.id] ?? {}
         const amount = draft.amount !== undefined ? draft.amount : donation.amount
         const selectedPlayer = draft.playerId !== undefined ? draft.playerId : (donation.playerId ?? '')
+        const donorPlayer = donation.player ? (players.find((player) => player.id === donation.player.id) ?? donation.player) : null
         return <li key={donation.id}>
           <RankedAvatar player={donation.player ?? { avatar: '❓', name: donation.email }} />
           <div className="donor-main">
@@ -2016,6 +2042,19 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
               <button type="button" className="button primary small" onClick={() => handleUpdate(donation)} disabled={busyId === donation.id}>{busyId === donation.id ? '…' : 'Enregistrer'}</button>
               <button type="button" className="button secondary small admin-delete-btn" aria-label={`Supprimer le don de ${donation.email}`} title="Supprimer ce don" onClick={() => handleRemove(donation.id)} disabled={busyId === donation.id}><Trash2 size={14} /></button>
             </div>
+            {donorPlayer && <div className="donor-perk-row">
+              <label className="donor-inline-field">Rôle du donateur
+                <select value={roleDrafts[donorPlayer.id] !== undefined ? roleDrafts[donorPlayer.id] : (donorPlayer.role ?? '')} onChange={(event) => setRoleDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}>
+                  <option value="">Aucun rôle</option>
+                  {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
+                </select>
+              </label>
+              <button type="button" className="button primary small" onClick={() => saveDonorRole(donorPlayer.id, donorPlayer.role)} disabled={roleBusyId === donorPlayer.id}>{roleBusyId === donorPlayer.id ? '…' : 'Appliquer'}</button>
+              <label className="donor-perk-locked" title="Réservé aux dons de 20 € et plus — disponible prochainement">
+                <input type="checkbox" disabled />
+                <span>🎨 Bannière poussée <small>20 € · à venir</small></span>
+              </label>
+            </div>}
           </div>
         </li>
       })}

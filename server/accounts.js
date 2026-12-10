@@ -128,6 +128,7 @@ function donorAdminPayload(donations, players) {
             avatar: player.avatar,
             picture: player.picture ?? null,
             photo: player.photo ?? null,
+            role: player.role ?? null,
           } : null,
         }
       }),

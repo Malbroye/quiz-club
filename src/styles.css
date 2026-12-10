@@ -5533,6 +5533,11 @@ body:has(.question-page) .room-chat-dock {
 .donor-inline-field input, .donor-inline-field select { min-height: 30px; font-size: 12px; padding: 3px 6px; min-width: 0; }
 .donor-inline-field:nth-child(2) { flex: 1 1 160px; }
 .donor-row-controls .button { min-height: 30px; padding: 3px 10px; }
+.donor-perk-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.donor-perk-row .donor-inline-field { flex: 0 1 170px; }
+.donor-perk-locked { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px dashed rgba(255,255,255,.24); border-radius: 8px; opacity: .55; cursor: not-allowed; font-size: 12px; color: var(--muted); }
+.donor-perk-locked input { width: 15px; height: 15px; }
+.donor-perk-locked small { display: block; font-size: 10px; opacity: .85; }
 .lb-table-cols.is-donors { grid-template-columns: 42px minmax(0, 1.5fr) 120px; }
 .lb-trow.is-donor { grid-template-columns: 42px minmax(0, 1.5fr) 120px; cursor: default; }
 .lb-trow.is-donor:hover { transform: none; }
