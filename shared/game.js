@@ -587,7 +587,12 @@ function makeDeck(settings, history, now = Date.now()) {
   const answerPool = seededShuffle(pool.filter((question) => !question.blind && !isBinary(question)).map((question) => question.choices[question.answer]), rng)
   const built = deck.map((question) => {
     if (question.blind) {
-      return { ...question, ...buildBlindChoices(question, pool, rng) }
+      const clipRatio = Math.round((0.15 + rng() * 0.7) * 1000) / 1000
+      return {
+        ...question,
+        media: { ...question.media, clipRatio },
+        ...buildBlindChoices(question, pool, rng),
+      }
     }
     if (isBinary(question)) return { ...question }
     // L'Intrus : les quatre éléments (et leurs images) restent exactement ceux

@@ -37,7 +37,8 @@ function loadYouTubeApi() {
 // puis la manche se conclut sans point : la partie continue.
 // Mode « clip » : joue clipSeconds secondes à partir d'une position aléatoire du morceau (rejouable).
 export function BlindPlayer({ media, clip = false, clipSeconds = 2, midStart = false }) {
-  const { youtubeId, startTime = 0, alternates = [] } = media ?? {}
+  const { youtubeId, startTime = 0, alternates = [], clipRatio } = media ?? {}
+  const ratio = typeof clipRatio === 'number' && Number.isFinite(clipRatio) ? clipRatio : 0.35
   const hostRef = useRef(null)
   const playerRef = useRef(null)
   const queueRef = useRef([])
@@ -83,14 +84,14 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2, midStart = f
       try { player.setPlaybackQuality?.('tiny') } catch { /* noop */ }
     }
 
-    // attend la durée, tire une position aléatoire, joue un court extrait
+    // attend la durée, utilise la position partagée par la salle, joue un court extrait
     const startClip = (player, tries = 0) => {
       if (cancelled) return
       const duration = player.getDuration?.() || 0
       if (duration > clipSeconds + 5) {
         const earliest = Math.min(10, duration - clipSeconds - 5)
         const latest = Math.max(earliest, duration - clipSeconds - 5)
-        clipStartRef.current = Math.floor(earliest + Math.random() * Math.max(1, latest - earliest))
+        clipStartRef.current = Math.floor(earliest + ratio * Math.max(1, latest - earliest))
         playSnippet(player, volumeRef.current)
       } else if (duration > 0) {
         clipStartRef.current = 0
@@ -98,7 +99,7 @@ export function BlindPlayer({ media, clip = false, clipSeconds = 2, midStart = f
       } else if (tries < 20) {
         setTimeout(() => startClip(player, tries + 1), 150)
       } else {
-        clipStartRef.current = 15 + Math.floor(Math.random() * 45)
+        clipStartRef.current = 15 + Math.floor(ratio * 45)
         playSnippet(player, volumeRef.current)
       }
     }
