@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Award, Banknote, BarChart3, Bomb, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Eye, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LayoutGrid, LogOut, MessageSquareQuote, Palette, Pencil, PenLine, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
-import { PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
+import { PlayerBadges, PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
@@ -763,6 +763,7 @@ function GlobalRankingList({ leaderboard, selfId, mode = 'global', showPodium = 
             <div className="lb-row-info">
               <div className="lb-row-name">
                 <PlayerName player={row} />
+                <PlayerBadges player={row} />
                 <RoleTitle player={row} />
               </div>
               <span className="lb-row-meta">{playerRowMeta(row, mode)}</span>
@@ -1604,6 +1605,7 @@ function EditableName({ account, player, onSaved }) {
 
   return <span className="editable-name">
     <PlayerName player={player} />
+    <PlayerBadges player={player} />
     <button type="button" className="icon-button edit-name-button" aria-label="Modifier mon pseudo" title="Modifier mon pseudo" onClick={() => { setValue(player?.name ?? ''); setEditing(true) }}>
       <Pencil size={14} />
     </button>
@@ -1702,6 +1704,7 @@ function AdminPanel({ account }) {
   const [roles, setRolesList] = useState([])
   const [error, setError] = useState('')
   const [drafts, setDrafts] = useState({})
+  const [badgeDrafts, setBadgeDrafts] = useState({})
   const [confirmDelete, setConfirmDelete] = useState('')
   const [busyId, setBusyId] = useState('')
   const [showFakeForm, setShowFakeForm] = useState(false)
@@ -1720,11 +1723,25 @@ function AdminPanel({ account }) {
 
   async function save(id, player) {
     const role = drafts[id]?.role !== undefined ? drafts[id].role : player.role
+    const badgesRaw = badgeDrafts[id] !== undefined ? badgeDrafts[id] : (player.badges ?? []).join(' ')
+    const badges = String(badgesRaw).split(/[\s,]+/).map((badge) => badge.trim()).filter(Boolean).slice(0, 4)
     setError('')
     try {
-      const updated = await setPlayerRole(id, { role: role ?? null })
-      setPlayers((list) => list.map((item) => (item.id === id ? updated : item)))
+      const updated = await setPlayerRole(id, { role: role ?? null, badges })
+      setPlayers((list) => list.map((item) => (item.id === id ? { ...item, ...updated, badges } : item)))
       setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
+      setBadgeDrafts((current) => { const next = { ...current }; delete next[id]; return next })
+    } catch (problem) {
+      setError(problem.message)
+    }
+  }
+
+  async function saveBadges(player, badges) {
+    setError('')
+    try {
+      const updated = await setPlayerRole(player.id, { badges })
+      setPlayers((list) => list.map((item) => (item.id === player.id ? { ...item, ...updated, badges } : item)))
+      setBadgeDrafts((current) => { const next = { ...current }; delete next[player.id]; return next })
     } catch (problem) {
       setError(problem.message)
     }
@@ -1839,6 +1856,22 @@ function AdminPanel({ account }) {
                 <Trash2 size={14} />
               </button>)}
             </div>
+            <div className="admin-badges-row">
+              <div className="admin-badges-chips">
+                {(player.badges ?? []).map((badge, index) => (
+                  <span key={index} className="admin-badge-chip">{badge}
+                    <button type="button" className="admin-badge-remove" aria-label={`Retirer ${badge}`} title="Retirer ce badge" onClick={() => saveBadges(player, (player.badges ?? []).filter((_, i) => i !== index))}>✕</button>
+                  </span>
+                ))}
+              </div>
+              <input
+                className="admin-badge-input"
+                value={badgeDrafts[player.id] !== undefined ? badgeDrafts[player.id] : (player.badges ?? []).join(' ')}
+                placeholder="Badges (ex. 💎 ⭐ 🎮)"
+                title="Jusqu’à 4 badges, séparés par un espace. Clique sur OK pour enregistrer."
+                onChange={(event) => setBadgeDrafts((current) => ({ ...current, [player.id]: event.target.value }))}
+              />
+            </div>
           </div>
         </li>
       })}
@@ -1854,6 +1887,8 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
   const [roles, setRoles] = useState([])
   const [roleDrafts, setRoleDrafts] = useState({})
   const [roleBusyId, setRoleBusyId] = useState('')
+  const [donorBadgeDrafts, setDonorBadgeDrafts] = useState({})
+  const [donorBadgeBusyId, setDonorBadgeBusyId] = useState('')
   const [form, setForm] = useState({ email: '', amount: '10', date: today(), playerId: '' })
   const [edits, setEdits] = useState({})
   const [saving, setSaving] = useState(false)
@@ -1931,6 +1966,28 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
         amount: Number(draft.amount ?? donation.amount),
         date: donation.date,
         playerId: draft.playerId !== undefined ? (draft.playerId || null) : (donation.playerId ?? null),
+        handled: donation.handled === true,
+      })
+      apply(data)
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function handleToggleHandled(donation) {
+    if (busyId) return
+    setBusyId(donation.id)
+    setError('')
+    try {
+      const data = await saveDonation({
+        id: donation.id,
+        email: donation.email,
+        amount: donation.amount,
+        date: donation.date,
+        playerId: donation.playerId ?? null,
+        handled: !donation.handled,
       })
       apply(data)
     } catch (problem) {
@@ -1986,6 +2043,87 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
     }
   }
 
+  async function saveDonorBadges(playerId, badgesOverride) {
+    if (donorBadgeBusyId) return
+    const player = players.find((item) => item.id === playerId)
+    const raw = Array.isArray(badgesOverride)
+      ? badgesOverride.join(' ')
+      : (donorBadgeDrafts[playerId] !== undefined ? donorBadgeDrafts[playerId] : (player?.badges ?? []).join(' '))
+    const badges = String(raw).split(/[\s,]+/).map((badge) => badge.trim()).filter(Boolean).slice(0, 4)
+    setDonorBadgeBusyId(playerId)
+    setError('')
+    try {
+      const updated = await setPlayerRole(playerId, { badges })
+      setPlayers((list) => list.map((item) => (item.id === playerId ? { ...item, ...updated, badges } : item)))
+      setDonorBadgeDrafts((current) => { const next = { ...current }; delete next[playerId]; return next })
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setDonorBadgeBusyId('')
+    }
+  }
+
+  const newDonations = donations.filter((donation) => !donation.handled)
+  const handledDonations = donations.filter((donation) => donation.handled)
+
+  function renderDonation(donation) {
+    const draft = edits[donation.id] ?? {}
+    const amount = draft.amount !== undefined ? draft.amount : donation.amount
+    const selectedPlayer = draft.playerId !== undefined ? draft.playerId : (donation.playerId ?? '')
+    const donorPlayer = donation.player ? (players.find((player) => player.id === donation.player.id) ?? donation.player) : null
+    return <li key={donation.id} className={donation.handled ? 'is-handled' : 'is-new'}>
+      <RankedAvatar player={donation.player ?? { avatar: '❓', name: donation.email }} />
+      <div className="donor-main">
+        <div className="donor-title-line">
+          <strong>{donation.player ? donation.player.name : 'Compte non trouvé'}</strong>
+          <span className={'donor-status ' + (donation.handled ? 'is-done' : 'is-todo')}>{donation.handled ? '✅ Traité' : '🆕 Nouveau'}</span>
+        </div>
+        <small>{donation.email} · {number.format(donation.amount)} € · ajouté le {new Date(donation.addedAt).toLocaleDateString('fr-FR')}{donation.date ? ` · don du ${donation.date}` : ''}</small>
+        {donation.player?.email && <small>Compte Google : {donation.player.email}</small>}
+        <div className="donor-row-controls">
+          <label className="donor-inline-field">Montant<input type="number" min="1" step="0.01" value={amount} onChange={(event) => setEdits((current) => ({ ...current, [donation.id]: { ...current[donation.id], amount: event.target.value } }))} /></label>
+          <label className="donor-inline-field">Compte<select value={selectedPlayer} onChange={(event) => setEdits((current) => ({ ...current, [donation.id]: { ...current[donation.id], playerId: event.target.value } }))}>
+            <option value="">Aucun compte lié</option>
+            {players.filter((player) => player.email || player.id === donation.playerId).map((player) => <option key={player.id} value={player.id}>{player.name}{player.email ? ` · ${player.email}` : ''}</option>)}
+          </select></label>
+          <button type="button" className="button primary small" onClick={() => handleUpdate(donation)} disabled={busyId === donation.id}>{busyId === donation.id ? '…' : 'Enregistrer'}</button>
+          <button type="button" className="button secondary small" onClick={() => handleToggleHandled(donation)} disabled={busyId === donation.id}>{donation.handled ? '↩️ Remettre à traiter' : '✅ Marquer traité'}</button>
+          <button type="button" className="button secondary small admin-delete-btn" aria-label={`Supprimer le don de ${donation.email}`} title="Supprimer ce don" onClick={() => handleRemove(donation.id)} disabled={busyId === donation.id}><Trash2 size={14} /></button>
+        </div>
+        {donorPlayer && <div className="donor-perk-row">
+          <label className="donor-inline-field">Rôle du donateur
+            <select value={roleDrafts[donorPlayer.id] !== undefined ? roleDrafts[donorPlayer.id] : (donorPlayer.role ?? '')} onChange={(event) => setRoleDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}>
+              <option value="">Aucun rôle</option>
+              {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
+            </select>
+          </label>
+          <button type="button" className="button primary small" onClick={() => saveDonorRole(donorPlayer.id, donorPlayer.role)} disabled={roleBusyId === donorPlayer.id}>{roleBusyId === donorPlayer.id ? '…' : 'Appliquer'}</button>
+          <div className="donor-badges-edit">
+            <div className="admin-badges-chips">
+              {(donorPlayer.badges ?? []).map((badge, index) => (
+                <span key={index} className="admin-badge-chip">{badge}
+                  <button type="button" className="admin-badge-remove" aria-label={`Retirer ${badge}`} title="Retirer ce badge" onClick={() => saveDonorBadges(donorPlayer.id, (donorPlayer.badges ?? []).filter((_, i) => i !== index))}>✕</button>
+                </span>
+              ))}
+            </div>
+            <input
+              className="admin-badge-input"
+              value={donorBadgeDrafts[donorPlayer.id] !== undefined ? donorBadgeDrafts[donorPlayer.id] : (donorPlayer.badges ?? []).join(' ')}
+              placeholder="Badges (ex. 💎 ⭐)"
+              title="Jusqu’à 4 badges, séparés par un espace"
+              onChange={(event) => setDonorBadgeDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}
+            />
+            <button type="button" className="button primary small" onClick={() => saveDonorBadges(donorPlayer.id)} disabled={donorBadgeBusyId === donorPlayer.id}>{donorBadgeBusyId === donorPlayer.id ? '…' : 'Badges'}</button>
+          </div>
+          <label className="donor-perk-locked" title="Réservé aux dons de 20 € et plus — disponible prochainement">
+            <input type="checkbox" disabled />
+            <span>🎨 Bannière poussée <small>20 € · à venir</small></span>
+          </label>
+        </div>}
+      </div>
+    </li>
+  }
+
   return <section className="donor-admin">
     {heading && <div className="section-head"><h2>Dons &amp; donateurs</h2><HeartHandshake size={20} /></div>}
     <p className="field-note">Ajoute ici les dons reçus par email PayPal. L’email permet de retrouver le compte Google ; s’il est différent, choisis le compte à la main. Dès 5 € : badge 💖. Dès 10 € : classement des donateurs, dans l’ordre où tu les ajoutes.</p>
@@ -2021,44 +2159,12 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
         </li>)}
       </ol>
     </div>}
-    {donations.length === 0 ? <p className="field-note">Aucun don enregistré.</p> : <ul className="donor-list">
-      {donations.map((donation) => {
-        const draft = edits[donation.id] ?? {}
-        const amount = draft.amount !== undefined ? draft.amount : donation.amount
-        const selectedPlayer = draft.playerId !== undefined ? draft.playerId : (donation.playerId ?? '')
-        const donorPlayer = donation.player ? (players.find((player) => player.id === donation.player.id) ?? donation.player) : null
-        return <li key={donation.id}>
-          <RankedAvatar player={donation.player ?? { avatar: '❓', name: donation.email }} />
-          <div className="donor-main">
-            <strong>{donation.player ? donation.player.name : 'Compte non trouvé'}</strong>
-            <small>{donation.email} · {number.format(donation.amount)} € · ajouté le {new Date(donation.addedAt).toLocaleDateString('fr-FR')}{donation.date ? ` · don du ${donation.date}` : ''}</small>
-            {donation.player?.email && <small>Compte Google : {donation.player.email}</small>}
-            <div className="donor-row-controls">
-              <label className="donor-inline-field">Montant<input type="number" min="1" step="0.01" value={amount} onChange={(event) => setEdits((current) => ({ ...current, [donation.id]: { ...current[donation.id], amount: event.target.value } }))} /></label>
-              <label className="donor-inline-field">Compte<select value={selectedPlayer} onChange={(event) => setEdits((current) => ({ ...current, [donation.id]: { ...current[donation.id], playerId: event.target.value } }))}>
-                <option value="">Aucun compte lié</option>
-                {players.filter((player) => player.email || player.id === donation.playerId).map((player) => <option key={player.id} value={player.id}>{player.name}{player.email ? ` · ${player.email}` : ''}</option>)}
-              </select></label>
-              <button type="button" className="button primary small" onClick={() => handleUpdate(donation)} disabled={busyId === donation.id}>{busyId === donation.id ? '…' : 'Enregistrer'}</button>
-              <button type="button" className="button secondary small admin-delete-btn" aria-label={`Supprimer le don de ${donation.email}`} title="Supprimer ce don" onClick={() => handleRemove(donation.id)} disabled={busyId === donation.id}><Trash2 size={14} /></button>
-            </div>
-            {donorPlayer && <div className="donor-perk-row">
-              <label className="donor-inline-field">Rôle du donateur
-                <select value={roleDrafts[donorPlayer.id] !== undefined ? roleDrafts[donorPlayer.id] : (donorPlayer.role ?? '')} onChange={(event) => setRoleDrafts((current) => ({ ...current, [donorPlayer.id]: event.target.value }))}>
-                  <option value="">Aucun rôle</option>
-                  {roles.map((role) => <option key={role.id} value={role.id}>{role.badge} {role.label}</option>)}
-                </select>
-              </label>
-              <button type="button" className="button primary small" onClick={() => saveDonorRole(donorPlayer.id, donorPlayer.role)} disabled={roleBusyId === donorPlayer.id}>{roleBusyId === donorPlayer.id ? '…' : 'Appliquer'}</button>
-              <label className="donor-perk-locked" title="Réservé aux dons de 20 € et plus — disponible prochainement">
-                <input type="checkbox" disabled />
-                <span>🎨 Bannière poussée <small>20 € · à venir</small></span>
-              </label>
-            </div>}
-          </div>
-        </li>
-      })}
-    </ul>}
+    {donations.length === 0 ? <p className="field-note">Aucun don enregistré.</p> : <>
+      <div className="donor-section-head"><h3>🆕 Nouveaux dons <span>{newDonations.length}</span></h3><small>À prendre en compte : ajoute le badge, le rôle, puis clique « Marquer traité ».</small></div>
+      {newDonations.length === 0 ? <p className="field-note donor-empty">Rien de neuf à traiter. 🎉</p> : <ul className="donor-list">{newDonations.map(renderDonation)}</ul>}
+      <div className="donor-section-head"><h3>✅ Dons déjà gérés <span>{handledDonations.length}</span></h3></div>
+      {handledDonations.length === 0 ? <p className="field-note donor-empty">Aucun don encore marqué comme traité.</p> : <ul className="donor-list">{handledDonations.map(renderDonation)}</ul>}
+    </>}
   </section>
 }
 

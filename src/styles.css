@@ -5541,6 +5541,29 @@ body:has(.question-page) .room-chat-dock {
 .donor-perk-locked { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px dashed rgba(255,255,255,.24); border-radius: 8px; opacity: .55; cursor: not-allowed; font-size: 12px; color: var(--muted); }
 .donor-perk-locked input { width: 15px; height: 15px; }
 .donor-perk-locked small { display: block; font-size: 10px; opacity: .85; }
+/* Badges de profil (plusieurs badges à côté du pseudo) */
+.player-badges { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; margin-left: 4px; }
+.player-badge { display: inline-grid; place-items: center; font-size: 14px; line-height: 1; }
+/* Dons : statut nouveau / traité + sections */
+.donor-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.donor-status { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
+.donor-status.is-todo { background: rgba(255, 196, 57, .16); color: #ffcf6e; border: 1px solid rgba(255, 196, 57, .4); }
+.donor-status.is-done { background: rgba(74, 222, 128, .14); color: #7ef0a5; border: 1px solid rgba(74, 222, 128, .38); }
+.donor-list > li.is-handled { opacity: .8; }
+.donor-list > li.is-new { border-color: rgba(255, 196, 57, .4); }
+.donor-section-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
+.donor-section-head h3 { margin: 0; font-size: 14px; }
+.donor-section-head h3 span { color: var(--muted); font-weight: 700; }
+.donor-section-head small { color: var(--muted); font-size: 11px; }
+.donor-empty { margin: 0; }
+/* Admin : édition des badges multiples */
+.admin-badges-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.admin-badges-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.admin-badge-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line); font-size: 13px; }
+.admin-badge-remove { border: 0; background: transparent; color: var(--muted); font-size: 11px; line-height: 1; padding: 0 2px; cursor: pointer; }
+.admin-badge-remove:hover { color: #ff7a70; }
+.admin-badge-input { flex: 1 1 160px; min-width: 0; min-height: 30px; font-size: 12px; padding: 3px 8px; }
+.donor-badges-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1 1 100%; }
 .lb-table-cols.is-donors { grid-template-columns: 42px minmax(0, 1.5fr) 120px; }
 .lb-trow.is-donor { grid-template-columns: 42px minmax(0, 1.5fr) 120px; cursor: default; }
 .lb-trow.is-donor:hover { transform: none; }

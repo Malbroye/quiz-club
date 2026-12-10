@@ -53,6 +53,7 @@ function sanitizeDonation(item) {
     playerId,
     amount,
     date: cleanDate(item.date),
+    handled: item.handled === true,
     addedAt: Number(item.addedAt) > 0 ? Math.floor(Number(item.addedAt)) : Date.now(),
   }
 }
@@ -918,6 +919,11 @@ export function openAccounts(filename) {
       const validIds = rolesList().map((item) => item.id)
       const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
       updatePlayerRole.run(role, null, null, targetId)
+      // Badges multiples (jusqu'à 4) stockés dans la bannière du joueur.
+      if (Array.isArray(changes.badges)) {
+        const styled = parseBanner(target)
+        updatePlayerBanner.run(JSON.stringify(sanitizeNameStyle({ ...styled, badges: changes.badges })), targetId)
+      }
       return decorate(playerRow(targetId))
     },
     getRoles() {
@@ -1548,8 +1554,14 @@ export function openSupabaseAccounts({ url, key }) {
       const target = await getPlayer(targetId)
       if (!target) throw new Error('Joueur introuvable.')
       const role = validIds.includes(changes.role) ? changes.role : (changes.role === null || changes.role === '') ? null : target.role
-      await patchPlayer(targetId, { role })
-      return getPlayer(targetId)
+      const patch = { role }
+      // Badges multiples (jusqu'à 4) stockés dans la bannière du joueur.
+      if (Array.isArray(changes.badges)) {
+        const styled = parseBanner(target)
+        patch.banner_data = JSON.stringify(sanitizeNameStyle({ ...styled, badges: changes.badges }))
+      }
+      await patchPlayer(targetId, patch)
+      return decorate(await getPlayer(targetId))
     },
     async getRoles() {
       return rolesList()
