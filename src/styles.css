@@ -3604,14 +3604,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .header-nav .header-player { display: none; }
 }
 
-/* Navbar en mode icônes seules quand la place manque : sous 1680px, le conteneur
-   d'en-tête plafonne à 1280px et les libellés débordent. On ne garde que les icônes
-   (le libellé reste accessible via aria-label / infobulle au survol). */
-@media (min-width: 646px) and (max-width: 1679px) {
-  .header-nav .header-help { padding-left: 10px; padding-right: 10px; }
-  .header-nav .header-help > span:not(.nav-count-badge) { display: none; }
-  .header-nav .header-player > span { display: none; }
-}
+/* Navbar PC : on garde toujours les libellés (le retrait de « Comment jouer »
+   libère la place nécessaire, y compris à 1440px). Le mode icônes ne s'applique
+   plus qu'à la barre du bas mobile (≤645px). */
 
 /* Hauteur de viewport réelle (évite le contenu coupé par la barre du mobile). */
 @supports (min-height: 100dvh) {
