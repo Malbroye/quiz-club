@@ -1,14 +1,18 @@
 import express from 'express'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { act, addPlayer, createRoom, creatorsCode, makeCode, mergeQuestionHistory, normalizeRoomCode, removePlayer, setConnected, tick, view } from '../shared/game.js'
+import { questions } from '../shared/questions.js'
 import { normalizeSeenHistory } from '../shared/questionSelector.js'
 import { aimArcade, arcadeFrame, arcadeStep, tickArcade } from '../shared/arcade.js'
 import { rentWinBonus } from '../shared/rents.js'
 import { geoWinBonus } from '../shared/geo.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
 import { openAccounts, openSupabaseAccounts, verifyGoogleIdToken } from './accounts.js'
+import { createCheckoutSession, handleStripeWebhook } from './payments.js'
 
 try { process.loadEnvFile?.() } catch { /* Pas de fichier .env */ }
 
@@ -62,6 +66,21 @@ function reportQuota(player) {
   if (player.role === 'admin' || isReportsOwner(player)) return Infinity
   return player.role ? 5 : 1
 }
+// Webhook Stripe : il doit recevoir le corps BRUT (non parsé) pour vérifier la signature,
+// d'où express.raw, monté AVANT le parseur JSON global.
+app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (request, response) => {
+  try {
+    const result = await handleStripeWebhook({
+      rawBody: request.body,
+      signature: request.headers['stripe-signature'] || '',
+      accounts,
+      adminEmails: OWNER_EMAILS,
+    })
+    response.json({ ok: true, ...result })
+  } catch (error) {
+    response.status(400).json({ ok: false, error: error.message })
+  }
+})
 app.use(express.json({ limit: '256kb' }))
 app.get('/health', (_request, response) => response.json({
   ok: true,
@@ -202,11 +221,80 @@ app.post('/api/reports', async (request, response) => {
   response.json({ ok: true, remaining })
 })
 
+const sourceRoots = ['shared/questions', 'shared/banque']
+const sourceFilesCache = []
+function listSourceFiles(dir) {
+  try {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) listSourceFiles(full)
+      else if (/\.(?:js|json)$/i.test(entry.name)) sourceFilesCache.push(full.replace(/\\/g, '/'))
+    }
+  } catch { /* noop */ }
+}
+
+function locateQuestionSource(q) {
+  if (!q) return null
+  if (!sourceFilesCache.length) sourceRoots.forEach(listSourceFiles)
+  if (q.logo && q.id?.startsWith('logo-')) {
+    const num = Number(q.id.slice(5))
+    const brand = q.choices?.[q.answer] ?? q.id
+    return { file: 'shared/questions/logos.json', line: Number.isFinite(num) ? num + 1 : null, search: brand }
+  }
+  if (q.pixel && q.id?.startsWith('pixel-')) {
+    const needle = q.choices?.[q.answer] ?? q.media?.url ?? q.id
+    return findInFile('shared/questions/pixel-bank.json', needle) ?? { file: 'shared/questions/pixel-bank.json', line: null, search: needle }
+  }
+  if (q.intrus) {
+    return findInFile('shared/questions/intrus.js', q.prompt) ?? { file: 'shared/questions/intrus.js', line: null, search: q.prompt }
+  }
+  if (q.blind) {
+    const needle = q.media?.youtubeId ?? q.blind?.title ?? q.id
+    return findInFile('shared/questions/blindtest.js', needle) ?? { file: 'shared/questions/blindtest.js', line: null, search: needle }
+  }
+  const needle = (q.prompt && q.prompt.length >= 12 ? q.prompt.slice(0, 48) : q.choices?.[q.answer]) || q.id
+  for (const file of sourceFilesCache) {
+    const hit = findInFile(file, needle)
+    if (hit) return hit
+  }
+  return { file: null, line: null, search: needle }
+}
+
+function findInFile(file, needle) {
+  if (!needle) return null
+  try {
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+    const idx = lines.findIndex((line) => line.includes(needle))
+    if (idx >= 0) return { file, line: idx + 1, search: needle }
+  } catch { /* noop */ }
+  return null
+}
+
 app.get('/api/admin/reports', async (request, response) => {
   const player = await accounts.playerByToken(bearerToken(request))
   if (!isReportsOwner(player)) return response.status(403).json({ ok: false, error: 'Accès réservé au créateur du site.' })
   const reports = await accounts.listReports('open', 200)
-  response.json({ ok: true, reports })
+  const questionsById = new Map(questions.map((q) => [q.id, q]))
+  const enriched = reports.map((report) => {
+    const q = report.kind === 'question' && report.question_id ? questionsById.get(report.question_id) : null
+    if (!q) return report
+    const image = q.media?.url || q.media?.file || (q.media?.items?.[0]?.url || q.media?.items?.[0]?.file) || null
+    const images = q.media?.items?.map((it) => it.url || it.file).filter(Boolean) ?? null
+    return {
+      ...report,
+      questionDetails: {
+        prompt: q.prompt,
+        choices: q.choices ?? [],
+        answer: q.answer,
+        image,
+        images: images?.length ? images : null,
+        explanation: q.explanation ?? null,
+        blind: q.blind ?? null,
+        sourceLocation: locateQuestionSource(q),
+      },
+    }
+  })
+  response.json({ ok: true, reports: enriched })
 })
 
 app.post('/api/admin/reports/:id/resolve', async (request, response) => {
@@ -261,6 +349,52 @@ app.delete('/api/admin/player/:id', async (request, response) => {
     response.json({ ok: true })
   } catch (error) {
     response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+// Dons PayPal : liste publique (classement) + gestion manuelle réservée aux admins.
+app.get('/api/donors', async (_request, response) => {
+  try {
+    response.json({ ok: true, donors: await accounts.publicDonors() })
+  } catch (error) {
+    response.status(500).json({ ok: false, error: error?.message || 'Classement des donateurs indisponible.' })
+  }
+})
+
+app.get('/api/admin/donors', async (request, response) => {
+  try {
+    response.json({ ok: true, ...(await accounts.adminDonors(bearerToken(request))) })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+app.post('/api/admin/donors', async (request, response) => {
+  try {
+    response.json({ ok: true, ...(await accounts.saveDonation(bearerToken(request), request.body ?? {})) })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+app.delete('/api/admin/donors/:id', async (request, response) => {
+  try {
+    response.json({ ok: true, ...(await accounts.removeDonation(bearerToken(request), request.params.id)) })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
+  }
+})
+
+// Dons par carte (Stripe Checkout) : crée une session avec les frais inclus,
+// puis redirige le donateur vers la page de paiement hébergée par Stripe.
+app.post('/api/stripe/checkout', async (request, response) => {
+  try {
+    const player = await accounts.playerByToken(bearerToken(request))
+    const origin = request.headers.origin || `https://${request.headers.host}`
+    const session = await createCheckoutSession({ amount: request.body?.amount, player, origin })
+    response.json({ ok: true, ...session })
+  } catch (error) {
+    response.status(400).json({ ok: false, error: error.message })
   }
 })
 
@@ -344,6 +478,7 @@ function roomMode(room) {
   if (room.settings.blindGenres.length > 0) return 'blind'
   if (room.settings.themes.length === 1 && room.settings.themes[0] === 'intrus') return 'intrus'
   if (room.settings.themes.length === 1 && room.settings.themes[0] === 'pixel') return 'pixel'
+  if (room.settings.themes.length === 1 && room.settings.themes[0] === 'logos') return 'logos'
   return 'quiz'
 }
 
@@ -380,7 +515,7 @@ function gameWinner(room, mode) {
 
 async function recordFinalStats(record) {
   const mode = roomMode(record.room)
-  const quizLike = mode === 'quiz' || mode === 'blind' || mode === 'intrus' || mode === 'pixel'
+  const quizLike = mode === 'quiz' || mode === 'blind' || mode === 'intrus' || mode === 'pixel' || mode === 'logos'
   const winner = gameWinner(record.room, mode)
   const humanCount = [...record.room.players.values()].filter((player) => !player.bot).length
   // Une partie en ligne jouée seul (avec ou sans bots) compte en Solo,
@@ -392,7 +527,7 @@ async function recordFinalStats(record) {
       scope,
       mode,
       won: Boolean(winner && winner.id === player.id),
-      themes: ['quiz', 'intrus', 'pixel'].includes(mode) ? record.room.settings.themes : [],
+      themes: ['quiz', 'intrus', 'pixel', 'logos'].includes(mode) ? record.room.settings.themes : [],
       blindGenres: mode === 'blind' ? record.room.settings.blindGenres : [],
     }
     if (quizLike) {
@@ -555,6 +690,9 @@ io?.on('connection', (socket) => {
         fillGuess: payload.fillGuess === true,
         fillRounds: payload.fillRounds,
         fillDuration: payload.fillDuration,
+        lyricsGuess: payload.lyricsGuess === true,
+        lyricsRounds: payload.lyricsRounds,
+        lyricsDuration: payload.lyricsDuration,
         groupHome: payload.groupHome === true,
       })
       player = created.player

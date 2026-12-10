@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, Flag, MessageCircle, RefreshCw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
+import { questions as allQuestions } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
-import { GoogleSignInButton } from './account.jsx'
+import { DonationAdmin, GoogleSignInButton } from './account.jsx'
 import './report.css'
 
 // Motifs proposés selon le type de signalement.
@@ -142,6 +143,24 @@ export function AdminReports({ account }) {
   const [confirmWipe, setConfirmWipe] = useState(false)
   const [wiping, setWiping] = useState(false)
   const [wipeNotice, setWipeNotice] = useState('')
+  const [tab, setTab] = useState('donations')
+  const questionsById = useMemo(() => new Map(allQuestions.map((q) => [q.id, q])), [])
+  const detailsFor = (report) => {
+    if (report.questionDetails) return report.questionDetails
+    const q = report.question_id ? questionsById.get(report.question_id) : null
+    if (!q) return null
+    const image = q.media?.url || q.media?.file || (q.media?.items?.[0]?.url || q.media?.items?.[0]?.file) || null
+    const images = q.media?.items?.map((it) => it.url || it.file).filter(Boolean) ?? null
+    return {
+      prompt: q.prompt,
+      choices: q.choices ?? [],
+      answer: q.answer,
+      image,
+      images: images?.length ? images : null,
+      explanation: q.explanation ?? null,
+      blind: q.blind ?? null,
+    }
+  }
 
   const load = useCallback(async () => {
     if (!account?.session?.token) { setReports([]); return }
@@ -218,30 +237,44 @@ export function AdminReports({ account }) {
     <header className="admin-head">
       <div>
         <p className="field-label">Espace créateur</p>
-        <h1>Signalements & erreurs</h1>
-        <p>{reports == null ? 'Chargement…' : reports.length === 0 ? 'Rien à traiter, tout est propre !' : `${reports.length} signalement${reports.length > 1 ? 's' : ''} à traiter`}</p>
+        <h1>{tab === 'donations' ? 'Dons & donateurs' : 'Signalements & erreurs'}</h1>
+        <p>{tab === 'donations'
+          ? 'Les dons validés et le classement des donateurs. Ajoute un don à la main depuis ton email PayPal.'
+          : (reports == null ? 'Chargement…' : reports.length === 0 ? 'Rien à traiter, tout est propre !' : `${reports.length} signalement${reports.length > 1 ? 's' : ''} à traiter`)}</p>
       </div>
       <div className="admin-head-actions">
-        {confirmWipe ? <>
-          <button type="button" className="button primary small" onClick={resetLeaderboard} disabled={wiping}>
-            <Trash2 size={14} /> {wiping ? 'Reset en cours…' : 'Confirmer le wipe'}
-          </button>
-          <button type="button" className="button secondary small" onClick={() => setConfirmWipe(false)} disabled={wiping}>
-            Annuler
-          </button>
-        </> : <button type="button" className="button secondary small admin-wipe-btn" onClick={() => { setWipeNotice(''); setConfirmWipe(true) }}>
-          <Trash2 size={14} /> Reset classement
-        </button>}
-        <button type="button" className="button secondary small" onClick={load} disabled={loading}><RefreshCw size={14} className={loading ? 'spin' : ''} /> Actualiser</button>
+        {tab === 'reports' && <>
+          {confirmWipe ? <>
+            <button type="button" className="button primary small" onClick={resetLeaderboard} disabled={wiping}>
+              <Trash2 size={14} /> {wiping ? 'Reset en cours…' : 'Confirmer le wipe'}
+            </button>
+            <button type="button" className="button secondary small" onClick={() => setConfirmWipe(false)} disabled={wiping}>
+              Annuler
+            </button>
+          </> : <button type="button" className="button secondary small admin-wipe-btn" onClick={() => { setWipeNotice(''); setConfirmWipe(true) }}>
+            <Trash2 size={14} /> Reset classement
+          </button>}
+          <button type="button" className="button secondary small" onClick={load} disabled={loading}><RefreshCw size={14} className={loading ? 'spin' : ''} /> Actualiser</button>
+        </>}
         <a className="admin-back" href="/">← Retour au jeu</a>
       </div>
     </header>
 
-    {wipeNotice && <p className="admin-wipe-notice" role="status"><Check size={16} aria-hidden="true" /> {wipeNotice}</p>}
-    {error && <p className="error-text" role="alert">{error}</p>}
+    <nav className="admin-tabs" aria-label="Sections de l’espace créateur">
+      <button type="button" aria-pressed={tab === 'donations'} onClick={() => setTab('donations')}>💎 Dons & donateurs</button>
+      <button type="button" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>🚩 Signalements{reports?.length ? ` (${reports.length})` : ''}</button>
+    </nav>
 
-    <div className="admin-reports">
-      {(reports ?? []).map((report) => <article className="admin-report" key={report.id} data-kind={report.kind}>
+    {tab === 'donations' ? (
+      <DonationAdmin account={account} heading={false} />
+    ) : <>
+      {wipeNotice && <p className="admin-wipe-notice" role="status"><Check size={16} aria-hidden="true" /> {wipeNotice}</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
+
+      <div className="admin-reports">
+        {(reports ?? []).map((report) => {
+        const details = report.kind === 'question' ? detailsFor(report) : null
+        return <article className="admin-report" key={report.id} data-kind={report.kind}>
         <div className="admin-report-head">
           <span className={'admin-report-tag ' + (report.kind === 'feedback' ? 'feedback' : 'question')}>
             {report.kind === 'feedback' ? <MessageCircle size={13} /> : <Flag size={13} />}
@@ -250,8 +283,50 @@ export function AdminReports({ account }) {
           <span className="admin-report-date">{report.created_at ? new Date(report.created_at).toLocaleString('fr-FR') : ''}</span>
         </div>
         {report.kind === 'question' && <div className="admin-report-question">
-          <strong>{report.question_prompt || 'Image du mode Pixel'}</strong>
-          <small>{report.question_id}{report.category ? ' · ' + report.category : ''}</small>
+          <div className="admin-report-live-head">
+            <span className="admin-report-live-pill">Actuel en ligne</span>
+            <small>{report.question_id}{report.category ? ' · ' + report.category : ''}</small>
+          </div>
+          <strong>{details?.prompt || report.question_prompt || 'Image du mode Pixel / Logos'}</strong>
+          {report.question_prompt && details?.prompt && report.question_prompt !== details.prompt && (
+            <p className="admin-report-old">Signalé à l’origine : <em>{report.question_prompt}</em></p>
+          )}
+          {details?.images ? (
+            <div className="admin-report-media-grid">
+              {details.images.map((src, idx) => (
+                <img key={idx} src={src.startsWith('http') ? src : `/${src.replace(/^\/+/, '')}`} alt="" loading="lazy" />
+              ))}
+            </div>
+          ) : details?.image && (
+            <div className="admin-report-media">
+              <img src={details.image.startsWith('http') ? details.image : `/${details.image.replace(/^\/+/, '')}`} alt="" loading="lazy" />
+            </div>
+          )}
+          {details?.blind && (
+            <p className="admin-report-exp">Morceau : <strong>{details.blind.artist} — {details.blind.title}</strong></p>
+          )}
+          {details?.choices?.length > 0 && (
+            <ul className="admin-report-choices">
+              {details.choices.map((choice, idx) => (
+                <li key={idx} className={idx === details.answer ? 'is-correct' : ''}>
+                  {idx === details.answer && <Check size={12} aria-hidden="true" />}
+                  <span>{choice}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {details?.explanation && (
+            <p className="admin-report-exp">{details.explanation}</p>
+          )}
+          {details?.sourceLocation && (
+            <div className="admin-report-source-loc">
+              <code>
+                {details.sourceLocation.file || 'Fichier non localisé'}
+                {details.sourceLocation.line ? `:${details.sourceLocation.line}` : ''}
+              </code>
+              {details.sourceLocation.search && <span>Mot-clé : <code>{details.sourceLocation.search}</code></span>}
+            </div>
+          )}
         </div>}
         {report.reason && <p className="admin-report-reason">Motif : <strong>{report.reason}</strong></p>}
         {report.message && <p className="admin-report-message">{report.message}</p>}
@@ -261,7 +336,9 @@ export function AdminReports({ account }) {
             <Trash2 size={14} /> Marquer comme traité
           </button>
         </div>
-      </article>)}
-    </div>
+      </article>
+        })}
+      </div>
+    </>}
   </main>
 }

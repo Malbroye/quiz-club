@@ -3,7 +3,7 @@ import { Disc3, FastForward, Pause, Play, Rewind, Volume2, VolumeX } from 'lucid
 
 // ——— Lecteur YouTube IFrame API, chargé une seule fois ———
 let ytApi = null
-function loadYouTubeApi() {
+export function loadYouTubeApi() {
   if (window.YT?.Player) return Promise.resolve(window.YT)
   if (ytApi) return ytApi
   ytApi = new Promise((resolve, reject) => {
@@ -34,7 +34,7 @@ function loadYouTubeApi() {
 const volumeStorageKey = 'qc-blind-volume'
 const mutedStorageKey = 'qc-blind-muted'
 
-function readStoredVolume() {
+export function readStoredVolume() {
   try {
     const raw = localStorage.getItem(volumeStorageKey)
     if (raw !== null) {
@@ -45,7 +45,7 @@ function readStoredVolume() {
   return 100
 }
 
-function readStoredMuted() {
+export function readStoredMuted() {
   try { return localStorage.getItem(mutedStorageKey) === '1' } catch { return false }
 }
 

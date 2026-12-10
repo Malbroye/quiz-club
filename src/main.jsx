@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Banknote, BarChart3, Bomb, Brain, Building2, Check,
+  ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Award, Banknote, BarChart3, Bomb, Brain, Building2, Check,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Compass, Copy, Crown, Disc3, Eye, Film, Flag, Flame, Gamepad2, Globe2, LayoutGrid, Music, PawPrint, Pencil, PenLine,
-  HeartHandshake, Image, MapPin, Maximize2, MessageSquareQuote, Play, Plus, RotateCcw, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
+  HeartHandshake, Image, MapPin, Maximize2, MessageSquareQuote, Mic2, Play, Plus, RotateCcw, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
 import { act, avatars, blindClipDurations, blindCounts, blindDecades, counts, createRoom, defaultSettings, durations, jokerFitsQuestion, jokers, maxSpeedBonus, mergeQuestionHistory, normalizeRoomCode, questionCounts, questionPool, revealDuration, roomCodeLength, tick, view } from '../shared/game.js'
@@ -21,6 +21,8 @@ import { bombDefaults, bombSyllables, bombThemes } from '../shared/bomb.js'
 import { BombIntro, BombResults, BombRound, BombSetup } from './bomb.jsx'
 import { fillDefaults, fillPrompts } from '../shared/fill.js'
 import { FillIntro, FillResults, FillReveal, FillRound, FillSetup } from './fill.jsx'
+import { lyricsDefaults, lyricsPrompts } from '../shared/lyrics.js'
+import { LyricsIntro, LyricsResults, LyricsReveal, LyricsRound, LyricsSetup } from './lyrics.jsx'
 import { GeoGuessIntro, GeoGuessResults, GeoGuessReveal, GeoGuessRound, GeoGuessSetup } from './geo-guess.jsx'
 import { geoDefaults, geoPoolSize, geoWinBonus } from '../shared/geo.js'
 import { ArcadeIntro, ArcadeResults, ArcadeRound, headSource } from './arcade.jsx'
@@ -40,7 +42,7 @@ import './styles.css'
 import './bac.css'
 import './bomb.css'
 
-const categoryIcons = { brain: Brain, paw: PawPrint, trophy: Trophy, twitch: Twitch, youtube: Youtube, smile: Smile, gamepad: Gamepad2, film: Film, tv: Tv, image: Image, music: Music, star: Star, eye: Eye, grid: LayoutGrid }
+const categoryIcons = { award: Award, brain: Brain, paw: PawPrint, trophy: Trophy, twitch: Twitch, youtube: Youtube, smile: Smile, gamepad: Gamepad2, film: Film, tv: Tv, image: Image, music: Music, star: Star, eye: Eye, grid: LayoutGrid }
 
 // Les jeux proposés, dans l'ordre du menu de création.
 const GAME_MODES = [
@@ -49,15 +51,17 @@ const GAME_MODES = [
   { id: 'bac', title: 'Petit Bac', desc: 'Une lettre, six catégories, un chrono', Icon: PenLine, cover: themeCovers.culture, accent: '#38bdf8' },
   { id: 'bomb', title: 'La Bombe', desc: 'Un thème ou une syllabe, réponds avant l’explosion', Icon: Bomb, cover: themeCovers.memes, accent: '#ef4444' },
   { id: 'fill', title: 'Complète la Phrase', desc: 'Écris la chute la plus drôle, puis votez', Icon: MessageSquareQuote, cover: themeCovers.memes, accent: '#8b5cf6' },
+  { id: 'lyrics', title: 'N’oubliez pas les paroles', desc: 'Complète la suite de la chanson et votez pour valider', Icon: Mic2, cover: themeCovers.youtube, accent: '#f43f5e' },
   { id: 'intrus', title: 'L’Intrus', desc: 'Trouve l’élément qui ne va pas avec les autres', Icon: Eye, cover: themeCovers.memes, accent: '#a855f7' },
   { id: 'pixel', title: 'Pixel', desc: 'Une image se dépixélise, devine-la vite', Icon: LayoutGrid, cover: themeCovers.games, accent: '#22d3ee' },
+  { id: 'logos', title: 'Logos & Marques', desc: 'Devine la marque à partir de son logo', Icon: Award, cover: themeCovers.culture, accent: '#f97316' },
   { id: 'price', title: 'Le Juste Prix', desc: 'Devine le juste prix ', Icon: Banknote, cover: themeCovers.cinema, accent: '#22c55e' },
   { id: 'rent', title: 'Devine le Loyer', desc: 'Photos, carte & mode Battle 100 PV', Icon: Building2, cover: themeCovers.films, accent: '#fb923c' },
   { id: 'geo', title: 'Où suis-je ?', desc: 'Vue 360° & carte interactive façon GeoGuessr', Icon: Compass, cover: themeCovers.series, accent: '#10b981' },
   { id: 'personality', title: 'Tests entre potes', desc: 'Questionnaires décalés en groupe ou solo', Icon: HeartHandshake, cover: themeCovers.memes, accent: '#ec4899' },
 ]
 const GAME_MODE_BY_ID = Object.fromEntries(GAME_MODES.map((mode) => [mode.id, mode]))
-const NEW_GAME_MODES = new Set(['bac', 'bomb', 'fill', 'intrus', 'pixel', 'price', 'rent', 'geo'])
+const NEW_GAME_MODES = new Set(['bac', 'bomb', 'fill', 'lyrics', 'intrus', 'pixel', 'logos', 'price', 'rent', 'geo'])
 const jokerIcons = { half: Sparkles, poll: BarChart3, double: Swords, time: TimerReset }
 const letters = ['A', 'B', 'C', 'D']
 const score = new Intl.NumberFormat('fr-FR')
@@ -93,6 +97,11 @@ function formatRelativeAge(date, nowMs = Date.now()) {
   return `Mise à jour il y a ${days} jour${days > 1 ? 's' : ''}`
 }
 const codeFromUrl = normalizeRoomCode(new URLSearchParams(location.search).get('room'))
+// Lien de paiement PayPal pour les dons (modal « Soutenir »).
+// Le paiement par carte passe par Stripe Checkout côté serveur (voir server/payments.js).
+const DONATION_LINKS = {
+  paypal: 'https://paypal.me/Malbroye',
+}
 const accountStyleKeys = [
   'nameColor', 'nameBackground', 'nameBackground2', 'nameBorderColor', 'nameFont', 'nameBold', 'nameItalic',
   'nameUppercase', 'nameDecoration', 'nameAnimation', 'nameSize', 'nameSpacing', 'namePaddingX', 'namePaddingY',
@@ -298,7 +307,7 @@ function useGame(authToken) {
     }
   }, [])
 
-  async function enter(mode, profile, { code, theme, themes, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, groupHome, speedBonus = defaultSettings.speedBonus, typedAnswer = false, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = {}) {
+  async function enter(mode, profile, { code, theme, themes, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration, groupHome, speedBonus = defaultSettings.speedBonus, typedAnswer = false, logosHardcore, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = {}) {
     setError('')
     setNotice('')
     setChat([])
@@ -309,12 +318,12 @@ function useGame(authToken) {
         store('qc-session', null)
         socket.current?.disconnect()
         setReconnecting(false)
-        local.current = createRoom(profile, { local: true, personalityTest, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration })
+        local.current = createRoom(profile, { local: true, personalityTest, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration })
         const { room, player } = local.current
         if (blindGenres?.length) {
           act(room, player.id, { type: 'settings', settings: { blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true } })
           act(room, player.id, { type: 'start', history: readHistory() })
-        } else if (!personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess) {
+        } else if (!personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess && !lyricsGuess) {
           act(room, player.id, {
             type: 'settings',
             settings: {
@@ -323,6 +332,7 @@ function useGame(authToken) {
               ...(duration ? { duration } : {}),
               speedBonus,
               typedAnswer,
+              ...(logosHardcore !== undefined ? { logosHardcore } : {}),
             },
           })
         }
@@ -334,7 +344,7 @@ function useGame(authToken) {
         store('qc-session', null)
         entering.current = true
         ignoreState.current = false
-        const initialSettings = (!groupHome && !arcade && !personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess)
+        const initialSettings = (!groupHome && !arcade && !personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess && !lyricsGuess)
           ? (blindGenres?.length
             ? { blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true }
             : {
@@ -343,10 +353,11 @@ function useGame(authToken) {
                 ...(duration ? { duration } : {}),
                 speedBonus,
                 typedAnswer,
+                ...(logosHardcore !== undefined ? { logosHardcore } : {}),
               })
           : undefined
         const client = (await connect()).connect()
-        const response = await request(client, 'enter', { mode, code, profile, settings: initialSettings, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, groupHome, auth: authToken })
+        const response = await request(client, 'enter', { mode, code, profile, settings: initialSettings, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration, groupHome, auth: authToken })
         if (socket.current !== client) return false
         session.current = { code: response.state.code, token: response.token }
         store('qc-session', session.current)
@@ -367,7 +378,7 @@ function useGame(authToken) {
 
   async function action(input) {
     setError('')
-    const preparingQuiz = input.type === 'prepare' && !input.personalityTest && !input.arcade && !input.rentGuess && !input.geoGuess && !input.bacGuess && !input.bombGuess && !input.fillGuess
+    const preparingQuiz = input.type === 'prepare' && !input.personalityTest && !input.arcade && !input.rentGuess && !input.geoGuess && !input.bacGuess && !input.bombGuess && !input.fillGuess && !input.lyricsGuess
     const startingWithHistory = !state?.personality && !state?.arcade && (
       input.type === 'start' || (input.type === 'ready' && state?.phase === 'lobby')
     )
@@ -688,8 +699,10 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
     bac: `${bacLetters.length} lettres`,
     bomb: `${bombSyllables.length + bombThemes.length} défis`,
     fill: `${fillPrompts.length} phrases`,
+    lyrics: `${lyricsPrompts.length} chansons`,
     intrus: `${questionCounts.intrus ?? 0} séries`,
     pixel: `${questionCounts.pixel ?? 0} images`,
+    logos: `${questionCounts.logos ?? 0} logos`,
     price: `${rentPoolSize('items')} prix`,
     rent: `${score.format(totalRentCount)} annonces`,
     geo: `${geoPoolSize('all')} lieux`,
@@ -922,6 +935,7 @@ function Settings({ state, action, host, onChangeGame }) {
   const isBlind = settings.blindGenres.length > 0
   const isIntrus = !isBlind && settings.themes.length === 1 && settings.themes[0] === 'intrus'
   const isPixel = !isBlind && settings.themes.length === 1 && settings.themes[0] === 'pixel'
+  const isLogos = !isBlind && settings.themes.length === 1 && settings.themes[0] === 'logos'
   const total = categories.reduce((sum, { id }) => sum + (id === adultCategory.id ? 0 : themeCounts[id]), 0)
   const limit = isBlind
     ? questionPool([], settings.blindGenres, [], false, settings.blindDecade).length
@@ -942,7 +956,7 @@ function Settings({ state, action, host, onChangeGame }) {
   return <section className="panel lobby-settings-card">
     <div className="lobby-settings-head">
       <div>
-        <h2 className="display">{isBlind ? 'Réglages du Blind Test' : isIntrus ? 'Réglages de L’Intrus' : isPixel ? 'Réglages de Pixel' : 'Réglages du Quiz'}</h2>
+        <h2 className="display">{isBlind ? 'Réglages du Blind Test' : isIntrus ? 'Réglages de L’Intrus' : isPixel ? 'Réglages de Pixel' : isLogos ? 'Réglages de Logos & Marques' : 'Réglages du Quiz'}</h2>
         <p className="field-note">{score.format(limit)} {isBlind ? 'musiques' : 'questions'} disponibles{!host ? ' · Seul l’hôte peut modifier' : ''}</p>
       </div>
       {!state.local && host && <button className="button secondary small" type="button" onClick={onChangeGame}><Shuffle size={14} /> Changer de jeu</button>}
@@ -1078,6 +1092,11 @@ function Settings({ state, action, host, onChangeGame }) {
             <span><strong>Réponse libre</strong><small>Écrire la réponse avant le QCM.</small></span>
             <input type="checkbox" checked={settings.typedAnswer ?? false} disabled={!host} onChange={(event) => update({ typedAnswer: event.target.checked })} />
           </label>
+          {isLogos && <label className="speed-setting">
+            <Award size={18} aria-hidden="true" />
+            <span><strong>Mode Hardcore (lignes masquées)</strong><small>Décoche pour afficher le logo complet en mode Normal.</small></span>
+            <input type="checkbox" checked={settings.logosHardcore !== false} disabled={!host} onChange={(event) => update({ logosHardcore: event.target.checked })} />
+          </label>}
         </>}
         <div className="joker-settings">
           {jokers.map(({ id, name, description }) => {
@@ -1221,7 +1240,7 @@ function Lobby({ state, game, onChangeGame }) {
       </section>
       {!state.local && <LobbyChat key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
       </div>
-      {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : state.bac ? <BacIntro state={state} /> : state.bomb ? <BombIntro state={state} /> : state.fill ? <FillIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
+      {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : state.bac ? <BacIntro state={state} /> : state.bomb ? <BombIntro state={state} /> : state.fill ? <FillIntro state={state} /> : state.lyrics ? <LyricsIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
     </div>
   </main>
 }
@@ -1509,13 +1528,53 @@ function TypedAnswer({ play, locked, reconnecting, guessed, inputRef }) {
   </form>
 }
 
+function LogoClue({ url, questionId, hardcore = true }) {
+  const [expanded, setExpanded] = useState(false)
+  // Zoom uniforme ; en mode Hardcore, au moins 3 fines bandes orientées différemment, identiques pour tout le salon.
+  const seed = String(questionId ?? '').split('').reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7)
+  const presets = [
+    ['thin-h-top', 'thin-v-left', 'thin-d-left'],
+    ['thin-h-bot', 'thin-v-right', 'thin-d-right'],
+    ['thin-h-top', 'thin-h-bot', 'thin-v-left', 'thin-d-right'],
+    ['thin-v-left', 'thin-v-right', 'thin-h-top', 'thin-d-left'],
+    ['thin-h-top', 'thin-v-right', 'thin-d-left', 'thin-d-right'],
+    ['thin-h-bot', 'thin-v-left', 'thin-d-left', 'thin-d-right'],
+  ]
+  const bands = hardcore ? presets[seed % presets.length] : []
+  const stage = (
+    <div className="logo-stage-box">
+      <img src={url} alt="Logo à deviner" style={{ transformOrigin: 'center center', transform: hardcore ? 'scale(1.25)' : 'scale(1)' }} />
+      {bands.map((variant) => <span key={variant} className={`logo-erase-band is-${variant}`} aria-hidden="true" />)}
+    </div>
+  )
+  return (
+    <>
+      <div className="quiz-clue quiz-clue-logo is-masked">
+        {stage}
+        <button type="button" className="logo-expand-btn" onClick={() => setExpanded(true)} title="Agrandir le logo" aria-label="Agrandir le logo">
+          <Maximize2 size={15} /> Plein écran
+        </button>
+      </div>
+      {expanded && (
+        <div className="logo-fullscreen-modal" role="dialog" aria-modal="true" aria-label="Logo agrandi" onClick={() => setExpanded(false)}>
+          <div className="logo-fullscreen-card" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="logo-fullscreen-close" onClick={() => setExpanded(false)} aria-label="Fermer"><X size={20} /></button>
+            {stage}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 function Question({ state, action, clockOffset, error, reconnecting, speech, onReport, seenQuestions, markQuestionSeen, blindAudio }) {
   const { question, personal, settings } = state
   const isBinary = question.choices.length === 2
   // Mode Pixel : pas d'énoncé, seule l'image qui se dépixélise compte.
   const pixelQuestion = question.pixel === true
+  const logoQuestion = question.logo === true || question.category === 'logos'
   // Une image seule devient le fond de la question (les galeries gardent leur grille).
-  const imageBackdrop = !pixelQuestion && question.media?.type === 'image' && !(question.media.items?.length > 1)
+  const imageBackdrop = !pixelQuestion && !logoQuestion && question.media?.type === 'image' && !(question.media.items?.length > 1)
   const heading = useRef(null)
   const category = homeThemes.find(({ id }) => id === (question.screen ?? question.category)) ?? blindGenres.find(({ id }) => id === question.category)
   const countryName = question.country ? adultCountries.find(({ id }) => id === question.country)?.name : null
@@ -1608,7 +1667,10 @@ function Question({ state, action, clockOffset, error, reconnecting, speech, onR
           {isBinary && !choicesHidden && (settings.jokers.half > 0 || settings.jokers.double > 0) && <p className="field-note">50/50 et Double chance sont réservés aux QCM.</p>}
           {choicesHidden && (settings.jokers.half > 0 || settings.jokers.poll > 0 || settings.jokers.double > 0) && <p className="field-note">En mode Réponse libre, seul le joker +10 secondes est disponible.</p>}
         </aside>
-        {seenPill}
+        <div className="quiz-side-pills">
+          {seenPill}
+          {onReport && <ReportButton question={question} onOpen={onReport} />}
+        </div>
       </div>}
 
       <section className="panel quiz-question-card" aria-labelledby="round-question" ref={cardRef}>
@@ -1617,7 +1679,7 @@ function Question({ state, action, clockOffset, error, reconnecting, speech, onR
             <span className="quiz-round-number">Question {state.index + 1} / {settings.total}</span>
             <span className="category-tag"><CategoryIcon category={category} size={14} /> {category.name}{countryName && ' · ' + countryName}{isBinary && ' · Vrai/Faux'}</span>
             {activeJokers.length === 0 && seenPill}
-            {onReport && <ReportButton question={question} onOpen={onReport} />}
+            {activeJokers.length === 0 && onReport && <ReportButton question={question} onOpen={onReport} />}
           </div>
           <div className="clock" role="timer" aria-label={seconds + ' secondes restantes'}>
             <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" className="clock-track"/><circle cx="40" cy="40" r="34" className={seconds <= 5 ? 'clock-fill urgent' : 'clock-fill'} pathLength="100" strokeDasharray={ratio * 100 + ' 100'} /></svg>
@@ -1625,15 +1687,17 @@ function Question({ state, action, clockOffset, error, reconnecting, speech, onR
           </div>
         </div>
 
-        <div className={'quiz-question-stage' + (imageBackdrop ? ' has-image' : '') + (pixelQuestion ? ' has-pixel' : '')}>
+        <div className={'quiz-question-stage' + (imageBackdrop ? ' has-image' : '') + (pixelQuestion ? ' has-pixel' : '') + (logoQuestion ? ' has-logo' : '')}>
           {!question.media && question.source && <div className="quiz-clue quiz-clue-source"><SourceLinkImage source={question.source} prompt={question.prompt} /></div>}
-          {!imageBackdrop && !pixelQuestion && questionHeading}
+          {!imageBackdrop && !pixelQuestion && !logoQuestion && questionHeading}
           {speech.error && <p className="field-note" role="status">{speech.error}</p>}
           {question.media?.type === 'blind-audio'
             ? <div className="quiz-clue"><BlindPlayer audio={blindAudio} clip={settings.blindClip} clipSeconds={settings.blindClipSeconds} /></div>
             : question.pixel && question.media
               ? <div className="quiz-clue quiz-clue-pixel"><PixelImage key={question.id} media={question.media} ratio={ratio} /></div>
-              : question.media && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
+              : logoQuestion && question.media
+                ? <LogoClue key={question.id} url={question.media.url} questionId={question.id} hardcore={settings.logosHardcore !== false} />
+                : question.media && <div className="quiz-clue"><QuestionMedia key={question.id} media={question.media} /></div>}
           {personal.poll && <div className="poll-panel"><h2 className="field-label">{personal.poll.simulated ? 'Sondage simulé' : 'Votes des autres joueurs'}</h2><VoteBars percentages={personal.poll.percentages} choices={isBinary ? question.choices : undefined} /></div>}
         </div>
 
@@ -1942,11 +2006,26 @@ function App() {
   const [reportTarget, setReportTarget] = useState(null)
   const [leaderboardOpen, setLeaderboardOpen] = useState(false)
   const [groupPreview, setGroupPreview] = useState(false)
+  const [donationAmount, setDonationAmount] = useState(5)
+  const [donationBusy, setDonationBusy] = useState(false)
+  const [donationError, setDonationError] = useState('')
+  const donateByCard = async () => {
+    setDonationBusy(true)
+    setDonationError('')
+    try {
+      const data = await account.request('/api/stripe/checkout', { method: 'POST', body: JSON.stringify({ amount: donationAmount }) })
+      window.location.href = data.url
+    } catch (error) {
+      setDonationError(error?.message || 'Paiement par carte indisponible pour l’instant.')
+      setDonationBusy(false)
+    }
+  }
   const [soloThemes, setSoloThemes] = useState([])
   const [quizTotal, setQuizTotal] = useState(defaultSettings.total)
   const [quizDuration, setQuizDuration] = useState(defaultSettings.duration)
   const [quizSpeedBonus, setQuizSpeedBonus] = useState(defaultSettings.speedBonus)
   const [quizTyped, setQuizTyped] = useState(false)
+  const [logosHardcore, setLogosHardcore] = useState(defaultSettings.logosHardcore)
   const [playWith, setPlayWith] = useState('friends')
   const [personalityTest, setPersonalityTest] = useState('bizarre')
   const [blindSelection, setBlindSelection] = useState(blindGenreIds.slice())
@@ -1968,6 +2047,8 @@ function App() {
   const [bombDuration, setBombDuration] = useState(bombDefaults.duration)
   const [fillRounds, setFillRounds] = useState(fillDefaults.rounds)
   const [fillDuration, setFillDuration] = useState(fillDefaults.duration)
+  const [lyricsRounds, setLyricsRounds] = useState(lyricsDefaults.rounds)
+  const [lyricsDuration, setLyricsDuration] = useState(lyricsDefaults.duration)
   const [geoTotal, setGeoTotal] = useState(geoDefaults.total)
   const [geoDuration, setGeoDuration] = useState(geoDefaults.duration)
   const [geoMap, setGeoMap] = useState(geoDefaults.map)
@@ -1975,6 +2056,101 @@ function App() {
   const [prepareMode, setPrepareMode] = useState('quiz')
   const [pickMode, setPickMode] = useState(false)
   const [whatsNew, setWhatsNew] = useState(() => stored(whatsNewKey, '', 'localStorage') !== whatsNewVersion)
+  const [bootSplash, setBootSplash] = useState(true)
+  const [bootFading, setBootFading] = useState(false)
+  const [bootCount, setBootCount] = useState(0)
+  const [bootProgress, setBootProgress] = useState(0)
+  const totalSiteQuestions = useMemo(() => {
+    const quizTotal = categories.reduce((sum, { id }) => sum + (questionCounts[id] ?? 0), 0)
+    const blindTotal = Object.values(blindCounts).reduce((sum, count) => sum + count, 0)
+    const rentTotal = rentAvailableMarkets.filter((m) => m.id !== 'items').reduce((sum, m) => sum + rentPoolSize(m.id), 0)
+    return (
+      quizTotal +
+      blindTotal +
+      bacLetters.length +
+      bombSyllables.length +
+      bombThemes.length +
+      fillPrompts.length +
+      lyricsPrompts.length +
+      (questionCounts.intrus ?? 0) +
+      (questionCounts.pixel ?? 0) +
+      (questionCounts.logos ?? 0) +
+      rentPoolSize('items') +
+      rentTotal +
+      geoPoolSize('all') +
+      Object.keys(personalityTests).length
+    )
+  }, [])
+  const [openReportsCount, setOpenReportsCount] = useState(0)
+  const isOwnerAdmin = account.session?.player?.email?.toLowerCase() === 'diart.florian@gmail.com'
+  useEffect(() => {
+    let cancelled = false
+    let targetPct = 0
+    let currentPct = 0
+    let stepTimer = 0
+    let fadeTimer = 0
+    let hideTimer = 0
+    let rafId = 0
+    let doneScheduled = false
+
+    const scheduleNextChunk = () => {
+      if (cancelled) return
+      const remaining = 100 - targetPct
+      if (remaining <= 0) return
+      const jump = remaining <= 12 ? remaining : Math.min(remaining, 5 + Math.random() * 17)
+      targetPct = Math.min(100, targetPct + jump)
+      if (targetPct < 100) {
+        const delay = 220 + Math.random() * 440
+        stepTimer = setTimeout(scheduleNextChunk, delay)
+      }
+    }
+
+    stepTimer = setTimeout(scheduleNextChunk, 160)
+
+    const animate = () => {
+      if (cancelled) return
+      currentPct += (targetPct - currentPct) * 0.14
+      if (targetPct === 100 && currentPct >= 99.6) {
+        currentPct = 100
+      }
+      setBootProgress(currentPct)
+      setBootCount(Math.round((totalSiteQuestions * currentPct) / 100))
+
+      if (currentPct >= 100 && !doneScheduled) {
+        doneScheduled = true
+        fadeTimer = setTimeout(() => {
+          if (!cancelled) setBootFading(true)
+        }, 320)
+        hideTimer = setTimeout(() => {
+          if (!cancelled) setBootSplash(false)
+        }, 680)
+        return
+      }
+      rafId = requestAnimationFrame(animate)
+    }
+
+    rafId = requestAnimationFrame(animate)
+    return () => {
+      cancelled = true
+      clearTimeout(stepTimer)
+      clearTimeout(fadeTimer)
+      clearTimeout(hideTimer)
+      cancelAnimationFrame(rafId)
+    }
+  }, [totalSiteQuestions])
+  useEffect(() => {
+    if (!isOwnerAdmin || !account.session?.token) {
+      setOpenReportsCount(0)
+      return
+    }
+    let cancelled = false
+    account.request('/api/admin/reports')
+      .then((data) => { if (!cancelled) setOpenReportsCount(Array.isArray(data?.reports) ? data.reports.length : 0) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [isOwnerAdmin, account.session?.token, reportTarget])
+  const [adminJumpOpen, setAdminJumpOpen] = useState(false)
+  const [adminJumpQuery, setAdminJumpQuery] = useState('')
   const [relativeAge, setRelativeAge] = useState(() => formatRelativeAge(appUpdatedDate))
   useEffect(() => {
     if (!appUpdatedDate) return
@@ -2013,9 +2189,11 @@ function App() {
   const isBacSetup = isSetup && prepareMode === 'bac'
   const isBombSetup = isSetup && prepareMode === 'bomb'
   const isFillSetup = isSetup && prepareMode === 'fill'
+  const isLyricsSetup = isSetup && prepareMode === 'lyrics'
   const isPriceSetup = isSetup && prepareMode === 'price'
   const isIntrusSetup = isSetup && prepareMode === 'intrus'
   const isPixelSetup = isSetup && prepareMode === 'pixel'
+  const isLogosSetup = isSetup && prepareMode === 'logos'
   const isQuizSetup = isSetup && prepareMode === 'quiz'
   const allQuizCount = categories.reduce((sum, { id }) => sum + (id === adultCategory.id ? 0 : (questionCounts[id] ?? 0)), 0)
   // Nombre de contenus par mode, affiché sur chaque onglet de la préparation.
@@ -2025,8 +2203,10 @@ function App() {
     bac: bacLetters.length,
     bomb: bombSyllables.length + bombThemes.length,
     fill: fillPrompts.length,
+    lyrics: lyricsPrompts.length,
     intrus: questionCounts.intrus ?? 0,
     pixel: questionCounts.pixel ?? 0,
+    logos: questionCounts.logos ?? 0,
     price: rentPoolSize('items'),
     rent: rentPoolSize(rentMarket),
     geo: geoPoolSize('all'),
@@ -2038,8 +2218,10 @@ function App() {
     bac: `${modeCounts.bac} lettres`,
     bomb: `${modeCounts.bomb} défis`,
     fill: `${modeCounts.fill} phrases`,
+    lyrics: `${modeCounts.lyrics} chansons`,
     intrus: `${modeCounts.intrus} séries`,
     pixel: `${modeCounts.pixel} images`,
+    logos: `${modeCounts.logos} logos`,
     price: `${modeCounts.price} prix`,
     rent: `${modeCounts.rent} annonces`,
     geo: `${modeCounts.geo} lieux`,
@@ -2049,6 +2231,24 @@ function App() {
   const inOnlineLobby = Boolean(state && !state.local && state.phase === 'lobby')
   const self = state?.players.find(({ id }) => id === state.selfId)
   const online = Boolean(state && !state.local)
+  useEffect(() => {
+    if (!state?.local || !['question', 'reveal'].includes(state?.phase)) {
+      setAdminJumpOpen(false)
+      return
+    }
+    const canAdminJump = account.session?.player?.role === 'admin' || ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    if (!canAdminJump) return
+    const onKey = (event) => {
+      if (event.key === 'F2') {
+        event.preventDefault()
+        setAdminJumpQuery('')
+        setAdminJumpOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [state?.local, state?.phase, account.session?.player?.role])
+
   useEffect(() => {
     if (!online || !state?.code) {
       prevRoomCodeRef.current = null
@@ -2097,10 +2297,12 @@ function App() {
     : state?.bac ? 'bac'
     : state?.bomb ? 'bomb'
     : state?.fill ? 'fill'
+    : state?.lyrics ? 'lyrics'
     : state?.personality ? 'personality'
     : state?.settings?.blindGenres?.length ? 'blind'
     : (state?.settings?.themes?.length === 1 && state.settings.themes[0] === 'intrus') ? 'intrus'
     : (state?.settings?.themes?.length === 1 && state.settings.themes[0] === 'pixel') ? 'pixel'
+    : (state?.settings?.themes?.length === 1 && state.settings.themes[0] === 'logos') ? 'logos'
     : 'quiz'
   useEffect(() => {
     if (!state || state.groupHome || state.phase === 'lobby') return
@@ -2109,6 +2311,7 @@ function App() {
       : state.bac ? 'bac'
       : state.bomb ? 'bomb'
       : state.fill ? 'fill'
+      : state.lyrics ? 'lyrics'
       : state.personality ? 'personality'
       : state.arcade ? 'arcade'
       : state.settings?.blindGenres?.length ? 'blind'
@@ -2149,7 +2352,7 @@ function App() {
   }, [modal])
   const submittedSolo = useRef(false)
   useEffect(() => {
-    const finalPhases = ['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'personality-final', 'arcade-final']
+    const finalPhases = ['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'personality-final', 'arcade-final']
     if (!finalPhases.includes(state?.phase)) { submittedSolo.current = false; return }
     if (submittedSolo.current || !state.local || !account.session) return
     const mode = state.rents ? (state.rents.market === 'items' ? 'price' : 'rent')
@@ -2157,11 +2360,13 @@ function App() {
       : state.bac ? 'bac'
       : state.bomb ? 'bomb'
       : state.fill ? 'fill'
+      : state.lyrics ? 'lyrics'
       : state.personality ? 'personality'
       : state.arcade ? 'arcade'
       : state.settings.blindGenres?.length ? 'blind'
       : (state.settings?.themes?.length === 1 && state.settings.themes[0] === 'intrus') ? 'intrus'
       : (state.settings?.themes?.length === 1 && state.settings.themes[0] === 'pixel') ? 'pixel'
+      : (state.settings?.themes?.length === 1 && state.settings.themes[0] === 'logos') ? 'logos'
       : 'quiz'
     const self = state.ranking.find((player) => player.id === state.selfId)
     const arcadeRanking = state.arcade?.frame?.snakes
@@ -2175,10 +2380,10 @@ function App() {
       scope: 'solo',
       mode,
       won: Boolean(winnerId && winnerId === state.selfId),
-      themes: ['quiz', 'intrus', 'pixel'].includes(mode) ? (Array.isArray(state.settings?.themes) ? state.settings.themes : []) : [],
+      themes: ['quiz', 'intrus', 'pixel', 'logos'].includes(mode) ? (Array.isArray(state.settings?.themes) ? state.settings.themes : []) : [],
       blindGenres: mode === 'blind' ? (Array.isArray(state.settings?.blindGenres) ? state.settings.blindGenres : []) : [],
     }
-    if ((mode === 'quiz' || mode === 'blind' || mode === 'intrus' || mode === 'pixel') && self) {
+    if ((mode === 'quiz' || mode === 'blind' || mode === 'intrus' || mode === 'pixel' || mode === 'logos') && self) {
       Object.assign(stats, {
         points: self.score ?? 0,
         correct: self.correctCount ?? 0,
@@ -2195,7 +2400,7 @@ function App() {
     } else if (mode === 'geo') {
       stats.points = (self?.score ?? 0) + (winnerId === state.selfId ? geoWinBonus : 0)
       stats.bestScore = self?.score ?? 0
-    } else if (mode === 'bac' || mode === 'bomb' || mode === 'fill') {
+    } else if (mode === 'bac' || mode === 'bomb' || mode === 'fill' || mode === 'lyrics') {
       stats.points = self?.score ?? 0
       stats.bestScore = self?.score ?? 0
     } else if (mode === 'arcade') {
@@ -2381,9 +2586,11 @@ function App() {
       : isBacSetup ? { bacGuess: true, bacRounds, bacDuration, bacBlitz }
       : isBombSetup ? { bombGuess: true, bombMode, bombLives, bombDuration }
       : isFillSetup ? { fillGuess: true, fillRounds, fillDuration }
+      : isLyricsSetup ? { lyricsGuess: true, lyricsRounds, lyricsDuration }
       : isPriceSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket: 'items', rentBattle: false }
       : isIntrusSetup ? { themes: ['intrus'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
       : isPixelSetup ? { themes: ['pixel'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
+      : isLogosSetup ? { themes: ['logos'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped, logosHardcore }
       : { themes: soloThemes, total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
     if (inOnlineLobby) {
       const prepared = isPersonalitySetup ? { personalityTest }
@@ -2393,9 +2600,11 @@ function App() {
         : isBacSetup ? { bacGuess: true, bacRounds, bacDuration, bacBlitz }
         : isBombSetup ? { bombGuess: true, bombMode, bombLives, bombDuration }
         : isFillSetup ? { fillGuess: true, fillRounds, fillDuration }
+        : isLyricsSetup ? { lyricsGuess: true, lyricsRounds, lyricsDuration }
         : isPriceSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket: 'items', rentBattle: false }
         : isIntrusSetup ? { themes: ['intrus'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
         : isPixelSetup ? { themes: ['pixel'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
+        : isLogosSetup ? { themes: ['logos'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped, logosHardcore }
         : { themes: soloThemes, total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
       if (await game.action({ type: 'prepare', ...prepared })) setModal('')
       return
@@ -2408,6 +2617,26 @@ function App() {
     return <AdminReports account={account} />
   }
   return <>
+    {bootSplash && (
+      <div className={'boot-splash' + (bootFading ? ' is-fading' : '')} aria-hidden="true">
+        <div className="boot-splash-pattern" />
+        <div className="boot-splash-inner">
+          <Logo />
+          <div className="boot-splash-progress">
+            <div className="boot-splash-bar">
+              <span style={{ width: `${bootProgress.toFixed(1)}%` }} />
+            </div>
+            <div className="boot-splash-meta">
+              <div className="boot-splash-counter">
+                <strong>{score.format(bootCount)}</strong>
+                <span> / {score.format(totalSiteQuestions)} questions</span>
+              </div>
+              <span className="boot-splash-pct">{Math.round(bootProgress)}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
     <header className="site-header"><div className="page-width header-inner">
       <svg className="hud-corner is-tl" viewBox="0 0 132 38" width="132" height="38" fill="none" aria-hidden="true">
         <path d="M1.5 36V14.5L14.5 1.5H130" stroke="currentColor" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter" />
@@ -2426,7 +2655,15 @@ function App() {
         </div>
         <nav className="header-nav" aria-label="Navigation principale">
         <button className="header-help leaderboard-button" data-active={leaderboardOpen || undefined} onClick={() => { setLeaderboardOpen(true); window.scrollTo(0, 0) }} aria-label="Classement" title="Classement"><Trophy size={17} /><span>Classement</span></button>
+        <button type="button" className="header-help support-button" onClick={() => setModal('support')} aria-label="Soutenir le site" title="Soutenir le site"><HeartHandshake size={17} /><span>Soutenir</span></button>
         {account.session?.player?.role === 'admin' && <button className="header-help roles-button" onClick={() => setModal('roles')} aria-label="Design des rôles" title="Design des rôles"><Sparkles size={17} /><span>Rôles</span></button>}
+        {isOwnerAdmin && (
+          <a href="/malbroye" className="header-help reports-nav-button" aria-label="Demande de modif" title="Demande de modif">
+            <Flag size={16} />
+            <span>Demande de modif</span>
+            {openReportsCount > 0 && <span className="nav-count-badge">{openReportsCount}</span>}
+          </a>
+        )}
         {self && <div className={'header-player' + (account.session ? ' has-account' : '')}><PlayerAvatar player={self} /><span><PlayerName player={self} plain /><small>{state.local ? 'Solo' : 'En ligne'}</small></span></div>}
         <button type="button" className="header-help speech-button" data-enabled={speech.preferences.enabled && speech.supported} aria-haspopup="dialog" aria-label="Réglages de lecture vocale" title="Réglages de lecture vocale" onClick={() => setModal('speech')}>
           <Volume2 size={17} />
@@ -2473,13 +2710,16 @@ function App() {
     {(state?.phase === 'fill' || state?.phase === 'fill-vote') && <FillRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'fill-reveal' && <FillReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'fill-final' && <FillResults state={state} action={game.action} leave={goHome} error={game.error} />}
+    {(state?.phase === 'lyrics' || state?.phase === 'lyrics-vote') && <LyricsRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
+    {state?.phase === 'lyrics-reveal' && <LyricsReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'lyrics-final' && <LyricsResults state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'geo' && <GeoGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'geo-reveal' && <GeoGuessReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'geo-final' && <GeoGuessResults state={state} action={game.action} leave={goHome} error={game.error} />}
     </>}
     {online && state.phase !== 'lobby' && <RoomChatDock key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
     <footer className="site-footer page-width"><Logo />
-      <button type="button" className="whatsnew-trigger" onClick={() => setReportTarget({ kind: 'feedback' })}><Flag size={14} /> Signaler / suggérer</button>
+      <button type="button" className="whatsnew-trigger" onClick={() => setReportTarget(state?.question ? { kind: 'question', question: state.question } : { kind: 'feedback' })}><Flag size={14} /> Signaler / suggérer</button>
       <button type="button" className="whatsnew-trigger" onClick={() => setWhatsNew(true)}><Sparkles size={14} /> Nouveautés</button>
       {canChooseArcade && <button className="arcade-trigger" type="button" aria-label="Ouvrir l’arcade secrète" title="Arcade secrète" disabled={game.busy || game.reconnecting} onClick={() => { game.clearError(); setModal('arcade') }}><Gamepad2 size={18} /></button>}
       <p>Créé par <a href="https://www.malbroye.fr" target="_blank" rel="noopener noreferrer">Malbroye Studio</a></p>
@@ -2599,6 +2839,7 @@ function App() {
       {isBacSetup && <BacSetup rounds={bacRounds} setRounds={setBacRounds} duration={bacDuration} setDuration={setBacDuration} blitz={bacBlitz} setBlitz={setBacBlitz} />}
       {isBombSetup && <BombSetup mode={bombMode} setMode={setBombMode} lives={bombLives} setLives={setBombLives} duration={bombDuration} setDuration={setBombDuration} />}
       {isFillSetup && <FillSetup rounds={fillRounds} setRounds={setFillRounds} duration={fillDuration} setDuration={setFillDuration} />}
+      {isLyricsSetup && <LyricsSetup rounds={lyricsRounds} setRounds={setLyricsRounds} duration={lyricsDuration} setDuration={setLyricsDuration} />}
       {isPriceSetup && <RentGuessSetup total={rentTotal} setTotal={setRentTotal} duration={rentDuration} setDuration={setRentDuration} available={rentPoolSize('items')} markets={rentAvailableMarkets.filter((market) => market.id === 'items')} market={'items'} setMarket={() => {}} battle={false} setBattle={() => {}} />}
       {isIntrusSetup && <div className="creator-fields">
         <p className="field-note">Quatre éléments s’affichent, un seul n’a rien à faire avec les autres. Repère-le le plus vite possible ! {questionCounts.intrus ?? 0} séries disponibles.</p>
@@ -2634,6 +2875,36 @@ function App() {
           </div>
         </div>
       </div>}
+      {isLogosSetup && <div className="creator-fields">
+        <p className="field-note">Un logo ou une marque connue s’affiche : retrouve son nom le plus vite possible ! {questionCounts.logos ?? 0} logos disponibles.</p>
+        <div className="creator-field">
+          <span className="creator-label">Difficulté</span>
+          <div className="creator-pair">
+            <button type="button" className="creator-choice" aria-pressed={logosHardcore} onClick={() => setLogosHardcore(true)}>
+              <Award size={16} />
+              <span><strong>Mode Hardcore</strong><small>Logo zoomé avec lignes masquées</small></span>
+            </button>
+            <button type="button" className="creator-choice" aria-pressed={!logosHardcore} onClick={() => setLogosHardcore(false)}>
+              <Eye size={16} />
+              <span><strong>Mode Normal</strong><small>Logo complet sans masquage</small></span>
+            </button>
+          </div>
+        </div>
+        <div className="creator-inline-grid">
+          <div className="creator-field">
+            <span className="creator-label">Manches</span>
+            <div className="creator-pills">
+              {counts.map((count) => <button key={count} type="button" className="creator-pill" aria-pressed={quizTotal === count} onClick={() => setQuizTotal(count)}>{count}</button>)}
+            </div>
+          </div>
+          <div className="creator-field">
+            <span className="creator-label">Chrono</span>
+            <div className="creator-pills">
+              {durations.map((seconds) => <button key={seconds} type="button" className="creator-pill" aria-pressed={quizDuration === seconds} onClick={() => setQuizDuration(seconds)}>{seconds} s</button>)}
+            </div>
+          </div>
+        </div>
+      </div>}
       {modal === 'create' && <p className="field-note">Crée un salon avec un code à 3 lettres pour enchaîner les parties entre amis.</p>}
       </div>
 
@@ -2648,7 +2919,7 @@ function App() {
 
       <ErrorText>{game.error}</ErrorText>
       <button className="button primary w-full justify-center creator-submit" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length) || (isRentSetup && rentAvailable === 0) || (isPriceSetup && rentPoolSize('items') === 0)}>
-        {isArcadeSetup ? <Gamepad2 size={18} /> : isPersonalitySetup ? <HeartHandshake size={18} /> : isBlindTestSetup ? <Disc3 size={18} /> : isBacSetup ? <PenLine size={18} /> : isIntrusSetup ? <Eye size={18} /> : isPixelSetup ? <LayoutGrid size={18} /> : isRentSetup || isPriceSetup ? <Banknote size={18} /> : isGeoSetup ? <Compass size={18} /> : <Play size={18} fill="currentColor" />}
+        {isArcadeSetup ? <Gamepad2 size={18} /> : isPersonalitySetup ? <HeartHandshake size={18} /> : isBlindTestSetup ? <Disc3 size={18} /> : isBacSetup ? <PenLine size={18} /> : isIntrusSetup ? <Eye size={18} /> : isPixelSetup ? <LayoutGrid size={18} /> : isLogosSetup ? <Award size={18} /> : isRentSetup || isPriceSetup ? <Banknote size={18} /> : isGeoSetup ? <Compass size={18} /> : <Play size={18} fill="currentColor" />}
         {game.busy ? 'Connexion…'
           : inOnlineLobby ? 'Valider ce jeu'
           : isArcadeSetup ? 'Créer l’arène'
@@ -2659,6 +2930,46 @@ function App() {
       </>}
     </form></Modal>}
     {modal === 'speech' && <Modal close={close} title="Lecture vocale"><SpeechSettings speech={speech} /></Modal>}
+    {modal === 'support' && <Modal close={close} title="Soutenir La Bande de Quiz">
+      <div className="support-modal">
+        <p>Le site reste gratuit pour tout le monde, mais je l’héberge à mes frais et j’ai besoin de soutien pour le faire vivre et continuer à ajouter des modes de jeu. Chaque don compte, dès 1 €. Merci ! 💛</p>
+        <div className="support-pay-options">
+          <div className="support-card-box">
+            <div className="support-amount-row">
+              {[1, 5, 10, 25].map((value) => (
+                <button key={value} type="button" className={'support-amount-pill' + (donationAmount === value ? ' is-active' : '')} onClick={() => setDonationAmount(value)}>{value} €</button>
+              ))}
+            </div>
+            <div className="support-stripe-row">
+              <label className="sr-only" htmlFor="donation-amount">Montant du don (€)</label>
+              <input id="donation-amount" type="number" inputMode="decimal" min="1" max="1000" step="0.5" value={donationAmount} onChange={(event) => setDonationAmount(Number(event.target.value))} />
+              <button type="button" className="button support-pay-stripe" onClick={donateByCard} disabled={donationBusy || !donationAmount || donationAmount < 1}>
+                {donationBusy ? 'Redirection…' : '💳 Payer par carte'}
+              </button>
+            </div>
+            <p className="field-note support-fee-note">Paiement sécurisé par Stripe. Les frais de carte (~1,5 % + 0,25 €) sont ajoutés automatiquement : ta carte est débitée du don + frais, et le site reçoit ton montant net.</p>
+            {donationError && <ErrorText>{donationError}</ErrorText>}
+            <a href={DONATION_LINKS.paypal} target="_blank" rel="noopener noreferrer" className="button support-pay-link support-pay-paypal">
+              🅿️ Payer par PayPal
+              <small>Compte ou carte via PayPal</small>
+            </a>
+          </div>
+        </div>
+        <ul className="support-tiers">
+          {[
+            { amount: 1, perk: 'Un énorme merci, ça aide déjà à payer l’hébergement' },
+            { amount: 5, perk: '💖 Badge donateur à côté de ton pseudo' },
+            { amount: 10, perk: '💎 Badge Top donateur + visible dans le classement des donateurs' },
+            { amount: 25, perk: '💎 Tout ça + badge custom sur-mesure (à venir)' },
+          ].map(({ amount, perk }) => (
+            <li key={amount} className="support-tier-row">
+              <strong>{amount} €</strong><span>{perk}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="field-note">Dès 5 € : badge donateur. Dès 10 € : badge Top donateur et place dans le classement des donateurs (les premiers à avoir soutenu sont en tête). Après ton don, indique l’adresse e-mail de ton compte Google : je l’active à la main.</p>
+      </div>
+    </Modal>}
     {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}
     {modal === 'rules' && <Modal close={close} title="Comment jouer"><ol className="rules-list"><li><Users size={22} /><div><strong>Forme ton salon</strong><p>Partage le code avec tes amis ou lance une partie solo avec trois bots.</p></div></li><li><Zap size={22} /><div><strong>Marque des points</strong><p>Enchaîne les bonnes réponses pour gagner un bonus de série. Si l’hôte active le bonus de rapidité, les bonnes réponses les plus rapides rapportent davantage.</p></div></li><li><Sparkles size={22} /><div><strong>Utilise tes jokers</strong><p>Retire des choix, consulte le sondage, tente une deuxième réponse ou prends dix secondes de plus.</p></div></li></ol><button className="button outlined w-full justify-center" onClick={close}>Compris <Check size={18}/></button></Modal>}
     {modal === 'leave' && <Modal close={close} title={onlineHost ? 'Fermer le salon ?' : 'Quitter la partie ?'}>
@@ -2672,6 +2983,53 @@ function App() {
     </Backdrop>}
     {modal === 'roles' && <Modal close={close} title="Design des rôles" className="roles-modal"><RolesDesigner account={account} /></Modal>}
     {modal === 'rooms' && <Modal close={close} title="Salons ouverts"><OpenRooms game={game} profile={profile} onClose={() => setModal('')} /></Modal>}
+    {adminJumpOpen && state?.local && <Modal close={() => setAdminJumpOpen(false)} title="Admin QA · Aller à une question (F2)" className="creator-modal">
+      <div className="admin-f2-box">
+        {state.question && (
+          <div className="admin-f2-current">
+            <strong>Actuelle : {state.question.id}</strong>
+            {state.question.media?.url && <small>{state.question.media.url}</small>}
+          </div>
+        )}
+        <div className="admin-f2-bar">
+          <input
+            type="search"
+            autoFocus
+            value={adminJumpQuery}
+            onChange={(e) => setAdminJumpQuery(e.target.value)}
+            placeholder="Filtrer par marque, texte ou id (ex: logo-42)…"
+          />
+          <button type="button" className="button primary small" onClick={() => { game.action({ type: 'admin-jump' }); setAdminJumpOpen(false) }}>
+            Suivante <ChevronRight size={15} />
+          </button>
+        </div>
+        <div className="admin-f2-list">
+          {questionPool(state.settings?.themes ?? [], state.settings?.blindGenres ?? [], state.settings?.adultCountries ?? [], state.settings?.adultFamousOnly, state.settings?.blindDecade)
+            .filter((q) => {
+              const needle = adminJumpQuery.trim().toLowerCase()
+              if (!needle) return true
+              const ans = q.choices?.[q.answer] ?? ''
+              return q.id.toLowerCase().includes(needle) || String(q.prompt ?? '').toLowerCase().includes(needle) || String(ans).toLowerCase().includes(needle) || String(q.media?.url ?? '').toLowerCase().includes(needle)
+            })
+            .slice(0, 60)
+            .map((q) => {
+              const label = q.category === 'logos' || q.pixel ? (q.choices?.[q.answer] ?? q.id) : (q.prompt || q.choices?.[q.answer] || q.id)
+              return (
+                <button
+                  type="button"
+                  key={q.id}
+                  className="admin-f2-item"
+                  onClick={() => { game.action({ type: 'admin-jump', questionId: q.id }); setAdminJumpOpen(false) }}
+                >
+                  <span className="admin-f2-id">{q.id}</span>
+                  <strong>{label}</strong>
+                  {q.media?.url && <small>{q.media.url}</small>}
+                </button>
+              )
+            })}
+        </div>
+      </div>
+    </Modal>}
     {whatsNew && <Modal close={closeWhatsNew} title="Nouveautés" className="whats-new-modal">
       <div className="whats-new">
         <div className="whats-new-hero"><span className="whats-new-icon"><Sparkles size={24} /></span><div><strong>Grosse mise à jour · Nouveaux modes &amp; Blind Test XXL !</strong><p>De nouveaux jeux rapides entre potes, 9 playlists musicales ajoutées, des bruits d’interface et une foule d’améliorations.</p></div></div>

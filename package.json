@@ -15,7 +15,8 @@
     "rents:scrape": "node scripts/download-rents.js",
     "geo:scrape": "node scripts/download-geo.js",
     "build": "vite build && node scripts/standalone.js",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "lyrics:scrape": "py scripts/scrape-lyrics.py"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.0",
@@ -24,7 +25,9 @@
     "lucide-react": "^0.546.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "socket.io": "^4.8.1"
+    "resend": "^6.43.1",
+    "socket.io": "^4.8.1",
+    "stripe": "^23.3.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

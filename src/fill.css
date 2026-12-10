@@ -116,3 +116,34 @@
 .fill-reveal-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .fill-reveal-meta strong { color: var(--gold); }
 
+
+.lyrics-song-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.lyrics-confirm-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.lyrics-fail-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, .15);
+  border: 1px solid rgba(239, 68, 68, .35);
+}
+
+.lyrics-audio-host { position: fixed; left: -9999px; top: 0; width: 256px; height: 144px; opacity: 0; pointer-events: none; }
+.lyrics-listen { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.lyrics-listen.is-live { color: #facc15; }

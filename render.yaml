@@ -16,3 +16,15 @@ services:
         value: https://yyogfphldaibighftane.supabase.co
       - key: SUPABASE_SERVICE_KEY
         sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_FEE_PERCENT
+        value: "1.5"
+      - key: STRIPE_FEE_FIXED_CENTS
+        value: "25"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        value: La Bande de Quiz <don@malbroye.fr>

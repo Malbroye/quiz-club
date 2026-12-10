@@ -22,8 +22,121 @@ const cleanName = (value) => (typeof value === 'string' ? value.trim().replace(/
 const cleanText = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 
 const adminEmails = () => (process.env.ADMIN_EMAIL || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
-const gameModes = ['quiz', 'blind', 'bac', 'bomb', 'fill', 'intrus', 'pixel', 'price', 'rent', 'geo', 'personality', 'arcade']
-const extraModes = ['bac', 'bomb', 'fill', 'intrus', 'pixel', 'price']
+const ownerEmails = () => (process.env.ADMIN_EMAIL || 'diart.florian@gmail.com').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
+const canManageDonations = (player) => Boolean(player && (player.role === 'admin' || (player.email && ownerEmails().includes(player.email.toLowerCase()))))
+
+// Dons PayPal : ajoutés à la main par l'admin depuis les emails PayPal (aucune API de paiement).
+// 5 € et + = badge donateur, 10 € et + = classement des donateurs (ordre d'ajout admin).
+const donorBadges = { top: '💎', supporter: '💖' }
+const donorTopThreshold = 10
+const donorBadgeThreshold = 5
+const cleanEmail = (value) => (typeof value === 'string' ? value.trim().toLowerCase().slice(0, 160) : '')
+const cleanDate = (value) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? value.trim() : '')
+
+function donationTier(amount) {
+  const total = Number(amount) || 0
+  if (total >= donorTopThreshold) return 'top'
+  if (total >= donorBadgeThreshold) return 'supporter'
+  return null
+}
+
+function sanitizeDonation(item) {
+  if (!item || typeof item !== 'object') return null
+  const email = cleanEmail(item.email)
+  const playerId = typeof item.playerId === 'string' && item.playerId.trim() ? item.playerId.trim().slice(0, 128) : null
+  const amount = Math.round((Number(item.amount) || 0) * 100) / 100
+  if (!email && !playerId) return null
+  if (!(amount > 0)) return null
+  return {
+    id: typeof item.id === 'string' && item.id ? item.id.slice(0, 64) : randomUUID(),
+    email: email || null,
+    playerId,
+    amount,
+    date: cleanDate(item.date),
+    addedAt: Number(item.addedAt) > 0 ? Math.floor(Number(item.addedAt)) : Date.now(),
+  }
+}
+
+// Un don est rattaché au compte via playerId (lien manuel ou email reconnu à l'ajout).
+// Les dons plus anciens sans playerId retombent sur l'email du compte Google.
+function donationMatchesPlayer(donation, player) {
+  if (!donation || !player) return false
+  if (donation.playerId) return donation.playerId === player.id
+  return Boolean(player.email && donation.email && player.email.toLowerCase() === donation.email)
+}
+
+function donorForPlayer(player, donations) {
+  if (!player) return null
+  const mine = (donations ?? []).filter((donation) => donationMatchesPlayer(donation, player))
+  if (!mine.length) return null
+  const amount = Math.round(mine.reduce((sum, donation) => sum + donation.amount, 0) * 100) / 100
+  const tier = donationTier(amount)
+  if (!tier) return null
+  return {
+    tier,
+    amount,
+    badge: donorBadges[tier],
+    since: mine.reduce((min, donation) => Math.min(min, donation.addedAt), Infinity),
+  }
+}
+
+function donationRanking(donations, players) {
+  const byId = new Map(players.map((player) => [player.id, player]))
+  const byEmail = new Map(players.filter((player) => player.email).map((player) => [player.email.toLowerCase(), player]))
+  const groups = new Map()
+  for (const donation of donations ?? []) {
+    const player = donation.playerId ? byId.get(donation.playerId) : byEmail.get(donation.email)
+    if (!player) continue
+    const group = groups.get(player.id) ?? { player, amount: 0, addedAt: Infinity, date: '' }
+    group.amount = Math.round((group.amount + donation.amount) * 100) / 100
+    group.addedAt = Math.min(group.addedAt, donation.addedAt)
+    if (donation.date && (!group.date || donation.date < group.date)) group.date = donation.date
+    groups.set(player.id, group)
+  }
+  return [...groups.values()]
+    .filter((group) => group.amount >= donorTopThreshold)
+    .sort((a, b) => a.addedAt - b.addedAt || a.player.name.localeCompare(b.player.name, 'fr'))
+    .map((group, index) => ({
+      id: group.player.id,
+      name: group.player.name,
+      avatar: group.player.avatar,
+      picture: group.player.picture ?? null,
+      photo: group.player.photo ?? null,
+      amount: group.amount,
+      addedAt: group.addedAt,
+      date: group.date || null,
+      donor: { tier: 'top', amount: group.amount, badge: donorBadges.top, since: group.addedAt },
+      badge: donorBadges.top,
+      rank: index + 1,
+    }))
+}
+
+function donorAdminPayload(donations, players) {
+  const byId = new Map(players.map((player) => [player.id, player]))
+  const byEmail = new Map(players.filter((player) => player.email).map((player) => [player.email.toLowerCase(), player]))
+  return {
+    donations: [...(donations ?? [])]
+      .sort((a, b) => a.addedAt - b.addedAt)
+      .map((donation) => {
+        const player = donation.playerId ? byId.get(donation.playerId) : byEmail.get(donation.email)
+        return {
+          ...donation,
+          player: player ? {
+            id: player.id,
+            name: player.name,
+            email: player.email ?? null,
+            avatar: player.avatar,
+            picture: player.picture ?? null,
+            photo: player.photo ?? null,
+          } : null,
+        }
+      }),
+    ranking: donationRanking(donations, players),
+  }
+}
+
+const gameModes = ['quiz', 'blind', 'bac', 'bomb', 'fill', 'intrus', 'pixel', 'logos', 'price', 'rent', 'geo', 'personality', 'arcade']
+const extraModes = ['bac', 'bomb', 'fill', 'intrus', 'pixel', 'logos', 'price']
 const fakeNames = ['Luna', 'Milo', 'Sacha', 'Chloé', 'Théo', 'Nora', 'Léo', 'Zack', 'Iris', 'Kévin', 'Maya', 'Hugo', 'Jade', 'Tom', 'Léa', 'Noah']
 const fakeAvatars = ['👾', '🦊', '🐱', '🐼', '🐸', '🦁', '🐙', '🦄', '🐝', '🦉', '🐧', '🦖', '🚀', '⚡', '🔥', '👑']
 
@@ -136,11 +249,11 @@ const normalizeScope = (scope) => (scope === 'solo' ? 'solo' : 'multi')
 
 function emptyStatsRow(playerId = '') {
   return {
-    player_id: playerId, games: 0, blind_tests: 0, quiz_games: 0, bac_games: 0, bomb_games: 0, fill_games: 0, intrus_games: 0, pixel_games: 0, price_games: 0, rent_games: 0, geo_games: 0, personality_games: 0, arcade_games: 0,
-    wins: 0, quiz_wins: 0, blind_wins: 0, bac_wins: 0, bomb_wins: 0, fill_wins: 0, intrus_wins: 0, pixel_wins: 0, price_wins: 0, rent_wins: 0, geo_wins: 0, personality_wins: 0, arcade_wins: 0,
+    player_id: playerId, games: 0, blind_tests: 0, quiz_games: 0, bac_games: 0, bomb_games: 0, fill_games: 0, intrus_games: 0, pixel_games: 0, logos_games: 0, price_games: 0, rent_games: 0, geo_games: 0, personality_games: 0, arcade_games: 0,
+    wins: 0, quiz_wins: 0, blind_wins: 0, bac_wins: 0, bomb_wins: 0, fill_wins: 0, intrus_wins: 0, pixel_wins: 0, logos_wins: 0, price_wins: 0, rent_wins: 0, geo_wins: 0, personality_wins: 0, arcade_wins: 0,
     quiz_theme_stats: {}, blind_genre_stats: {},
     correct: 0, wrong: 0, timeouts: 0, response_ms: 0, timed_correct: 0, best_streak: 0, best_score: 0,
-    total_points: 0, quiz_points: 0, blind_points: 0, bac_points: 0, bomb_points: 0, fill_points: 0, intrus_points: 0, pixel_points: 0, price_points: 0, rent_points: 0, geo_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0,
+    total_points: 0, quiz_points: 0, blind_points: 0, bac_points: 0, bomb_points: 0, fill_points: 0, intrus_points: 0, pixel_points: 0, logos_points: 0, price_points: 0, rent_points: 0, geo_points: 0, personality_points: 0, arcade_points: 0, last_seen: 0,
   }
 }
 
@@ -161,6 +274,7 @@ function mergeStatsEntry(current, input = {}) {
     fill_games: (base.fill_games ?? 0) + modes.fill,
     intrus_games: (base.intrus_games ?? 0) + modes.intrus,
     pixel_games: (base.pixel_games ?? 0) + modes.pixel,
+    logos_games: (base.logos_games ?? 0) + modes.logos,
     price_games: (base.price_games ?? 0) + modes.price,
     rent_games: (base.rent_games ?? 0) + modes.rent,
     geo_games: (base.geo_games ?? 0) + modes.geo,
@@ -174,6 +288,7 @@ function mergeStatsEntry(current, input = {}) {
     fill_wins: (base.fill_wins ?? 0) + (won && modes.fill ? 1 : 0),
     intrus_wins: (base.intrus_wins ?? 0) + (won && modes.intrus ? 1 : 0),
     pixel_wins: (base.pixel_wins ?? 0) + (won && modes.pixel ? 1 : 0),
+    logos_wins: (base.logos_wins ?? 0) + (won && modes.logos ? 1 : 0),
     price_wins: (base.price_wins ?? 0) + (won && modes.price ? 1 : 0),
     rent_wins: (base.rent_wins ?? 0) + (won && modes.rent ? 1 : 0),
     geo_wins: (base.geo_wins ?? 0) + (won && modes.geo ? 1 : 0),
@@ -196,6 +311,7 @@ function mergeStatsEntry(current, input = {}) {
     fill_points: (base.fill_points ?? 0) + (modes.fill ? points : 0),
     intrus_points: (base.intrus_points ?? 0) + (modes.intrus ? points : 0),
     pixel_points: (base.pixel_points ?? 0) + (modes.pixel ? points : 0),
+    logos_points: (base.logos_points ?? 0) + (modes.logos ? points : 0),
     price_points: (base.price_points ?? 0) + (modes.price ? points : 0),
     rent_points: (base.rent_points ?? 0) + (modes.rent ? points : 0),
     geo_points: (base.geo_points ?? 0) + (modes.geo ? points : 0),
@@ -386,6 +502,7 @@ export function openAccounts(filename) {
       'fill_games', 'fill_wins', 'fill_points',
       'intrus_games', 'intrus_wins', 'intrus_points',
       'pixel_games', 'pixel_wins', 'pixel_points',
+      'logos_games', 'logos_wins', 'logos_points',
       'price_games', 'price_wins', 'price_points',
     ]) {
       const existing = db.prepare(`PRAGMA table_info(${table})`).all().some((col) => col.name === column)
@@ -404,8 +521,8 @@ export function openAccounts(filename) {
   const selectStats = db.prepare('SELECT * FROM stats WHERE player_id = ?')
   const selectSoloStats = db.prepare('SELECT * FROM stats_solo WHERE player_id = ?')
   const makeStatsUpsert = (table) => db.prepare(`
-    INSERT INTO ${table} (player_id, games, blind_tests, quiz_games, bac_games, bomb_games, fill_games, intrus_games, pixel_games, price_games, rent_games, geo_games, personality_games, arcade_games, wins, quiz_wins, blind_wins, bac_wins, bomb_wins, fill_wins, intrus_wins, pixel_wins, price_wins, rent_wins, geo_wins, personality_wins, arcade_wins, quiz_theme_stats, blind_genre_stats, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, bac_points, bomb_points, fill_points, intrus_points, pixel_points, price_points, rent_points, geo_points, personality_points, arcade_points, last_seen)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO ${table} (player_id, games, blind_tests, quiz_games, bac_games, bomb_games, fill_games, intrus_games, pixel_games, logos_games, price_games, rent_games, geo_games, personality_games, arcade_games, wins, quiz_wins, blind_wins, bac_wins, bomb_wins, fill_wins, intrus_wins, pixel_wins, logos_wins, price_wins, rent_wins, geo_wins, personality_wins, arcade_wins, quiz_theme_stats, blind_genre_stats, correct, wrong, timeouts, response_ms, timed_correct, best_streak, best_score, total_points, quiz_points, blind_points, bac_points, bomb_points, fill_points, intrus_points, pixel_points, logos_points, price_points, rent_points, geo_points, personality_points, arcade_points, last_seen)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (player_id) DO UPDATE SET
       games = ${table}.games + excluded.games,
       blind_tests = ${table}.blind_tests + excluded.blind_tests,
@@ -415,6 +532,7 @@ export function openAccounts(filename) {
       fill_games = ${table}.fill_games + excluded.fill_games,
       intrus_games = ${table}.intrus_games + excluded.intrus_games,
       pixel_games = ${table}.pixel_games + excluded.pixel_games,
+      logos_games = ${table}.logos_games + excluded.logos_games,
       price_games = ${table}.price_games + excluded.price_games,
       rent_games = ${table}.rent_games + excluded.rent_games,
       geo_games = ${table}.geo_games + excluded.geo_games,
@@ -428,6 +546,7 @@ export function openAccounts(filename) {
       fill_wins = ${table}.fill_wins + excluded.fill_wins,
       intrus_wins = ${table}.intrus_wins + excluded.intrus_wins,
       pixel_wins = ${table}.pixel_wins + excluded.pixel_wins,
+      logos_wins = ${table}.logos_wins + excluded.logos_wins,
       price_wins = ${table}.price_wins + excluded.price_wins,
       rent_wins = ${table}.rent_wins + excluded.rent_wins,
       geo_wins = ${table}.geo_wins + excluded.geo_wins,
@@ -450,6 +569,7 @@ export function openAccounts(filename) {
       fill_points = ${table}.fill_points + excluded.fill_points,
       intrus_points = ${table}.intrus_points + excluded.intrus_points,
       pixel_points = ${table}.pixel_points + excluded.pixel_points,
+      logos_points = ${table}.logos_points + excluded.logos_points,
       price_points = ${table}.price_points + excluded.price_points,
       rent_points = ${table}.rent_points + excluded.rent_points,
       geo_points = ${table}.geo_points + excluded.geo_points,
@@ -460,20 +580,20 @@ export function openAccounts(filename) {
   const upsertStats = makeStatsUpsert('stats')
   const upsertSoloStats = makeStatsUpsert('stats_solo')
   const makeLeaderboardQuery = (table) => db.prepare(`
-    SELECT p.id, p.name, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
+    SELECT p.id, p.name, p.email, p.avatar, p.picture, p.photo, p.role, p.title, p.badge, p.banner_data,
            COALESCE(s.games, 0) AS games, COALESCE(s.blind_tests, 0) AS blind_tests, COALESCE(s.quiz_games, 0) AS quiz_games,
-           COALESCE(s.bac_games, 0) AS bac_games, COALESCE(s.bomb_games, 0) AS bomb_games, COALESCE(s.fill_games, 0) AS fill_games, COALESCE(s.intrus_games, 0) AS intrus_games, COALESCE(s.pixel_games, 0) AS pixel_games, COALESCE(s.price_games, 0) AS price_games,
+           COALESCE(s.bac_games, 0) AS bac_games, COALESCE(s.bomb_games, 0) AS bomb_games, COALESCE(s.fill_games, 0) AS fill_games, COALESCE(s.intrus_games, 0) AS intrus_games, COALESCE(s.pixel_games, 0) AS pixel_games, COALESCE(s.logos_games, 0) AS logos_games, COALESCE(s.price_games, 0) AS price_games,
            COALESCE(s.rent_games, 0) AS rent_games, COALESCE(s.geo_games, 0) AS geo_games, COALESCE(s.personality_games, 0) AS personality_games,
            COALESCE(s.arcade_games, 0) AS arcade_games, COALESCE(s.wins, 0) AS wins,
            COALESCE(s.quiz_wins, 0) AS quiz_wins, COALESCE(s.blind_wins, 0) AS blind_wins,
-           COALESCE(s.bac_wins, 0) AS bac_wins, COALESCE(s.bomb_wins, 0) AS bomb_wins, COALESCE(s.fill_wins, 0) AS fill_wins, COALESCE(s.intrus_wins, 0) AS intrus_wins, COALESCE(s.pixel_wins, 0) AS pixel_wins, COALESCE(s.price_wins, 0) AS price_wins,
+           COALESCE(s.bac_wins, 0) AS bac_wins, COALESCE(s.bomb_wins, 0) AS bomb_wins, COALESCE(s.fill_wins, 0) AS fill_wins, COALESCE(s.intrus_wins, 0) AS intrus_wins, COALESCE(s.pixel_wins, 0) AS pixel_wins, COALESCE(s.logos_wins, 0) AS logos_wins, COALESCE(s.price_wins, 0) AS price_wins,
            COALESCE(s.rent_wins, 0) AS rent_wins, COALESCE(s.geo_wins, 0) AS geo_wins, COALESCE(s.personality_wins, 0) AS personality_wins,
            COALESCE(s.arcade_wins, 0) AS arcade_wins, COALESCE(s.quiz_theme_stats, '{}') AS quiz_theme_stats,
            COALESCE(s.blind_genre_stats, '{}') AS blind_genre_stats, COALESCE(s.correct, 0) AS correct,
            COALESCE(s.wrong, 0) AS wrong, COALESCE(s.timeouts, 0) AS timeouts, COALESCE(s.response_ms, 0) AS response_ms,
            COALESCE(s.timed_correct, 0) AS timed_correct, COALESCE(s.best_streak, 0) AS best_streak, COALESCE(s.best_score, 0) AS best_score,
            COALESCE(s.total_points, 0) AS total_points, COALESCE(s.quiz_points, 0) AS quiz_points,
-           COALESCE(s.blind_points, 0) AS blind_points, COALESCE(s.bac_points, 0) AS bac_points, COALESCE(s.bomb_points, 0) AS bomb_points, COALESCE(s.fill_points, 0) AS fill_points, COALESCE(s.intrus_points, 0) AS intrus_points, COALESCE(s.pixel_points, 0) AS pixel_points, COALESCE(s.price_points, 0) AS price_points, COALESCE(s.rent_points, 0) AS rent_points,
+           COALESCE(s.blind_points, 0) AS blind_points, COALESCE(s.bac_points, 0) AS bac_points, COALESCE(s.bomb_points, 0) AS bomb_points, COALESCE(s.fill_points, 0) AS fill_points, COALESCE(s.intrus_points, 0) AS intrus_points, COALESCE(s.pixel_points, 0) AS pixel_points, COALESCE(s.logos_points, 0) AS logos_points, COALESCE(s.price_points, 0) AS price_points, COALESCE(s.rent_points, 0) AS rent_points,
            COALESCE(s.geo_points, 0) AS geo_points, COALESCE(s.personality_points, 0) AS personality_points, COALESCE(s.arcade_points, 0) AS arcade_points
     FROM players p LEFT JOIN ${table} s ON s.player_id = p.id
     ORDER BY total_points DESC, correct DESC
@@ -491,6 +611,26 @@ export function openAccounts(filename) {
   const selectSetting = db.prepare('SELECT value FROM settings WHERE key = ?')
   const upsertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
   const selectPlayersWithRole = db.prepare('SELECT id, role FROM players WHERE role IS NOT NULL')
+
+  function readDonations() {
+    try {
+      const parsed = JSON.parse(selectSetting.get('donations')?.value ?? '[]')
+      return Array.isArray(parsed) ? parsed.map(sanitizeDonation).filter(Boolean) : []
+    } catch {
+      return []
+    }
+  }
+
+  function writeDonations(list) {
+    const clean = (Array.isArray(list) ? list : []).map(sanitizeDonation).filter(Boolean)
+    upsertSetting.run('donations', JSON.stringify(clean))
+    return clean
+  }
+
+  function allPlayers() {
+    return selectAllPlayers.all().map(parseBanner)
+  }
+
   const insertReport = db.prepare('INSERT INTO reports (id, created_at, player_id, player_email, player_name, player_role, kind, category, question_id, question_prompt, reason, message, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
   const selectOpenReports = db.prepare('SELECT * FROM reports WHERE status = ? ORDER BY created_at DESC LIMIT ?')
   const selectReportCount = db.prepare('SELECT COUNT(*) AS n FROM reports WHERE player_id = ? AND created_at >= ?')
@@ -518,11 +658,20 @@ export function openAccounts(filename) {
     return rolesList().find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff', font: 'default', solid: false }
   }
 
-  function decorate(player) {
+  function decorate(player, donations = readDonations()) {
     if (!player) return player
     const styled = parseBanner(player)
     const design = roleDesign(styled.role)
-    return { ...styled, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true }
+    const donor = donorForPlayer(styled, donations)
+    return {
+      ...styled,
+      donor,
+      badge: donor?.badge ?? design?.badge ?? null,
+      title: design?.title ?? null,
+      color: design?.color ?? null,
+      pillFont: design?.font ?? null,
+      pillSolid: design?.solid === true,
+    }
   }
 
   function formatStatsRow(stats) {
@@ -581,6 +730,12 @@ export function openAccounts(filename) {
       const player = this.playerByToken(token)
       return player ? meView(player) : null
     },
+    // Retrouve un compte (et son pseudo) à partir de son adresse email.
+    playerByEmail(email) {
+      if (typeof email !== 'string' || !email.trim()) return null
+      const row = db.prepare('SELECT id, name, avatar, email, picture, photo, role, title, badge, banner_data, created_at FROM players WHERE lower(email) = ?').get(email.trim().toLowerCase())
+      return row ? decorate(parseBanner(row)) : null
+    },
     updateProfile(token, changes) {
       const player = this.playerByToken(token)
       if (!player) return null
@@ -618,6 +773,7 @@ export function openAccounts(filename) {
         modes.fill,
         modes.intrus,
         modes.pixel,
+        modes.logos,
         modes.price,
         modes.rent,
         modes.geo,
@@ -631,6 +787,7 @@ export function openAccounts(filename) {
         wins.fill,
         wins.intrus,
         wins.pixel,
+        wins.logos,
         wins.price,
         wins.rent,
         wins.geo,
@@ -653,6 +810,7 @@ export function openAccounts(filename) {
         modePoints.fill,
         modePoints.intrus,
         modePoints.pixel,
+        modePoints.logos,
         modePoints.price,
         modePoints.rent,
         modePoints.geo,
@@ -663,16 +821,56 @@ export function openAccounts(filename) {
     },
     leaderboard(limit = 100, scope = 'multi') {
       const query = normalizeScope(scope) === 'solo' ? selectSoloLeaderboard : selectLeaderboard
+      const donations = readDonations()
       return query.all(limit).map((row, index) => {
         const avgMs = row.timed_correct ? Math.round(row.response_ms / row.timed_correct) : null
-        return { ...decorate(row), quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats), rank: index + 1, avgResponseMs: avgMs }
+        const { email: _email, ...publicRow } = decorate(row, donations)
+        return { ...publicRow, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats), rank: index + 1, avgResponseMs: avgMs }
       })
     },
     listPlayers(adminToken) {
       const admin = this.playerByToken(adminToken)
       if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
-      return selectAllPlayers.all().map(decorate)
+      const donations = readDonations()
+      return selectAllPlayers.all().map((row) => decorate(row, donations))
     },
+    publicDonors() {
+      return donationRanking(readDonations(), allPlayers())
+    },
+    adminDonors(adminToken) {
+      const admin = this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      return donorAdminPayload(readDonations(), allPlayers())
+    },
+    saveDonation(adminToken, input = {}) {
+      const admin = this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const donation = sanitizeDonation(input)
+      if (!donation) throw new Error('Renseigne un email PayPal et un montant valide.')
+      const donations = readDonations()
+      const existing = input.id ? donations.find((entry) => entry.id === donation.id) : null
+      if (input.id && !existing) throw new Error('Don introuvable.')
+      let player = donation.playerId ? playerRow(donation.playerId) : null
+      if (donation.playerId && !player) throw new Error('Compte joueur introuvable.')
+      if (!player && donation.email) {
+        const match = db.prepare('SELECT id FROM players WHERE lower(email) = ?').get(donation.email)
+        player = match ? playerRow(match.id) : null
+      }
+      if (player) donation.playerId = player.id
+      const next = existing
+        ? donations.map((entry) => (entry.id === donation.id ? { ...donation, addedAt: existing.addedAt } : entry))
+        : [...donations, donation]
+      writeDonations(next)
+      return donorAdminPayload(readDonations(), allPlayers())
+    },
+    removeDonation(adminToken, id) {
+      const admin = this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const next = readDonations().filter((entry) => entry.id !== id)
+      writeDonations(next)
+      return donorAdminPayload(readDonations(), allPlayers())
+    },
+
     resetLeaderboard() {
       db.exec('DELETE FROM stats; DELETE FROM stats_solo;')
     },
@@ -688,13 +886,13 @@ export function openAccounts(filename) {
       insertPlayer.run(id, name, avatar, null, null, null, role, null, null, null, now)
       const s = buildFakeStats(id, input)
       upsertStats.run(
-        id, s.games, s.blind_tests, s.quiz_games, s.bac_games, s.bomb_games, s.fill_games, s.intrus_games, s.pixel_games, s.price_games,
+        id, s.games, s.blind_tests, s.quiz_games, s.bac_games, s.bomb_games, s.fill_games, s.intrus_games, s.pixel_games, s.logos_games, s.price_games,
         s.rent_games, s.geo_games, s.personality_games, s.arcade_games,
-        s.wins, s.quiz_wins, s.blind_wins, s.bac_wins, s.bomb_wins, s.fill_wins, s.intrus_wins, s.pixel_wins, s.price_wins,
+        s.wins, s.quiz_wins, s.blind_wins, s.bac_wins, s.bomb_wins, s.fill_wins, s.intrus_wins, s.pixel_wins, s.logos_wins, s.price_wins,
         s.rent_wins, s.geo_wins, s.personality_wins, s.arcade_wins,
         JSON.stringify(s.quiz_theme_stats), JSON.stringify(s.blind_genre_stats),
         s.correct, s.wrong, s.timeouts, s.response_ms, s.timed_correct, s.best_streak, s.best_score,
-        s.total_points, s.quiz_points, s.blind_points, s.bac_points, s.bomb_points, s.fill_points, s.intrus_points, s.pixel_points, s.price_points,
+        s.total_points, s.quiz_points, s.blind_points, s.bac_points, s.bomb_points, s.fill_points, s.intrus_points, s.pixel_points, s.logos_points, s.price_points,
         s.rent_points, s.geo_points, s.personality_points, s.arcade_points, now,
       )
       return { ...decorate(playerRow(id)), total_points: s.total_points, games: s.games }
@@ -854,16 +1052,48 @@ export function openSupabaseAccounts({ url, key }) {
     } catch { /* fallthrough */ }
     return rolesCache ?? defaultRoles
   }
+
+  let donationsCache = { at: 0, list: [] }
+  async function donationsList(force = false) {
+    if (!force && Date.now() - donationsCache.at < 30000) return donationsCache.list
+    try {
+      const rows = await req('settings?key=eq.donations&select=value')
+      const parsed = JSON.parse(rows?.[0]?.value ?? '[]')
+      donationsCache = { at: Date.now(), list: Array.isArray(parsed) ? parsed.map(sanitizeDonation).filter(Boolean) : [] }
+    } catch {
+      return donationsCache.list
+    }
+    return donationsCache.list
+  }
+  async function writeDonations(list) {
+    const clean = (Array.isArray(list) ? list : []).map(sanitizeDonation).filter(Boolean)
+    await setSetting('donations', JSON.stringify(clean))
+    donationsCache = { at: Date.now(), list: clean }
+    return clean
+  }
+  async function allPlayers() {
+    const rows = await req('players?select=*&order=created_at.asc')
+    return (Array.isArray(rows) ? rows : []).map(parseBanner)
+  }
   async function roleDesign(role) {
     if (!role) return null
     const list = await rolesList()
     return list.find((item) => item.id === role) ?? { id: role, label: role, badge: '⭐', title: role, color: '#ffffff', font: 'default', solid: false }
   }
-  async function decorate(player) {
+  async function decorate(player, donations) {
     if (!player) return player
     const styled = parseBanner(player)
     const design = await roleDesign(styled.role)
-    return { ...styled, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true }
+    const donor = donorForPlayer(styled, donations ?? (await donationsList()))
+    return {
+      ...styled,
+      donor,
+      badge: donor?.badge ?? design?.badge ?? null,
+      title: design?.title ?? null,
+      color: design?.color ?? null,
+      pillFont: design?.font ?? null,
+      pillSolid: design?.solid === true,
+    }
   }
   let soloTableAvailable = null
   const soloSettingKey = (id) => `solo-stats:${id}`
@@ -950,12 +1180,13 @@ export function openSupabaseAccounts({ url, key }) {
     return { ...row, ...extra, quiz_theme_stats: parseBreakdown(row.quiz_theme_stats), blind_genre_stats: parseBreakdown(row.blind_genre_stats) }
   }
   async function meView(player) {
-    const [stats, solo, players, statsRows, soloRows] = await Promise.all([
+    const [stats, solo, players, statsRows, soloRows, donations] = await Promise.all([
       statsRow(player.id, 'multi'),
       statsRow(player.id, 'solo'),
       req('players?select=id'),
       req('stats?select=player_id,total_points'),
       readAllSoloStats(),
+      donationsList(),
     ])
     const points = new Map(statsRows.map((row) => [row.player_id, row.total_points]))
     const myPoints = points.get(player.id) ?? 0
@@ -966,7 +1197,7 @@ export function openSupabaseAccounts({ url, key }) {
     const avgMs = stats.timed_correct ? Math.round(stats.response_ms / stats.timed_correct) : null
     const soloAvgMs = solo.timed_correct ? Math.round(solo.response_ms / solo.timed_correct) : null
     return {
-      player: await decorate(player),
+      player: await decorate(player, donations),
       stats: { ...stats, avgResponseMs: avgMs },
       soloStats: { ...solo, avgResponseMs: soloAvgMs },
       rank,
@@ -1013,6 +1244,12 @@ export function openSupabaseAccounts({ url, key }) {
     async me(token) {
       const player = await this.playerByToken(token)
       return player ? meView(player) : null
+    },
+    async playerByEmail(email) {
+      if (typeof email !== 'string' || !email.trim()) return null
+      const rows = await req(`players?email=eq.${encodeURIComponent(email.trim().toLowerCase())}&select=*`)
+      const row = Array.isArray(rows) ? rows[0] : null
+      return row ? decorate(parseBanner(row)) : null
     },
     async updateProfile(token, changes) {
       const player = await this.playerByToken(token)
@@ -1123,11 +1360,12 @@ export function openSupabaseAccounts({ url, key }) {
     async leaderboard(limit = 100, scope = 'multi') {
       // On liste TOUS les comptes (même sans partie jouée), pour que le classement ne soit jamais vide.
       const isSolo = normalizeScope(scope) === 'solo'
-      const [players, statsRows, extraMap, list] = await Promise.all([
-        req('players?select=id,name,avatar,picture,photo,role,banner_data'),
+      const [players, statsRows, extraMap, list, donations] = await Promise.all([
+        req('players?select=id,name,email,avatar,picture,photo,role,banner_data'),
         isSolo ? readAllSoloStats() : req('stats?select=*'),
         readAllExtraModes(isSolo ? 'solo' : 'multi'),
         rolesList(),
+        donationsList(),
       ])
       const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
       const empty = emptyStatsRow()
@@ -1135,6 +1373,7 @@ export function openSupabaseAccounts({ url, key }) {
         const player = parseBanner(raw)
         const s = { ...(statsMap.get(player.id) ?? empty), ...(extraMap.get(player.id) ?? {}) }
         const design = list.find((item) => item.id === player.role) ?? null
+        const donor = donorForPlayer(player, donations)
         return {
           id: player.id, name: player.name, avatar: player.avatar, picture: player.picture, photo: player.photo, photoPreview: player.photoPreview, role: player.role,
           nameColor: player.nameColor, nameBackground: player.nameBackground, nameBackground2: player.nameBackground2,
@@ -1149,7 +1388,8 @@ export function openSupabaseAccounts({ url, key }) {
           showLeaderTag: player.showLeaderTag, showCurrentTag: player.showCurrentTag, showModeBadges: player.showModeBadges,
           badges: player.badges, modeBadges: player.modeBadges, layout: player.layout, photoMode: player.photoMode,
           photoY: player.photoY, photoListY: player.photoListY,
-          badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
+          donor,
+          badge: donor?.badge ?? design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true,
           games: s.games, blind_tests: s.blind_tests, quiz_games: s.quiz_games ?? 0,
           bac_games: s.bac_games ?? 0, intrus_games: s.intrus_games ?? 0, pixel_games: s.pixel_games ?? 0, price_games: s.price_games ?? 0,
           rent_games: s.rent_games ?? 0, geo_games: s.geo_games ?? 0, personality_games: s.personality_games ?? 0, arcade_games: s.arcade_games ?? 0,
@@ -1171,17 +1411,55 @@ export function openSupabaseAccounts({ url, key }) {
     async listPlayers(adminToken) {
       const admin = await this.playerByToken(adminToken)
       if (!admin || admin.role !== 'admin') throw new Error('Action réservée aux admins.')
-      const players = await req('players?select=*&order=created_at.asc')
-      const statsRows = await req('stats?select=*')
+      const [players, statsRows, list, donations] = await Promise.all([
+        req('players?select=*&order=created_at.asc'),
+        req('stats?select=*'),
+        rolesList(),
+        donationsList(),
+      ])
       const statsMap = new Map(statsRows.map((row) => [row.player_id, row]))
-      const list = await rolesList()
       return players.map((player) => {
         const styled = parseBanner(player)
         const stats = statsMap.get(styled.id) ?? { games: 0, total_points: 0 }
         const design = list.find((item) => item.id === styled.role) ?? null
-        return { ...styled, badge: design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true, total_points: stats.total_points, games: stats.games }
+        const donor = donorForPlayer(styled, donations)
+        return { ...styled, donor, badge: donor?.badge ?? design?.badge ?? null, title: design?.title ?? null, color: design?.color ?? null, pillFont: design?.font ?? null, pillSolid: design?.solid === true, total_points: stats.total_points, games: stats.games }
       })
     },
+    async publicDonors() {
+      return donationRanking(await donationsList(), await allPlayers())
+    },
+    async adminDonors(adminToken) {
+      const admin = await this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      return donorAdminPayload(await donationsList(true), await allPlayers())
+    },
+    async saveDonation(adminToken, input = {}) {
+      const admin = await this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const donation = sanitizeDonation(input)
+      if (!donation) throw new Error('Renseigne un email PayPal et un montant valide.')
+      const [donations, players] = await Promise.all([donationsList(true), allPlayers()])
+      const existing = input.id ? donations.find((entry) => entry.id === donation.id) : null
+      if (input.id && !existing) throw new Error('Don introuvable.')
+      let player = donation.playerId ? players.find((entry) => entry.id === donation.playerId) : null
+      if (donation.playerId && !player) throw new Error('Compte joueur introuvable.')
+      if (!player && donation.email) player = players.find((entry) => entry.email && entry.email.toLowerCase() === donation.email) ?? null
+      if (player) donation.playerId = player.id
+      const next = existing
+        ? donations.map((entry) => (entry.id === donation.id ? { ...donation, addedAt: existing.addedAt } : entry))
+        : [...donations, donation]
+      await writeDonations(next)
+      return donorAdminPayload(donationsCache.list, await allPlayers())
+    },
+    async removeDonation(adminToken, id) {
+      const admin = await this.playerByToken(adminToken)
+      if (!canManageDonations(admin)) throw new Error('Action réservée aux admins.')
+      const next = (await donationsList(true)).filter((entry) => entry.id !== id)
+      await writeDonations(next)
+      return donorAdminPayload(donationsCache.list, await allPlayers())
+    },
+
     async resetLeaderboard() {
       await req('stats?player_id=not.is.null', { method: 'DELETE' })
       try { await req('stats_solo?player_id=not.is.null', { method: 'DELETE' }) } catch {}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Banknote, BarChart3, Bomb, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Eye, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LayoutGrid, LogOut, MessageSquareQuote, Palette, Pencil, PenLine, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
+import { ArrowLeft, Award, Banknote, BarChart3, Bomb, Building2, Check, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Disc3, Eye, Flame, Gamepad2, HeartHandshake, Image as ImageIcon, LayoutGrid, LogOut, MessageSquareQuote, Palette, Pencil, PenLine, Plus, RotateCcw, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Trophy, Type, Upload, UserRound, Users, X, Zap } from 'lucide-react'
 import { PlayerName, RoleTitle, preparePhoto, photoFormats } from './profile.jsx'
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
@@ -234,6 +234,8 @@ export function useAccount() {
 
   const loadLeaderboard = useCallback((scope = 'multi') => request(`/api/leaderboard?scope=${scope === 'solo' ? 'solo' : 'multi'}`), [request])
 
+  const loadDonors = useCallback(() => request('/api/donors'), [request])
+
   const loadAdminPlayers = useCallback(() => request('/api/admin/players'), [request])
 
   const setPlayerRole = useCallback((id, changes) => request('/api/admin/player', { method: 'POST', body: JSON.stringify({ id, ...changes }) }), [request])
@@ -241,6 +243,12 @@ export function useAccount() {
   const createFakePlayer = useCallback((data) => request('/api/admin/player/fake', { method: 'POST', body: JSON.stringify(data) }), [request])
 
   const deletePlayer = useCallback((id) => request(`/api/admin/player/${encodeURIComponent(id)}`, { method: 'DELETE' }), [request])
+
+  const loadAdminDonors = useCallback(() => request('/api/admin/donors'), [request])
+
+  const saveDonation = useCallback((data) => request('/api/admin/donors', { method: 'POST', body: JSON.stringify(data) }), [request])
+
+  const removeDonation = useCallback((id) => request(`/api/admin/donors/${encodeURIComponent(id)}`, { method: 'DELETE' }), [request])
 
   const setStyle = useCallback((next) => request('/api/style', { method: 'POST', body: JSON.stringify(next) }).then((data) => { setStyleState(data.style); return data.style }), [request])
 
@@ -282,7 +290,7 @@ export function useAccount() {
     }
   }, [request, session?.token])
 
-  return { session, googleClientId, style, seenQuestions, markQuestionSeen, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, setStyle, loadRoles, setRoles, submitStats }
+  return { session, googleClientId, style, seenQuestions, markQuestionSeen, request, loginWithGoogle, logout, loadProfile, updateProfile, loadLeaderboard, loadDonors, loadAdminPlayers, setPlayerRole, createFakePlayer, deletePlayer, loadAdminDonors, saveDonation, removeDonation, setStyle, loadRoles, setRoles, submitStats }
 }
 
 export function GoogleSignInButton({ clientId, onLogin }) {
@@ -393,14 +401,15 @@ function modeCounts(stats) {
   const fill = stats?.fill_games ?? 0
   const intrus = stats?.intrus_games ?? 0
   const pixel = stats?.pixel_games ?? 0
+  const logos = stats?.logos_games ?? 0
   const price = stats?.price_games ?? 0
   const rent = stats?.rent_games ?? 0
   const geo = stats?.geo_games ?? 0
   const personality = stats?.personality_games ?? 0
   const arcade = stats?.arcade_games ?? 0
   const games = stats?.games ?? 0
-  const quiz = stats?.quiz_games ?? Math.max(0, games - blind - bac - bomb - fill - intrus - pixel - price - rent - geo - personality - arcade)
-  return { quiz, blind, bac, bomb, fill, intrus, pixel, price, rent, geo, personality, arcade }
+  const quiz = stats?.quiz_games ?? Math.max(0, games - blind - bac - bomb - fill - intrus - pixel - logos - price - rent - geo - personality - arcade)
+  return { quiz, blind, bac, bomb, fill, intrus, pixel, logos, price, rent, geo, personality, arcade }
 }
 
 function modeWins(stats) {
@@ -412,6 +421,7 @@ function modeWins(stats) {
     fill: stats?.fill_wins ?? 0,
     intrus: stats?.intrus_wins ?? 0,
     pixel: stats?.pixel_wins ?? 0,
+    logos: stats?.logos_wins ?? 0,
     price: stats?.price_wins ?? 0,
     rent: stats?.rent_wins ?? 0,
     geo: stats?.geo_wins ?? 0,
@@ -459,14 +469,15 @@ function modePoints(stats) {
   const fill = stats?.fill_points ?? 0
   const intrus = stats?.intrus_points ?? 0
   const pixel = stats?.pixel_points ?? 0
+  const logos = stats?.logos_points ?? 0
   const price = stats?.price_points ?? 0
   const rent = stats?.rent_points ?? 0
   const geo = stats?.geo_points ?? 0
   const personality = stats?.personality_points ?? 0
   const arcade = stats?.arcade_points ?? 0
   // Compatibilité avec les anciennes lignes : les points non détaillés vont au quiz.
-  const detailed = quiz + blind + bac + bomb + fill + intrus + pixel + price + rent + geo + personality + arcade
-  return { global: total, quiz: detailed ? quiz : total, blind, bac, bomb, fill, intrus, pixel, price, rent, geo, personality, arcade }
+  const detailed = quiz + blind + bac + bomb + fill + intrus + pixel + logos + price + rent + geo + personality + arcade
+  return { global: total, quiz: detailed ? quiz : total, blind, bac, bomb, fill, intrus, pixel, logos, price, rent, geo, personality, arcade }
 }
 
 const modePointFilters = [
@@ -478,6 +489,7 @@ const modePointFilters = [
   { id: 'fill', label: 'Texte à Trous', filterLabel: 'Texte à Trous', field: 'fill_points', hint: 'Points gagnés à Complète la Phrase.' },
   { id: 'intrus', label: 'L’Intrus', filterLabel: 'L’Intrus', field: 'intrus_points', hint: 'Points gagnés dans L’Intrus.' },
   { id: 'pixel', label: 'Pixel', filterLabel: 'Pixel', field: 'pixel_points', hint: 'Points gagnés dans le mode Pixel.' },
+  { id: 'logos', label: 'Logos', filterLabel: 'Logos', field: 'logos_points', hint: 'Points gagnés dans Devine le Logo.' },
   { id: 'price', label: 'Juste Prix', filterLabel: 'Juste Prix', field: 'price_points', hint: 'Points gagnés dans Le Juste Prix, bonus de victoire inclus.' },
   { id: 'rent', label: 'Loyers', filterLabel: 'Loyers', field: 'rent_points', hint: 'Points gagnés dans Devine le Loyer, bonus de victoire inclus.' },
   { id: 'geo', label: 'Où suis-je ?', filterLabel: 'Où suis-je ?', field: 'geo_points', hint: 'Points gagnés dans Où suis-je ? (GeoGuessr), bonus de victoire inclus.' },
@@ -492,6 +504,7 @@ const modeMeta = [
   { id: 'fill', label: 'Texte à Trous', Icon: MessageSquareQuote, hint: 'Parties de Complète la Phrase terminées.' },
   { id: 'intrus', label: 'L’Intrus', Icon: Eye, hint: 'Parties de L’Intrus terminées.' },
   { id: 'pixel', label: 'Pixel', Icon: LayoutGrid, hint: 'Parties du mode Pixel terminées.' },
+  { id: 'logos', label: 'Logos & Marques', Icon: Award, hint: 'Parties de Devine le Logo terminées.' },
   { id: 'price', label: 'Le Juste Prix', Icon: Banknote, hint: 'Parties de Le Juste Prix terminées.' },
   { id: 'rent', label: 'Loyers', Icon: Building2, hint: 'Parties de Devine le Loyer, classique ou battle.' },
   { id: 'geo', label: 'Où suis-je ?', Icon: Compass, hint: 'Parties de Où suis-je ? (exploration 360°).' },
@@ -1765,7 +1778,7 @@ function AdminPanel({ account }) {
 
   return <section className="admin-panel">
     <div className="section-head"><h2>Administration · Joueurs &amp; rôles</h2><ShieldCheck size={20} /></div>
-    <p className="field-note">Gère les rôles, crée des comptes fake pour tester le classement ou supprime un compte.</p>
+    <p className="field-note">Gère les rôles, crée des comptes fake pour tester le classement ou supprime un compte. Les badges 💖/💎 des donateurs sont attribués automatiquement depuis la page <a href="/malbroye">/malbroye</a>.</p>
     <div className="admin-fake-bar">
       <button type="button" className="button secondary small" onClick={() => handleCreateFake(true)} disabled={creatingFake}>
         <Sparkles size={14} /> {creatingFake ? 'Création…' : 'Générer un faux joueur'}
@@ -1810,6 +1823,7 @@ function AdminPanel({ account }) {
           <div className="admin-player">
             <strong>{player.name}<RoleTitle player={player} /></strong>
             <small>{isFake ? 'Compte fake' : player.email} · {number.format(player.total_points ?? 0)} pts · {number.format(player.games ?? 0)} parties</small>
+            {player.donor && <small className="donor-tag">{player.donor.tier === 'top' ? '💎 Top donateur' : '💖 Donateur'} · {number.format(player.donor.amount)} € cumulés</small>}
             <div className="admin-controls">
               <select value={value} onChange={(event) => setDrafts((current) => ({ ...current, [player.id]: { ...current[player.id], role: event.target.value || null } }))}>
                 <option value="">Aucun rôle</option>
@@ -1830,6 +1844,161 @@ function AdminPanel({ account }) {
       })}
     </ul>}
   </section>
+}
+
+export function DonationAdmin({ account, players: providedPlayers, heading = true }) {
+  const { loadAdminDonors, saveDonation, removeDonation, loadAdminPlayers } = account
+  const [donations, setDonations] = useState([])
+  const [ranking, setRanking] = useState([])
+  const [players, setPlayers] = useState(providedPlayers ?? [])
+  const [form, setForm] = useState({ email: '', amount: '10', date: today(), playerId: '' })
+  const [edits, setEdits] = useState({})
+  const [saving, setSaving] = useState(false)
+  const [busyId, setBusyId] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (providedPlayers) setPlayers(providedPlayers)
+  }, [providedPlayers])
+
+  useEffect(() => {
+    if (providedPlayers) return
+    let cancelled = false
+    loadAdminPlayers()
+      .then((data) => { if (!cancelled) setPlayers(data.players ?? []) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [providedPlayers, loadAdminPlayers])
+
+  useEffect(() => {
+    let cancelled = false
+    loadAdminDonors()
+      .then((data) => { if (!cancelled) apply(data) })
+      .catch((problem) => { if (!cancelled) setError(problem.message) })
+    return () => { cancelled = true }
+  }, [loadAdminDonors])
+
+  function apply(data) {
+    setDonations(data?.donations ?? [])
+    setRanking(data?.ranking ?? [])
+    setEdits({})
+  }
+
+  const email = form.email.trim().toLowerCase()
+  const matched = email ? players.find((player) => player.email && player.email.toLowerCase() === email) : null
+
+  async function handleAdd(event) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const data = await saveDonation({
+        email: form.email,
+        amount: Number(form.amount),
+        date: form.date,
+        playerId: form.playerId || matched?.id || null,
+      })
+      apply(data)
+      setForm({ email: '', amount: '10', date: today(), playerId: '' })
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleUpdate(donation) {
+    if (busyId) return
+    const draft = edits[donation.id] ?? {}
+    setBusyId(donation.id)
+    setError('')
+    try {
+      const data = await saveDonation({
+        id: donation.id,
+        email: donation.email,
+        amount: Number(draft.amount ?? donation.amount),
+        date: donation.date,
+        playerId: draft.playerId !== undefined ? (draft.playerId || null) : (donation.playerId ?? null),
+      })
+      apply(data)
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function handleRemove(id) {
+    if (busyId) return
+    setBusyId(id)
+    setError('')
+    try {
+      apply(await removeDonation(id))
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  return <section className="donor-admin">
+    {heading && <div className="section-head"><h2>Dons &amp; donateurs</h2><HeartHandshake size={20} /></div>}
+    <p className="field-note">Ajoute ici les dons reçus par email PayPal. L’email permet de retrouver le compte Google ; s’il est différent, choisis le compte à la main. Dès 5 € : badge 💖. Dès 10 € : classement des donateurs, dans l’ordre où tu les ajoutes.</p>
+    <form className="donor-form" onSubmit={handleAdd}>
+      <label className="field-label">Email PayPal<input type="email" required value={form.email} placeholder="expéditeur PayPal" onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} /></label>
+      <label className="field-label">Montant (€)<input type="number" min="1" step="0.01" required value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} /></label>
+      <label className="field-label">Date du don<input type="date" value={form.date} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))} /></label>
+      <label className="field-label">Compte Google<select value={form.playerId} onChange={(event) => setForm((current) => ({ ...current, playerId: event.target.value }))}>
+        <option value="">Détection auto</option>
+        {players.filter((player) => player.email).map((player) => <option key={player.id} value={player.id}>{player.name} · {player.email}</option>)}
+      </select></label>
+      <button type="submit" className="button primary small" disabled={saving}><Plus size={14} /> {saving ? 'Ajout…' : 'Ajouter le don'}</button>
+    </form>
+    {email && (matched
+      ? <p className="field-note donor-match">Compte Google trouvé : {matched.avatar} <strong>{matched.name}</strong> ({matched.email}).</p>
+      : <p className="field-note donor-warn">Aucun compte Google avec cet email. Choisis le compte dans la liste, ou laisse vide pour l’ajouter plus tard.</p>)}
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {ranking.length > 0 && <div className="donor-ranking-box">
+      <h3>Classement des donateurs (10 € et +)</h3>
+      <ol className="donor-ranking">
+        {ranking.map((row) => <li key={row.id}>
+          <span className="donor-rank">#{row.rank}</span>
+          <span className="donor-rank-name">{row.avatar} <strong>{row.name}</strong></span>
+          <em>{number.format(row.amount)} €</em>
+        </li>)}
+      </ol>
+    </div>}
+    {donations.length === 0 ? <p className="field-note">Aucun don enregistré.</p> : <ul className="donor-list">
+      {donations.map((donation) => {
+        const draft = edits[donation.id] ?? {}
+        const amount = draft.amount !== undefined ? draft.amount : donation.amount
+        const selectedPlayer = draft.playerId !== undefined ? draft.playerId : (donation.playerId ?? '')
+        return <li key={donation.id}>
+          <RankedAvatar player={donation.player ?? { avatar: '❓', name: donation.email }} />
+          <div className="donor-main">
+            <strong>{donation.player ? donation.player.name : 'Compte non trouvé'}</strong>
+            <small>{donation.email} · {number.format(donation.amount)} € · ajouté le {new Date(donation.addedAt).toLocaleDateString('fr-FR')}{donation.date ? ` · don du ${donation.date}` : ''}</small>
+            {donation.player?.email && <small>Compte Google : {donation.player.email}</small>}
+            <div className="donor-row-controls">
+              <label className="donor-inline-field">Montant<input type="number" min="1" step="0.01" value={amount} onChange={(event) => setEdits((current) => ({ ...current, [donation.id]: { ...current[donation.id], amount: event.target.value } }))} /></label>
+              <label className="donor-inline-field">Compte<select value={selectedPlayer} onChange={(event) => setEdits((current) => ({ ...current, [donation.id]: { ...current[donation.id], playerId: event.target.value } }))}>
+                <option value="">Aucun compte lié</option>
+                {players.filter((player) => player.email || player.id === donation.playerId).map((player) => <option key={player.id} value={player.id}>{player.name}{player.email ? ` · ${player.email}` : ''}</option>)}
+              </select></label>
+              <button type="button" className="button primary small" onClick={() => handleUpdate(donation)} disabled={busyId === donation.id}>{busyId === donation.id ? '…' : 'Enregistrer'}</button>
+              <button type="button" className="button secondary small admin-delete-btn" aria-label={`Supprimer le don de ${donation.email}`} title="Supprimer ce don" onClick={() => handleRemove(donation.id)} disabled={busyId === donation.id}><Trash2 size={14} /></button>
+            </div>
+          </div>
+        </li>
+      })}
+    </ul>}
+  </section>
+}
+
+function today() {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
 function NameStylePanel({ account }) {
@@ -1948,11 +2117,13 @@ function RoleEditor({ role, canRemove, onChange, onRemove }) {
 }
 
 export function LeaderboardPage({ account, onClose }) {
-  const { session, googleClientId, loginWithGoogle, logout, loadProfile, loadLeaderboard } = account
+  const { session, googleClientId, loginWithGoogle, logout, loadProfile, loadLeaderboard, loadDonors } = account
   const [profile, setProfile] = useState(null)
   const [leaderboard, setLeaderboard] = useState([])
   const [scope, setScope] = useState('multi')
   const [mode, setMode] = useState('global')
+  const [donorsOnly, setDonorsOnly] = useState(false)
+  const [donors, setDonors] = useState([])
   const [error, setError] = useState('')
   const [backend, setBackend] = useState(null)
   const [editorOpen, setEditorOpen] = useState(false)
@@ -1978,11 +2149,14 @@ export function LeaderboardPage({ account, onClose }) {
     const profPromise = session
       ? loadProfile().then((data) => { if (!cancelled && data) setProfile(data) }).catch(() => {})
       : Promise.resolve()
-    Promise.all([lbPromise, profPromise, minDelay]).finally(() => {
+    const donorPromise = donorsOnly
+      ? loadDonors().then((data) => { if (!cancelled) setDonors(data.donors ?? []) }).catch((problem) => { if (!cancelled) setError(problem.message) })
+      : Promise.resolve()
+    Promise.all([lbPromise, profPromise, donorPromise, minDelay]).finally(() => {
       if (!cancelled) setLoading(false)
     })
     return () => { cancelled = true }
-  }, [session?.token, scope, loadLeaderboard, loadProfile])
+  }, [session?.token, scope, donorsOnly, loadLeaderboard, loadDonors, loadProfile])
 
   useEffect(() => {
     if (!session) return
@@ -2003,18 +2177,22 @@ export function LeaderboardPage({ account, onClose }) {
 
   const totalGames = leaderboard.reduce((sum, row) => sum + (row.games ?? 0), 0)
   const filter = modePointFilters.find((item) => item.id === mode) ?? modePointFilters[0]
-  const ranked = leaderboard
+  const standardRanked = leaderboard
     .map((row) => ({ ...row, activePoints: Number(row[filter.field] ?? 0) }))
     .sort((a, b) => b.activePoints - a.activePoints || b.correct - a.correct || a.name.localeCompare(b.name, 'fr'))
     .map((row, index) => ({ ...row, rank: index + 1 }))
+  const donorRows = donors
+    .map((row) => ({ ...row, activePoints: row.amount, total_points: row.amount, badge: row.badge ?? '💎' }))
+    .sort((a, b) => a.rank - b.rank)
+  const ranked = donorsOnly ? donorRows : standardRanked
 
   const me = profile?.player ?? session?.player
-  const myIndex = session?.player?.id ? ranked.findIndex((row) => row.id === session.player.id) : -1
-  const myRankedRow = myIndex >= 0 ? ranked[myIndex] : null
+  const myIndex = session?.player?.id ? standardRanked.findIndex((row) => row.id === session.player.id) : -1
+  const myRankedRow = myIndex >= 0 ? standardRanked[myIndex] : null
   const myStats = (scope === 'solo' ? (profile?.soloStats ?? myRankedRow) : (profile?.stats ?? myRankedRow))
   const myRank = myRankedRow?.rank ?? (scope === 'solo' ? profile?.soloRank : profile?.rank) ?? null
   const myPoints = myRankedRow?.activePoints ?? myStats?.total_points ?? 0
-  const abovePlayer = myIndex > 0 ? ranked[myIndex - 1] : null
+  const abovePlayer = myIndex > 0 ? standardRanked[myIndex - 1] : null
   const pointsToNext = abovePlayer ? Math.max(1, abovePlayer.activePoints - myPoints) : 0
   const progressPercent = abovePlayer
     ? (abovePlayer.activePoints > 0 ? Math.min(96, Math.max(8, Math.round((myPoints / abovePlayer.activePoints) * 100))) : 50)
@@ -2049,22 +2227,27 @@ export function LeaderboardPage({ account, onClose }) {
             {scope === 'solo' ? 'MODE SOLO' : 'SAISON 1 · MULTI'}
           </span>
         </div>
-        <p className="lb-subtitle">{number.format(leaderboard.length)} joueur{leaderboard.length > 1 ? 's' : ''} · {number.format(totalGames)} partie{totalGames > 1 ? 's' : ''} {scope === 'solo' ? 'en solo' : 'en multijoueur'}</p>
+        <p className="lb-subtitle">{donorsOnly
+          ? `${number.format(donors.length)} donateur${donors.length > 1 ? 's' : ''} · les premiers à avoir soutenu sont en tête`
+          : `${number.format(leaderboard.length)} joueur${leaderboard.length > 1 ? 's' : ''} · ${number.format(totalGames)} partie${totalGames > 1 ? 's' : ''} ${scope === 'solo' ? 'en solo' : 'en multijoueur'}`}</p>
       </div>
       <div className="lb-topbar-right">
-        <div className="lb-scope-switch" role="group" aria-label="Filtrer Solo ou Multijoueur">
-          <button type="button" className="lb-scope-btn" aria-pressed={scope === 'multi'} onClick={() => setScope('multi')}>
+        <div className="lb-scope-switch" role="group" aria-label="Type de classement">
+          <button type="button" className="lb-scope-btn" aria-pressed={scope === 'multi' && !donorsOnly} onClick={() => { setScope('multi'); setDonorsOnly(false) }}>
             <Users size={14} aria-hidden="true" /> Multijoueur
           </button>
-          <button type="button" className="lb-scope-btn" aria-pressed={scope === 'solo'} onClick={() => setScope('solo')}>
+          <button type="button" className="lb-scope-btn" aria-pressed={scope === 'solo' && !donorsOnly} onClick={() => { setScope('solo'); setDonorsOnly(false) }}>
             <UserRound size={14} aria-hidden="true" /> Solo
           </button>
+          <button type="button" className="lb-scope-btn" aria-pressed={donorsOnly} onClick={() => setDonorsOnly((value) => !value)} title="Classement des donateurs (10 € et +)">
+            💎 Donateurs
+          </button>
         </div>
-        <div className="lb-filters" role="group" aria-label="Filtrer par mode">
+        {!donorsOnly && <div className="lb-filters" role="group" aria-label="Filtrer par mode">
           {modePointFilters.map(({ id, label, filterLabel, hint }) => <Tooltip key={id} tip={hint} inline>
             <button type="button" className="lb-filter" aria-pressed={mode === id} onClick={() => setMode(id)}>{filterLabel ?? label}</button>
           </Tooltip>)}
-        </div>
+        </div>}
         <div className="lb-topbar-actions">
           {session && <button type="button" className="button primary small" onClick={() => setEditorOpen(true)}><Palette size={15} /> Ma carte</button>}
           <button type="button" className="button secondary small" onClick={onClose}><ArrowLeft size={15} /> Retour</button>
@@ -2074,7 +2257,7 @@ export function LeaderboardPage({ account, onClose }) {
 
     {error && <p className="error-text" role="alert">{error}</p>}
 
-    {podiumOrder.length > 0 && <section className={'lb-podium-stage count-' + podiumOrder.length} aria-label="Podium Top 3">
+    {!donorsOnly && podiumOrder.length > 0 && <section className={'lb-podium-stage count-' + podiumOrder.length} aria-label="Podium Top 3">
       {podiumOrder.map((row) => <PodiumCard
         key={row.id}
         row={row}
@@ -2085,6 +2268,49 @@ export function LeaderboardPage({ account, onClose }) {
     </section>}
 
     <div className="lb-dashboard">
+      {donorsOnly ? (
+        <section className="lb-table-card lb-donors-card" aria-label="Classement des donateurs">
+          <div className="lb-table-head">
+            <h2>💎 Classement des donateurs</h2>
+            <span className="lb-table-hint">Ordre d’ajout : les premiers soutiens en premier</span>
+          </div>
+          {donorRows.length === 0 ? (
+            <p className="field-note">Aucun donateur à afficher pour l’instant. Les dons de 10 € et plus apparaissent ici.</p>
+          ) : (
+            <div className="lb-table" role="table" aria-label="Tableau des donateurs">
+              <div className="lb-table-cols is-donors" role="row">
+                <span role="columnheader">#</span>
+                <span role="columnheader">Donateur</span>
+                <span role="columnheader" className="is-right">Don</span>
+              </div>
+              <div className="lb-table-body" role="rowgroup">
+                {donorRows.map((row) => {
+                  const self = Boolean(session?.player?.id && row.id === session.player.id)
+                  const photo = playerPhotoUrl(row)
+                  return <div
+                    key={row.id}
+                    role="row"
+                    className={'lb-trow is-donor' + (self ? ' is-self' : '') + (photo ? ' has-photo' : '') + (row.rank === 1 ? ' is-first' : '')}
+                  >
+                    <CardPhotoBackdrop player={row} variant="row" />
+                    <span className={'lb-trow-rank' + (row.rank <= 3 ? ` rank-${row.rank}` : '')} role="cell">#{row.rank}</span>
+                    <span className="lb-trow-player" role="cell">
+                      {!photo && <span className="lb-trow-avatar"><span>{row.avatar ?? '💎'}</span></span>}
+                      <span className="lb-trow-identity">
+                        <span className="lb-trow-name-line"><PlayerName player={row} /></span>
+                        <span className="lb-trow-role">💎 Top donateur{row.date ? ` · depuis le ${new Date(row.date).toLocaleDateString('fr-FR')}` : ''}</span>
+                      </span>
+                    </span>
+                    <span className="lb-trow-score is-right" role="cell">
+                      <strong>{number.format(row.amount)}</strong> <small>€</small>
+                    </span>
+                  </div>
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
       <section className="lb-table-card" aria-label={scope === 'solo' ? 'Classement Solo' : 'Classement Multijoueur'}>
         <div className="lb-table-head">
           <h2>{scope === 'solo' ? 'Classement Solo' : 'Classement Multijoueur'}</h2>
@@ -2146,6 +2372,7 @@ export function LeaderboardPage({ account, onClose }) {
           </div>
         )}
       </section>
+      )}
 
       <aside className="lb-side-col">
         <section className="lb-player-card" aria-label="Votre Carte Joueur">
@@ -2165,7 +2392,7 @@ export function LeaderboardPage({ account, onClose }) {
               <div className="lb-card-user-info">
                 <strong className="lb-card-user-name"><EditableName account={account} player={me} onSaved={refreshAll} /></strong>
                 {me.title && me.showRoleTitle !== false && <span className="lb-card-user-role" style={me.color ? { color: me.color } : undefined}>{me.title}</span>}
-                <span className="lb-card-user-rank">Rang #{myRank ?? '—'} sur {number.format(ranked.length || (profile?.totalPlayers ?? 0))}</span>
+                <span className="lb-card-user-rank">Rang #{myRank ?? '—'} sur {number.format(standardRanked.length || (profile?.totalPlayers ?? 0))}</span>
               </div>
             </div>
 

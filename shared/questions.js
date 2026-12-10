@@ -18,6 +18,7 @@ import cinemaRows from './questions/themes/cinema.js'
 import { webQuestions } from './questions/themes/illustrer.js'
 import intrusRows from './questions/intrus.js'
 import { pixelQuestions as buildPixelQuestions } from './questions/pixel.js'
+import logosBank from './questions/logos.json' with { type: 'json' }
 
 export { adultCountries, adultCountryIds, adultFamousMinPopularity }
 
@@ -36,6 +37,7 @@ export const categories = [
   { id: 'cinema', name: 'Cinéma & Séries', icon: 'film' },
   { id: 'intrus', name: 'L’Intrus', icon: 'eye' },
   { id: 'pixel', name: 'Pixel', icon: 'grid' },
+  { id: 'logos', name: 'Logos & Marques', icon: 'award' },
   adultCategory,
 ]
 
@@ -176,6 +178,29 @@ const intrusQuestions = intrusRows.map((row, index) => {
 // Mode Pixel : la banque ET la logique d'affichage vivent dans questions/pixel.js.
 const pixelQuestions = buildPixelQuestions()
 
+// Mode Logos & Marques : banque JSON simple (brand, image, choices).
+const logoQuestions = logosBank
+  .map((item, index) => {
+    const brand = String(item?.brand ?? '').trim()
+    const image = String(item?.image ?? item?.url ?? '').trim()
+    if (!brand || !image) return null
+    const choices = Array.isArray(item.choices) && item.choices.length >= 2
+      ? item.choices
+      : [brand, ...logosBank.filter((x) => x.brand && x.brand !== brand).slice(0, 3).map((x) => x.brand)]
+    const answer = choices.indexOf(brand)
+    return {
+      id: `logo-${index + 1}`,
+      category: 'logos',
+      prompt: item.prompt ?? 'Quelle est cette marque ?',
+      choices,
+      answer: answer >= 0 ? answer : 0,
+      explanation: item.hint ?? (item.sector ? `Secteur : ${item.sector}` : undefined),
+      media: { type: 'image', stage: 'question', url: image, alt: 'Logo à deviner' },
+      logo: true,
+    }
+  })
+  .filter(Boolean)
+
 // Questions illustrées (shared/questions/themes/illustrer.js) : elles appartiennent
 // à leur thème d'origine ET au thème « Illustré ». Le fichier est une liste de blocs ;
 // les blocs d'un même thème sont combinés automatiquement (on peut donc en ajouter
@@ -260,7 +285,7 @@ const blindQuestions = blindTracks.map((track, index) => ({
   media: { type: 'blind-audio', stage: 'question', youtubeId: track.youtubeId, startTime: track.startTime, alternates: track.alternates ?? [] },
 }))
 
-const allQuestions = [...themeQuestions, ...intrusQuestions, ...pixelQuestions, ...illustratedQuestions, ...adultQuestions, ...customQuestions, ...blindQuestions].map((question) => {
+const allQuestions = [...themeQuestions, ...intrusQuestions, ...pixelQuestions, ...logoQuestions, ...illustratedQuestions, ...adultQuestions, ...customQuestions, ...blindQuestions].map((question) => {
   const media = customMedia[question.id] ?? question.media
   const isSeries = question.screen === 'series'
   return {
@@ -274,10 +299,10 @@ const allQuestions = [...themeQuestions, ...intrusQuestions, ...pixelQuestions, 
 
 // Dernier filet anti-doublons : aucune question identique (même thème, même
 // intitulé) ne peut être chargée en partie, même si elle existe dans plusieurs
-// fichiers. On garde la version la plus complète. Les questions adultes (toutes
-// libellées pareil) et du blind test sont exclues de cette règle.
-const guarded = allQuestions.filter((question) => !question.blind && question.category !== adultCategory.id)
-const unguarded = allQuestions.filter((question) => question.blind || question.category === adultCategory.id)
+// fichiers. On garde la version la plus complète. Les questions adultes, logos
+// et du blind test (toutes libellées pareil) sont exclues de cette règle.
+const guarded = allQuestions.filter((question) => !question.blind && !question.logo && question.category !== adultCategory.id)
+const unguarded = allQuestions.filter((question) => question.blind || question.logo || question.category === adultCategory.id)
 export const questions = [
   ...dedupeByPrompt(guarded, (question) => (question.media ? 2 : 0) + (question.source ? 1 : 0)),
   ...unguarded,
