@@ -16,7 +16,7 @@ import { RentGuessIntro, RentGuessResults, RentGuessReveal, RentGuessRound, Rent
 import { rentAvailableMarkets, rentDefaults, rentPoolSize, rentWinBonus } from '../shared/rents.js'
 import { bacDefaults, bacDurationOptions, bacLetters, bacRoundsOptions } from '../shared/bac.js'
 import { drawPixelFrame, pixelImageCredit, pixelImageSource } from '../shared/questions/pixel.js'
-import { BacResults, BacReveal, BacRound, BacSetup } from './bac.jsx'
+import { BacIntro, BacResults, BacReveal, BacRound, BacSetup } from './bac.jsx'
 import { GeoGuessIntro, GeoGuessResults, GeoGuessReveal, GeoGuessRound, GeoGuessSetup } from './geo-guess.jsx'
 import { geoDefaults, geoPoolSize, geoWinBonus } from '../shared/geo.js'
 import { ArcadeIntro, ArcadeResults, ArcadeRound, headSource } from './arcade.jsx'
@@ -153,6 +153,42 @@ function useGame(authToken) {
           readHistory(),
           [next.question],
           resolveThemeKey(next.settings),
+          Date.now(),
+        )
+        store(historyKey, questionHistory.current, 'localStorage')
+      }
+    } else if (next.rents?.listing && next.phase === 'rents') {
+      const round = `${next.code}/rents/${next.rents.run}/${next.rents.index}/${next.rents.listing.id}`
+      if (round !== lastRound.current) {
+        lastRound.current = round
+        questionHistory.current = markQuestionsPlayed(
+          readHistory(),
+          [{ id: next.rents.listing.id }],
+          `rents:${next.rents.market.id}`,
+          Date.now(),
+        )
+        store(historyKey, questionHistory.current, 'localStorage')
+      }
+    } else if (next.geo?.location && next.phase === 'geo') {
+      const round = `${next.code}/geo/${next.geo.run}/${next.geo.index}/${next.geo.location.id}`
+      if (round !== lastRound.current) {
+        lastRound.current = round
+        questionHistory.current = markQuestionsPlayed(
+          readHistory(),
+          [{ id: next.geo.location.id }],
+          `geo:${next.geo.map.id}`,
+          Date.now(),
+        )
+        store(historyKey, questionHistory.current, 'localStorage')
+      }
+    } else if (next.bac?.letter && next.phase === 'bac') {
+      const round = `${next.code}/bac/${next.bac.run}/${next.bac.index}/${next.bac.letter}`
+      if (round !== lastRound.current) {
+        lastRound.current = round
+        questionHistory.current = markQuestionsPlayed(
+          readHistory(),
+          [{ id: `bac:${next.bac.letter}` }],
+          'bac:letters',
           Date.now(),
         )
         store(historyKey, questionHistory.current, 'localStorage')
@@ -298,10 +334,10 @@ function useGame(authToken) {
   async function action(input) {
     setError('')
     const preparingQuiz = input.type === 'prepare' && !input.personalityTest && !input.arcade && !input.rentGuess && !input.geoGuess && !input.bacGuess
-    const startingQuiz = !state?.personality && !state?.arcade && !state?.rents && !state?.geo && !state?.bac && (
+    const startingWithHistory = !state?.personality && !state?.arcade && (
       input.type === 'start' || (input.type === 'ready' && state?.phase === 'lobby')
     )
-    const command = preparingQuiz || startingQuiz ? { ...input, history: readHistory() } : input
+    const command = preparingQuiz || startingWithHistory ? { ...input, history: readHistory() } : input
     try {
       if (local.current) {
         act(local.current.room, local.current.player.id, command)
@@ -1098,12 +1134,12 @@ function Lobby({ state, game, onChangeGame }) {
         {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? (state.rents.market?.id === 'items' ? 'Lancer Le Juste Prix' : 'Lancer Devine le Loyer') : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : 'Lancer la partie'}</button>
           : <>
               <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />
-              {host && (state.arcade || state.personality || state.rents || state.geo) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
+              {host && (state.arcade || state.personality || state.rents || state.geo || state.bac) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
             </>}
       </section>
       {!state.local && <LobbyChat key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
       </div>
-      {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
+      {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : state.bac ? <BacIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
     </div>
   </main>
 }

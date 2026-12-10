@@ -183,3 +183,60 @@
   .bac-grid { grid-template-columns: 1fr; }
   .bac-answers { grid-template-columns: 1fr; }
 }
+
+/* Roulette casino du tirage de lettre */
+.bac-roulette-card {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 20px;
+  text-align: center;
+  border-color: var(--gold-line);
+}
+.bac-roulette-card.is-landed {
+  border-color: var(--gold);
+  box-shadow: 0 0 28px var(--gold-soft);
+}
+.bac-roulette-window {
+  position: relative;
+  width: min(220px, 70vw);
+  height: 288px;
+  overflow: hidden;
+  border: 2px solid var(--gold-line);
+  border-radius: 16px;
+  background: var(--panel-dark);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+}
+.bac-roulette-pointer {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 96px;
+  height: 96px;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  background: transparent;
+  pointer-events: none;
+  z-index: 1;
+}
+.bac-roulette-track {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  transition: transform 2.2s cubic-bezier(.12, .85, .22, 1);
+  will-change: transform;
+}
+.bac-roulette-item {
+  height: 96px;
+  display: grid;
+  place-items: center;
+  font-size: 54px;
+  font-weight: 900;
+  color: var(--muted);
+  transition: color .2s ease, transform .2s ease;
+}
+.bac-roulette-item.is-winner {
+  color: var(--gold);
+  transform: scale(1.16);
+}

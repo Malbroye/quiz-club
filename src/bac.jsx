@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Clock3, Pencil, Sparkles, Swords, Trophy, Users, X, Zap } from 'lucide-react'
 import {
-  bacDefaults, bacDurationOptions, bacRoundsOptions, bacSharedPoints, bacUniquePoints, bacValidWord,
+  bacDefaults, bacDurationOptions, bacLetters, bacSharedPoints, bacUniquePoints, bacValidWord,
 } from '../shared/bac.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
@@ -21,7 +21,25 @@ function BacClock({ deadline, openedAt, clockOffset }) {
   return { seconds: Math.ceil(remaining / 1000), ratio: Math.min(1, remaining / total), now }
 }
 
-export function BacSetup({ rounds, setRounds, duration, setDuration, blitz, setBlitz }) {
+export function BacIntro({ state }) {
+  const bac = state.bac
+  return <section className="panel rent-intro">
+    <span className="rent-intro-icon">{bac.blitz ? <Zap size={26} /> : <Pencil size={26} />}</span>
+    <h2 className="display">Petit Bac</h2>
+    <p>Une lettre tirée au sort, 6 catégories à remplir avant la fin du chrono : trouve des mots uniques pour marquer un maximum de points.</p>
+    <ul className="rent-intro-list">
+      <li><strong>1 lettre aléatoire</strong><span>Tirée au sort façon roulette en début de partie · {bac.duration} secondes.</span></li>
+      <li><strong>{bac.blitz ? 'Mode Coup de sifflet' : 'Mode Classique'}</strong><span>{bac.blitz
+        ? 'Dès qu’un joueur rend sa feuille, les autres ont 3 secondes pour terminer.'
+        : 'Tout le monde dispose du chrono complet avant la correction.'}</span></li>
+      <li><strong>Barème</strong><span>+{bacUniquePoints} pts par mot unique · +{bacSharedPoints} pts si partagé.</span></li>
+      <li><strong>6 catégories</strong><span>Prénoms, Animaux, Sports, Métiers, Villes, Objets.</span></li>
+    </ul>
+    <p className="field-note">À la correction, l’hôte peut valider ou invalider manuellement n’importe quelle réponse.</p>
+  </section>
+}
+
+export function BacSetup({ duration, setDuration, blitz, setBlitz }) {
   return <div className="creator-fields">
     <div className="creator-field">
       <span className="creator-label">Fin de manche</span>
@@ -36,21 +54,13 @@ export function BacSetup({ rounds, setRounds, duration, setDuration, blitz, setB
         </button>
       </div>
     </div>
-    <div className="creator-inline-grid">
-      <div className="creator-field">
-        <span className="creator-label">Lettres</span>
-        <div className="creator-pills">
-          {bacRoundsOptions.map((count) => <button key={count} type="button" className="creator-pill" aria-pressed={rounds === count} onClick={() => setRounds(count)}>{count}</button>)}
-        </div>
-      </div>
-      <div className="creator-field">
-        <span className="creator-label">Chrono par lettre</span>
-        <div className="creator-pills">
-          {bacDurationOptions.map((seconds) => <button key={seconds} type="button" className="creator-pill" aria-pressed={duration === seconds} onClick={() => setDuration(seconds)}>{seconds} s</button>)}
-        </div>
+    <div className="creator-field">
+      <span className="creator-label">Chrono</span>
+      <div className="creator-pills">
+        {bacDurationOptions.map((seconds) => <button key={seconds} type="button" className="creator-pill" aria-pressed={duration === seconds} onClick={() => setDuration(seconds)}>{seconds} s</button>)}
       </div>
     </div>
-    <p className="field-note">Six catégories classiques : Prénoms, Animaux, Sports, Métiers, Villes, Objets. Un mot unique rapporte {bacUniquePoints} points, un mot partagé {bacSharedPoints}.</p>
+    <p className="field-note">Une lettre est tirée au sort façon casino au lancement. Six catégories : Prénoms, Animaux, Sports, Métiers, Villes, Objets (+{bacUniquePoints} pts unique, +{bacSharedPoints} pts partagé).</p>
   </div>
 }
 
@@ -81,10 +91,60 @@ function BacSheet({ letter, categories, words, setWords, locked }) {
   </div>
 }
 
+function BacRoulette({ target, onDone }) {
+  const [reel] = useState(() => {
+    const items = []
+    for (let i = 0; i < 28; i += 1) {
+      items.push(bacLetters[Math.floor(Math.random() * bacLetters.length)])
+    }
+    items.push(target)
+    items.push(bacLetters[(bacLetters.indexOf(target) + 1) % bacLetters.length])
+    return items
+  })
+  const [spinning, setSpinning] = useState(false)
+  const [landed, setLanded] = useState(false)
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
+
+  useEffect(() => {
+    const startTimer = setTimeout(() => setSpinning(true), 40)
+    const landTimer = setTimeout(() => setLanded(true), 2250)
+    const doneTimer = setTimeout(() => onDoneRef.current?.(), 2850)
+    return () => {
+      clearTimeout(startTimer)
+      clearTimeout(landTimer)
+      clearTimeout(doneTimer)
+    }
+  }, [])
+
+  const targetIndex = reel.length - 2
+  const itemHeight = 96
+  const offset = spinning ? -(targetIndex - 1) * itemHeight : 0
+
+  return <div className={'panel bac-roulette-card' + (landed ? ' is-landed' : '')}>
+    <p className="eyebrow">{landed ? 'Lettre tirée !' : 'Tirage de la lettre…'}</p>
+    <div className="bac-roulette-window" aria-hidden="true">
+      <div className="bac-roulette-pointer" />
+      <div className="bac-roulette-track" style={{ transform: `translateY(${offset}px)` }}>
+        {reel.map((letter, idx) => <span
+          key={idx}
+          className={'bac-roulette-item display' + (landed && idx === targetIndex ? ' is-winner' : '')}
+        >{letter}</span>)}
+      </div>
+    </div>
+    <p className="field-note">{landed ? `C’est parti avec la lettre ${target} !` : 'Prépare-toi à remplir les 6 catégories…'}</p>
+  </div>
+}
+
 export function BacRound({ state, action, clockOffset, reconnecting, error, seenQuestions, markQuestionSeen }) {
   const bac = state.bac
   const [words, setWords] = useState(bac.categories.map(() => ''))
+  const [rouletteDone, setRouletteDone] = useState(() => Boolean(bac.personal?.locked))
   const submitted = bac.personal?.locked
+  useEffect(() => {
+    setWords(bac.categories.map(() => ''))
+    setRouletteDone(Boolean(bac.personal?.locked))
+  }, [bac.index, bac.letter])
   const { seconds, ratio, now } = BacClock({ deadline: bac.deadline, openedAt: bac.openedAt, clockOffset })
   const blitzRunning = bac.blitz && bac.cutoff != null && !submitted
   const blitzLeft = blitzRunning ? Math.max(0, Math.ceil((bac.cutoff - now) / 1000)) : 0
@@ -116,12 +176,16 @@ export function BacRound({ state, action, clockOffset, reconnecting, error, seen
         <span aria-hidden="true">{seconds}<small>sec</small></span>
       </div>
     </header>
-    {blitzRunning && <div className="bac-blitz-banner" role="status"><Zap size={16} /> <span><strong>{whistle?.name ?? 'Un joueur'}</strong> a rendu sa feuille ! Fin de la manche dans <b>{blitzLeft} s</b> — dépêche-toi !</span></div>}
-    <BacSheet letter={bac.letter} categories={bac.categories} words={words} setWords={setWords} locked={submitted} />
-    {error && <p className="field-note" role="status">{error}</p>}
-    {submitted
-      ? <p className="bac-waiting" role="status"><Check size={16} /> Feuille rendue ! On attend les autres joueurs…</p>
-      : <button className="button primary bac-submit" onClick={submit} disabled={reconnecting}>Rendre ma feuille <ArrowRight size={17} /></button>}
+    {!rouletteDone && !submitted
+      ? <BacRoulette key={`${bac.index}-${bac.letter}`} target={bac.letter} onDone={() => setRouletteDone(true)} />
+      : <>
+          {blitzRunning && <div className="bac-blitz-banner" role="status"><Zap size={16} /> <span><strong>{whistle?.name ?? 'Un joueur'}</strong> a rendu sa feuille ! Fin de la manche dans <b>{blitzLeft} s</b> — dépêche-toi !</span></div>}
+          <BacSheet letter={bac.letter} categories={bac.categories} words={words} setWords={setWords} locked={submitted} />
+          {error && <p className="field-note" role="status">{error}</p>}
+          {submitted
+            ? <p className="bac-waiting" role="status"><Check size={16} /> Feuille rendue ! On attend les autres joueurs…</p>
+            : <button className="button primary bac-submit" onClick={submit} disabled={reconnecting}>Rendre ma feuille <ArrowRight size={17} /></button>}
+        </>}
   </main>
 }
 

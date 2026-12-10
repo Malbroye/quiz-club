@@ -6,9 +6,9 @@ import { selectQuestionsForTheme } from './questionSelector.js'
 
 // Lettres jouables (on écarte les plus piégeuses : K, Q, W, X, Y, Z).
 export const bacLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V']
-export const bacRoundsOptions = [1, 3, 5]
+export const bacRoundsOptions = [1]
 export const bacDurationOptions = [60, 90, 120]
-export const bacDefaults = { rounds: 3, duration: 60 }
+export const bacDefaults = { rounds: 1, duration: 60 }
 export const bacUniquePoints = 20
 export const bacSharedPoints = 10
 
