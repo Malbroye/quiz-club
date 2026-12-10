@@ -1,9 +1,17 @@
+[variables]
+NO_CACHE = "1"
+NPM_CONFIG_INCLUDE = "dev,optional"
+
 [phases.install]
-cmds = ["npm install --include=dev"]
+cmds = [
+  "rm -rf .vite-cache dist",
+  "find node_modules -mindepth 1 -maxdepth 1 ! -name '.vite' -exec rm -rf {} + 2>/dev/null || true",
+  "npm install --include=dev --include=optional --no-audit --no-fund --cache /tmp/.npm-clean",
+  "rm -rf /tmp/.npm-clean"
+]
 
 [phases.build]
 cmds = ["npm run build"]
 
 [start]
 cmd = "npm start"
-
