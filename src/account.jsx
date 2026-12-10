@@ -1847,7 +1847,7 @@ function AdminPanel({ account }) {
 }
 
 export function DonationAdmin({ account, players: providedPlayers, heading = true }) {
-  const { loadAdminDonors, saveDonation, removeDonation, loadAdminPlayers } = account
+  const { loadAdminDonors, saveDonation, removeDonation, loadAdminPlayers, request } = account
   const [donations, setDonations] = useState([])
   const [ranking, setRanking] = useState([])
   const [players, setPlayers] = useState(providedPlayers ?? [])
@@ -1856,6 +1856,8 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState('')
   const [error, setError] = useState('')
+  const [testBusy, setTestBusy] = useState(false)
+  const [testNotice, setTestNotice] = useState('')
 
   useEffect(() => {
     if (providedPlayers) setPlayers(providedPlayers)
@@ -1942,9 +1944,34 @@ export function DonationAdmin({ account, players: providedPlayers, heading = tru
     }
   }
 
+  async function handleTestEmail() {
+    if (testBusy) return
+    setTestBusy(true)
+    setTestNotice('')
+    try {
+      const amount = Number(form.amount) || 10
+      const data = await request('/api/admin/test-donation', { method: 'POST', body: JSON.stringify({ amount }) })
+      const to = (data.sentTo ?? []).join(', ') || 'ton email admin'
+      const pseudo = account.session?.player?.name ? ` avec le pseudo « ${account.session.player.name} »` : ''
+      setTestNotice(`✅ Email de test envoyé à ${to}${pseudo}. Vérifie ta boîte mail.`)
+    } catch (problem) {
+      setTestNotice('❌ ' + (problem.message || 'Envoi impossible.'))
+    } finally {
+      setTestBusy(false)
+    }
+  }
+
   return <section className="donor-admin">
     {heading && <div className="section-head"><h2>Dons &amp; donateurs</h2><HeartHandshake size={20} /></div>}
     <p className="field-note">Ajoute ici les dons reçus par email PayPal. L’email permet de retrouver le compte Google ; s’il est différent, choisis le compte à la main. Dès 5 € : badge 💖. Dès 10 € : classement des donateurs, dans l’ordre où tu les ajoutes.</p>
+    <div className="donor-test-bar">
+      <div className="donor-test-text">
+        <strong>🧪 Tester l’email de don</strong>
+        <small>Envoie un email d’exemple à ton adresse admin, avec ton pseudo et le design final. Aucun paiement réel.</small>
+      </div>
+      <button type="button" className="button secondary small" onClick={handleTestEmail} disabled={testBusy}>{testBusy ? 'Envoi…' : 'Envoyer l’email test'}</button>
+    </div>
+    {testNotice && <p className={'field-note ' + (testNotice.startsWith('✅') ? 'donor-match' : 'donor-warn')}>{testNotice}</p>}
     <form className="donor-form" onSubmit={handleAdd}>
       <label className="field-label">Email PayPal<input type="email" required value={form.email} placeholder="expéditeur PayPal" onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} /></label>
       <label className="field-label">Montant (€)<input type="number" min="1" step="0.01" required value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} /></label>

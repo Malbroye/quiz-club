@@ -195,32 +195,92 @@ export async function handleStripeWebhook({ rawBody, signature, accounts, adminE
   }
 
   // Notification par email : Gmail SMTP (EMAIL_TO) en priorité, sinon Resend (admins).
-  const recipients = (process.env.EMAIL_TO
+  const recipients = donationRecipients(adminEmails)
+  await sendDonationEmail({
+    subject: `💳 Nouveau don Stripe de ${payload.total}`,
+    recipients,
+    html: renderDonationEmail(payload),
+  })
+
+  return { received: true, handled: true, payload }
+}
+
+// Destinataires de l'email de don : EMAIL_TO si défini (Gmail), sinon les admins (Resend).
+function donationRecipients(adminEmails) {
+  return (process.env.EMAIL_TO
     ? process.env.EMAIL_TO.split(',')
     : (Array.isArray(adminEmails) ? adminEmails : []))
     .map((value) => String(value).trim())
     .filter(Boolean)
-  await sendDonationEmail({
-    subject: `💳 Nouveau don Stripe de ${payload.total}`,
-    recipients,
-    html: `
-      <div style="font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:auto;padding:24px;color:#1b1b2f">
-        <h2 style="margin:0 0 16px">💳 Nouveau don par carte (Stripe)</h2>
-        <table style="border-collapse:collapse;width:100%;font-size:15px">
-          <tr><td style="padding:8px 0;color:#777">Donateur (email)</td><td style="padding:8px 0;text-align:right"><strong>${escapeHtml(payload.email)}</strong></td></tr>
-          <tr><td style="padding:8px 0;color:#777">Pseudo</td><td style="padding:8px 0;text-align:right"><strong>${escapeHtml(payload.pseudo || 'Non identifié')}</strong></td></tr>
-          <tr><td style="padding:8px 0;color:#777">Don net</td><td style="padding:8px 0;text-align:right"><strong>${payload.net}</strong></td></tr>
-          <tr><td style="padding:8px 0;color:#777">Frais Stripe</td><td style="padding:8px 0;text-align:right">${payload.fee}</td></tr>
-          <tr><td style="padding:8px 0;color:#777;border-top:1px solid #eee">Total débité</td><td style="padding:8px 0;text-align:right;border-top:1px solid #eee"><strong>${payload.total}</strong></td></tr>
-          <tr><td style="padding:8px 0;color:#777">Date</td><td style="padding:8px 0;text-align:right">${payload.date}</td></tr>
-          <tr><td style="padding:8px 0;color:#777">Réf. Stripe</td><td style="padding:8px 0;text-align:right">${escapeHtml(payload.id)}</td></tr>
-        </table>
-        <p style="font-size:13px;color:#999;margin-top:20px">Pense à ajouter ce don dans /malbroye (avec l’email ci-dessus) pour activer le badge 💖/💎.</p>
-      </div>
-    `,
-  })
+}
 
-  return { received: true, handled: true, payload }
+// Envoie un email de don « de test » depuis le compte admin connecté (sans paiement réel).
+export async function sendTestDonationNotification({ player, amount = 5, adminEmails }) {
+  const net = Number(amount) > 0 ? Number(amount) : 5
+  const { netCents, totalCents, feeCents } = grossUp(net)
+  const payload = {
+    id: 'test-' + Date.now().toString(36),
+    email: player?.email || 'test@exemple.fr',
+    pseudo: player?.name || null,
+    net: eur(netCents),
+    fee: eur(feeCents),
+    total: eur(totalCents),
+    date: new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }),
+    test: true,
+  }
+  const recipients = donationRecipients(adminEmails)
+  await sendDonationEmail({
+    subject: `🧪 [TEST] Nouveau don Stripe de ${payload.total}`,
+    recipients,
+    html: renderDonationEmail(payload),
+  })
+  return { sentTo: recipients, payload }
+}
+
+// Gabarit HTML de l'email de don (design « carte » soigné, compatible clients mail).
+function renderDonationEmail(payload) {
+  const pseudo = payload.pseudo
+    ? `<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#ffe0ea;color:#c81e5b;font-weight:800;font-size:14px">${escapeHtml(payload.pseudo)}</span>`
+    : '<span style="color:#9a9ab0">Non identifié</span>'
+  const testBadge = payload.test
+    ? '<div style="display:inline-block;margin-top:10px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.22);font-size:12px;font-weight:700;letter-spacing:.04em">MODE TEST · aucun vrai paiement</div>'
+    : ''
+  const row = (label, value, extra = '') => `
+    <tr>
+      <td style="padding:11px 0;border-bottom:1px solid #f0f0f5;color:#8a8aa3;font-size:14px">${label}</td>
+      <td style="padding:11px 0;border-bottom:1px solid #f0f0f5;text-align:right;font-size:15px;font-weight:700;color:#1b1b2f">${value}${extra}</td>
+    </tr>`
+  return `
+  <div style="margin:0;padding:26px 16px;background:#f3f3f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1b1b2f">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(24,24,60,.10)">
+      <div style="background:linear-gradient(135deg,#ff2d6f 0%,#ff5a36 100%);padding:26px 28px 30px;color:#ffffff">
+        <div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.9">La Bande de Quiz</div>
+        <div style="font-size:22px;font-weight:800;margin-top:6px">💳 Nouveau don reçu</div>
+        <div style="font-size:42px;font-weight:900;line-height:1.1;margin-top:16px">${payload.total}</div>
+        <div style="font-size:13px;opacity:.92;margin-top:3px">${payload.net} net après frais Stripe (${payload.fee})</div>
+        ${testBadge}
+      </div>
+      <div style="padding:8px 28px 22px">
+        <table role="presentation" style="width:100%;border-collapse:collapse">
+          ${row('Donateur', escapeHtml(payload.email))}
+          ${row('Pseudo', pseudo)}
+          ${row('Don net', payload.net)}
+          ${row('Frais Stripe', payload.fee)}
+          ${row('Total débité', payload.total)}
+          ${row('Date', payload.date)}
+          ${row('Référence', '<span style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:600;color:#6b6b85">' + escapeHtml(payload.id) + '</span>')}
+        </table>
+      </div>
+      <div style="padding:16px 28px 26px">
+        <div style="padding:14px 16px;border-radius:14px;background:#fff4f8;border:1px solid #ffe0ea;font-size:14px;line-height:1.5;color:#5a2740">
+          💖 <strong>Pense à enregistrer ce don</strong> dans <a href="https://www.boulard.site/malbroye" style="color:#c81e5b;font-weight:700;text-decoration:none">/malbroye</a> avec l’email ci-dessus pour activer le badge donateur (💖 dès 5 €, 💎 dès 10 €).
+        </div>
+      </div>
+      <div style="padding:15px 28px;background:#fafafc;color:#a0a0b5;font-size:12px;text-align:center">
+        Envoyé automatiquement par La Bande de Quiz · www.boulard.site
+      </div>
+    </div>
+  </div>`
 }
 
 function escapeHtml(value) {

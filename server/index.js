@@ -12,7 +12,7 @@ import { rentWinBonus } from '../shared/rents.js'
 import { geoWinBonus } from '../shared/geo.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
 import { openAccounts, openSupabaseAccounts, verifyGoogleIdToken } from './accounts.js'
-import { createCheckoutSession, handleStripeWebhook } from './payments.js'
+import { createCheckoutSession, handleStripeWebhook, sendTestDonationNotification } from './payments.js'
 
 try { process.loadEnvFile?.() } catch { /* Pas de fichier .env */ }
 
@@ -398,6 +398,19 @@ app.post('/api/stripe/checkout', async (request, response) => {
     response.json({ ok: true, ...session })
   } catch (error) {
     response.status(400).json({ ok: false, error: error.message })
+  }
+})
+
+// Envoie un email de don « de test » (réservé aux admins) pour prévisualiser le rendu,
+// avec l'email et le pseudo du compte admin connecté. Aucun paiement, aucune écriture.
+app.post('/api/admin/test-donation', async (request, response) => {
+  try {
+    const player = await accounts.playerByToken(bearerToken(request))
+    if (!player || (player.role !== 'admin' && !isReportsOwner(player))) throw new Error('Action réservée aux admins.')
+    const result = await sendTestDonationNotification({ player, amount: request.body?.amount, adminEmails: OWNER_EMAILS })
+    response.json({ ok: true, ...result })
+  } catch (error) {
+    response.status(403).json({ ok: false, error: error.message })
   }
 })
 
