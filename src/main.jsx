@@ -18,7 +18,7 @@ import { bacDefaults, bacDurationOptions, bacLetters, bacRoundsOptions } from '.
 import { drawPixelFrame, pixelImageCredit, pixelImageSource } from '../shared/questions/pixel.js'
 import { BacIntro, BacResults, BacReveal, BacRound, BacSetup } from './bac.jsx'
 import { bombDefaults, bombSyllables, bombThemes } from '../shared/bomb.js'
-import { BombIntro, BombResults, BombRound, BombSetup } from './bomb.jsx'
+import { BombIntro, BombResults, BombRound, BombSetup, BombVerify } from './bomb.jsx'
 import { fillDefaults, fillPrompts } from '../shared/fill.js'
 import { FillIntro, FillResults, FillReveal, FillRound, FillSetup } from './fill.jsx'
 import { lyricsDefaults, lyricsPrompts } from '../shared/lyrics.js'
@@ -1672,7 +1672,7 @@ function Question({ state, action, clockOffset, error, reconnecting, speech, onR
 
   const seenPill = <SeenPill id={question?.id} seenQuestions={seenQuestions} markQuestionSeen={markQuestionSeen} />
 
-  return <main className="page-width-wide game-page question-page">
+  return <main className={'page-width-wide game-page question-page' + (pixelQuestion ? ' is-pixel-question' : '')}>
     <div className="quiz-round-grid" data-jokers={activeJokers.length > 0}>
       {activeJokers.length > 0 && <div className="quiz-jokers-col">
         <aside className="panel quiz-jokers" aria-label="Tes jokers">
@@ -2489,6 +2489,7 @@ function App() {
   const canChooseArcade = !state || (state.groupHome && onlineHost)
   const [lastGame, setLastGame] = useState(() => stored(lastGameKey, null, 'localStorage'))
   const [viewingLastGame, setViewingLastGame] = useState(false)
+  const showingFooter = showingHome && !leaderboardOpen && !(viewingLastGame && lastGame?.state)
   const prevPhaseRef = useRef(state?.phase ?? null)
   const dismissedFinalRef = useRef(false)
   const openLastGame = () => {
@@ -2925,6 +2926,7 @@ function App() {
     {state?.phase === 'bac-reveal' && <BacReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'bac-final' && <BacResults state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'bomb' && <BombRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
+    {state?.phase === 'bomb-verify' && <BombVerify state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} leave={goHome} />}
     {state?.phase === 'bomb-final' && <BombResults state={state} action={game.action} leave={goHome} error={game.error} />}
     {(state?.phase === 'fill' || state?.phase === 'fill-vote') && <FillRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'fill-reveal' && <FillReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
@@ -2937,7 +2939,7 @@ function App() {
     {state?.phase === 'geo-final' && <GeoGuessResults state={state} action={game.action} leave={goHome} error={game.error} />}
     </>}
     {online && state.phase !== 'lobby' && <RoomChatDock key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
-    <footer className="site-footer page-width"><Logo />
+    {showingFooter && <footer className="site-footer page-width"><Logo />
       <button type="button" className="whatsnew-trigger" onClick={() => setReportTarget(state?.question ? { kind: 'question', question: state.question } : { kind: 'feedback' })}><Flag size={14} /> Signaler / suggérer</button>
       <button type="button" className="whatsnew-trigger" onClick={() => setWhatsNew(true)}><Sparkles size={14} /> Nouveautés</button>
       {canChooseArcade && <button className="arcade-trigger" type="button" aria-label="Ouvrir l’arcade secrète" title="Arcade secrète" disabled={game.busy || game.reconnecting} onClick={() => { game.clearError(); setModal('arcade') }}><Gamepad2 size={18} /></button>}
@@ -2945,7 +2947,7 @@ function App() {
         {legalSections.map((section) => <a key={section.key} href={section.path}>{section.label}</a>)}
       </nav>
       <p>Créé par <a href="https://www.malbroye.fr" target="_blank" rel="noopener noreferrer">Malbroye Studio</a> · Florian Diart</p>
-    </footer>
+    </footer>}
     {showingHome && !leaderboardOpen && appUpdatedLabel && (
       <button type="button" className="version-pill is-floating" onClick={() => setWhatsNew(true)} title="Voir les nouveautés">
         <Clock3 size={14} aria-hidden="true" />

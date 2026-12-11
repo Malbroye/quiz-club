@@ -34,6 +34,7 @@ export function BombIntro({ state }) {
       <li><strong>{bomb.livesMax} vies</strong><span>Chaque explosion retire 1 cœur. Le dernier survivant gagne !</span></li>
       <li><strong>{bomb.duration} secondes par tour</strong><span>La mèche raccourcit légèrement au fil des tours.</span></li>
       <li><strong>Zéro doublon</strong><span>Impossible de réutiliser un mot déjà joué dans la partie.</span></li>
+      <li><strong>Validation finale</strong><span>À la fin, l’hôte valide ou refuse les mots : les points sont recalculés.</span></li>
     </ul>
     <p className="field-note">Chaque mot validé rapporte +100 pts (plus jusqu’à +50 pts de rapidité).</p>
   </RulesCard>
@@ -90,7 +91,6 @@ export function BombRound({ state, action, clockOffset, reconnecting, error, see
   const inputRef = useRef(null)
   const { seconds, ratio } = useBombClock(bomb.deadline, bomb.openedAt, clockOffset)
   const activePlayer = state.players.find((p) => p.id === bomb.turnPlayerId)
-  const isHost = state.local || state.selfId === state.hostId
   const urgent = seconds <= 3
 
   useEffect(() => {
@@ -214,28 +214,100 @@ export function BombRound({ state, action, clockOffset, reconnecting, error, see
                     <strong>{item.playerName}</strong>{item.promptLabel ? <small> ({item.promptLabel})</small> : ''} : <b>{item.word}</b>{' '}
                     {item.rejected ? <small className="bomb-rejected-tag">Refusé (-1 ♥)</small> : <small>+{item.points}</small>}
                   </span>
-                  {isHost && item.id && <span className="bomb-verdict-btns">
-                    <button
-                      type="button"
-                      className={'bomb-verdict-btn is-ok' + (item.validated ? ' is-active' : '')}
-                      disabled={reconnecting}
-                      title="Valider ce mot (garde le cœur)"
-                      aria-label={`Valider ${item.word}`}
-                      onClick={() => action({ type: 'bomb-verdict', itemId: item.id, accepted: true })}
-                    ><Check size={13} /></button>
-                    <button
-                      type="button"
-                      className={'bomb-verdict-btn is-no' + (item.rejected ? ' is-active' : '')}
-                      disabled={reconnecting}
-                      title="Refuser ce mot (-1 vie)"
-                      aria-label={`Refuser ${item.word}`}
-                      onClick={() => action({ type: 'bomb-verdict', itemId: item.id, accepted: false })}
-                    ><X size={13} /></button>
-                  </span>}
                 </>}
           </li>)}
         </ul>}
       </section>
+    </div>
+  </main>
+}
+
+export function BombVerify({ state, action, reconnecting, error, leave }) {
+  const bomb = state.bomb
+  const answers = bomb.answers ?? []
+  const isHost = bomb.canFinish
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+  const validCount = answers.filter((answer) => !answer.rejected).length
+  return <main className="page-width game-page bomb-page bomb-verify-page">
+    <header className="bomb-head bomb-verify-head">
+      <div>
+        <p className="field-label">La Bombe · Fin de partie</p>
+        <h1 className="display">Validation des réponses</h1>
+        <p className="field-note">L’hôte valide ou refuse chaque mot joué. Les points sont recalculés automatiquement.</p>
+      </div>
+      <div className="bomb-verify-count" role="status">
+        <strong>{validCount}</strong>
+        <span>/ {answers.length} validé{validCount > 1 ? 's' : ''}</span>
+      </div>
+    </header>
+
+    <section className="panel bomb-verify-panel" aria-labelledby="bomb-verify-title">
+      <div className="section-head">
+        <h2 className="display" id="bomb-verify-title">Réponses jouées</h2>
+        <span>{answers.length} mot{answers.length > 1 ? 's' : ''}</span>
+      </div>
+      {answers.length === 0
+        ? <p className="field-note">Aucun mot n’a été joué pendant cette partie.</p>
+        : <ul className="bomb-verify-list">
+          {answers.map((answer) => {
+            const player = state.players.find((item) => item.id === answer.playerId)
+            const accepted = !answer.rejected
+            return <li key={answer.id} className={accepted ? 'is-accepted' : 'is-rejected'}>
+              {player ? <PlayerAvatar player={player} /> : <span className="player-avatar" aria-hidden="true">?</span>}
+              <div className="bomb-verify-copy">
+                <strong>{player ? <PlayerName player={player} plain /> : answer.playerName} · <b>{answer.word}</b></strong>
+                <span>{answer.promptKind === 'syllable' ? 'Syllabe' : 'Thème'} · {answer.promptLabel}</span>
+              </div>
+              <span className="bomb-verify-points">{accepted ? `+${answer.points}` : '0'} pts</span>
+              {isHost
+                ? <div className="bomb-verdict-btns">
+                  <button
+                    type="button"
+                    className={'bomb-verdict-btn is-ok' + (accepted ? ' is-active' : '')}
+                    disabled={reconnecting}
+                    title="Valider cette réponse"
+                    aria-label={`Valider ${answer.word}`}
+                    aria-pressed={accepted}
+                    onClick={() => action({ type: 'bomb-verdict', itemId: answer.id, accepted: true })}
+                  ><Check size={14} /></button>
+                  <button
+                    type="button"
+                    className={'bomb-verdict-btn is-no' + (!accepted ? ' is-active' : '')}
+                    disabled={reconnecting}
+                    title="Refuser cette réponse"
+                    aria-label={`Refuser ${answer.word}`}
+                    aria-pressed={!accepted}
+                    onClick={() => action({ type: 'bomb-verdict', itemId: answer.id, accepted: false })}
+                  ><X size={14} /></button>
+                </div>
+                : <span className={'bomb-verify-status ' + (accepted ? 'is-ok' : 'is-no')}>{accepted ? 'Validé' : 'Refusé'}</span>}
+            </li>
+          })}
+        </ul>}
+    </section>
+
+    <section className="panel bomb-verify-scores" aria-labelledby="bomb-verify-scores-title">
+      <div className="section-head"><h2 className="display" id="bomb-verify-scores-title">Points recalculés</h2><Trophy size={20} /></div>
+      <ul className="bomb-verify-scores-list">
+        {state.players.map((player) => {
+          const pState = bomb.players.find((item) => item.id === player.id)
+          return <li key={player.id}>
+            <PlayerAvatar player={player} />
+            <strong><PlayerName player={player} plain /></strong>
+            <span>{score.format(pState?.score ?? 0)} pts</span>
+            <small>{pState?.wordsCount ?? 0} mot{(pState?.wordsCount ?? 0) > 1 ? 's' : ''}</small>
+          </li>
+        })}
+      </ul>
+    </section>
+
+    {error && <p className="error-text" role="alert">{error}</p>}
+
+    <div className="bomb-verify-actions">
+      {isHost
+        ? <button className="button primary" disabled={reconnecting} onClick={() => action({ type: 'bomb-finish' })}><Trophy size={18} /> Voir le classement</button>
+        : <p className="field-note" role="status">L’hôte valide les réponses avant le classement final…</p>}
+      <button className="button secondary" onClick={leave}><ArrowLeft size={17} /> Quitter</button>
     </div>
   </main>
 }

@@ -239,3 +239,61 @@
   background: rgba(239, 68, 68, .18);
   color: #f87171;
 }
+
+/* Validation de fin de partie */
+.bomb-verify-head { align-items: flex-start; }
+.bomb-verify-head .field-note { max-width: 58ch; }
+.bomb-verify-count {
+  display: grid;
+  place-items: center;
+  min-width: 86px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-line);
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+.bomb-verify-count strong { font-size: 26px; line-height: 1; }
+.bomb-verify-count span { font-size: 11px; font-weight: 700; }
+.bomb-verify-panel { display: grid; gap: 12px; }
+.bomb-verify-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.bomb-verify-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-dark);
+}
+.bomb-verify-list li.is-accepted { border-color: rgba(34, 197, 94, .35); }
+.bomb-verify-list li.is-rejected { border-color: rgba(239, 68, 68, .45); background: rgba(239, 68, 68, .07); }
+.bomb-verify-copy { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bomb-verify-copy strong { font-size: 14px; overflow-wrap: anywhere; }
+.bomb-verify-copy span { color: var(--muted); font-size: 11.5px; }
+.bomb-verify-points { flex: 0 0 auto; color: var(--gold); font-size: 12px; font-weight: 800; }
+.bomb-verify-list li.is-rejected .bomb-verify-points { color: #f87171; }
+.bomb-verify-status { flex: 0 0 auto; padding: 4px 7px; border-radius: 5px; font-size: 11px; font-weight: 800; }
+.bomb-verify-status.is-ok { color: #4ade80; background: rgba(34, 197, 94, .12); }
+.bomb-verify-status.is-no { color: #f87171; background: rgba(239, 68, 68, .12); }
+.bomb-verify-scores-list { display: grid; gap: 7px; list-style: none; margin: 0; padding: 0; }
+.bomb-verify-scores-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-dark);
+  font-size: 13px;
+}
+.bomb-verify-scores-list strong { flex: 1; min-width: 0; }
+.bomb-verify-scores-list span { color: var(--gold); font-weight: 800; }
+.bomb-verify-scores-list small { color: var(--muted); }
+.bomb-verify-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.bomb-verify-actions .field-note { margin: 0; }
+@media (max-width: 560px) {
+  .bomb-verify-list li { flex-wrap: wrap; }
+  .bomb-verify-copy { flex-basis: calc(100% - 80px); }
+  .bomb-verify-points { margin-left: auto; }
+}

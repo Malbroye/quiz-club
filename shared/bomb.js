@@ -202,6 +202,26 @@ function bombRanking(room) {
   )
 }
 
+// Recalcule les points à partir des réponses encore validées par l'hôte.
+// Les vies et l'ordre de jeu ne bougent pas : seule la notation est corrigée.
+function recomputeBombScores(room) {
+  const session = room.bomb
+  const answers = session?.answers ?? []
+  for (const player of room.players.values()) {
+    const accepted = answers.filter((answer) => answer.playerId === player.id && !answer.rejected)
+    player.score = accepted.reduce((sum, answer) => sum + (answer.points ?? 0), 0)
+    player.wordsCount = accepted.length
+    player.correctCount = accepted.length
+    player.wrongCount = answers.filter((answer) => answer.playerId === player.id && answer.rejected).length
+  }
+  room.ranking = bombRanking(room)
+}
+
+function openBombVerification(room) {
+  recomputeBombScores(room)
+  room.phase = 'bomb-verify'
+}
+
 export function createBombState({ mode = bombDefaults.mode, lives = bombDefaults.lives, duration = bombDefaults.duration } = {}) {
   return {
     mode: bombModes.some((m) => m.id === mode) ? mode : bombDefaults.mode,
@@ -214,6 +234,7 @@ export function createBombState({ mode = bombDefaults.mode, lives = bombDefaults
     openedAt: 0,
     deadline: 0,
     usedWords: [],
+    answers: [],
     feed: [],
     lastEvent: null,
     botAt: 0,
@@ -276,7 +297,7 @@ function explodeCurrent(room, now) {
   const alive = alivePlayers(room)
   room.ranking = bombRanking(room)
   if (alive.length <= 1) {
-    room.phase = 'bomb-final'
+    openBombVerification(room)
     return
   }
   const nextId = nextAliveAfter(room, session.turnPlayerId) ?? alive[0].id
@@ -285,6 +306,7 @@ function explodeCurrent(room, now) {
 
 export function actBomb(room, id, action, now = Date.now()) {
   const session = room.bomb
+  if (!Array.isArray(session.answers)) session.answers = []
   const type = action?.type
 
   if (type === 'start' && room.phase === 'lobby') {
@@ -295,6 +317,7 @@ export function actBomb(room, id, action, now = Date.now()) {
     session.run += 1
     session.turn = 0
     session.usedWords = []
+    session.answers = []
     session.feed = []
     session.lastEvent = null
     room.ranking = bombRanking(room)
@@ -308,6 +331,7 @@ export function actBomb(room, id, action, now = Date.now()) {
     session.turnPlayerId = null
     session.prompt = null
     session.usedWords = []
+    session.answers = []
     session.feed = []
     session.lastEvent = null
     for (const p of room.players.values()) {
@@ -343,29 +367,54 @@ export function actBomb(room, id, action, now = Date.now()) {
     player.streak += 1
     player.bestStreak = Math.max(player.bestStreak, player.streak)
     session.usedWords.push(raw)
-    const feedId = `pass-${session.turn}-${now}`
-    session.lastEvent = { type: 'pass', playerId: id, playerName: player.name, word: raw, promptLabel: session.prompt?.label ?? '', promptKind: session.prompt?.kind ?? 'theme', points, at: now }
-    session.feed = [{ id: feedId, type: 'pass', playerId: id, playerName: player.name, word: raw, promptLabel: session.prompt?.label ?? '', promptKind: session.prompt?.kind ?? 'theme', points, rejected: false, validated: false, at: now }, ...session.feed].slice(0, 8)
+    const answerId = `answer-${session.turn}-${id}-${now}`
+    const answer = {
+      id: answerId,
+      turn: session.turn,
+      playerId: id,
+      playerName: player.name,
+      word: raw,
+      promptLabel: session.prompt?.label ?? '',
+      promptKind: session.prompt?.kind ?? 'theme',
+      points,
+      rejected: false,
+      at: now,
+    }
+    session.answers.push(answer)
+    session.lastEvent = { type: 'pass', ...answer }
+    session.feed = [{ ...answer, type: 'pass', validated: false }, ...session.feed].slice(0, 8)
     room.ranking = bombRanking(room)
     const nextId = nextAliveAfter(room, id)
     if (!nextId) {
-      room.phase = 'bomb-final'
+      openBombVerification(room)
       return
     }
     startTurn(room, nextId, now)
     return
   }
 
-  if (type === 'bomb-verdict' && room.phase === 'bomb') {
+  if (type === 'bomb-verdict' && (room.phase === 'bomb' || room.phase === 'bomb-verify')) {
     if (!room.local && id !== room.hostId) throw new Error('Seul l’hôte peut valider ou refuser un mot.')
-    const item = session.feed.find((x) => x.id === action.itemId && x.type === 'pass')
+    const item = session.answers.find((x) => x.id === action.itemId)
     if (!item) return
     const target = room.players.get(item.playerId)
     if (!target) return
     const reject = action.accepted === false
+
+    // Fin de partie : la correction ne touche qu'aux points, pas aux vies,
+    // pour ne pas réécrire l'ordre dans lequel les tours ont été joués.
+    if (room.phase === 'bomb-verify') {
+      item.rejected = reject
+      const feedItem = session.feed.find((x) => x.id === item.id)
+      if (feedItem) feedItem.rejected = reject
+      recomputeBombScores(room)
+      return
+    }
+
     if (reject && !item.rejected) {
       item.rejected = true
-      item.validated = false
+      const feedItem = session.feed.find((x) => x.id === item.id)
+      if (feedItem) feedItem.rejected = true
       target.score = Math.max(0, (target.score ?? 0) - (item.points ?? 0))
       target.wordsCount = Math.max(0, (target.wordsCount ?? 0) - 1)
       target.correctCount = Math.max(0, (target.correctCount ?? 0) - 1)
@@ -383,7 +432,7 @@ export function actBomb(room, id, action, now = Date.now()) {
       room.ranking = bombRanking(room)
       const alive = alivePlayers(room)
       if (alive.length <= 1) {
-        room.phase = 'bomb-final'
+        openBombVerification(room)
         return
       }
       if (session.turnPlayerId === target.id && target.eliminated) {
@@ -393,6 +442,8 @@ export function actBomb(room, id, action, now = Date.now()) {
     } else if (!reject) {
       if (item.rejected) {
         item.rejected = false
+        const feedItem = session.feed.find((x) => x.id === item.id)
+        if (feedItem) feedItem.rejected = false
         target.score = (target.score ?? 0) + (item.points ?? 0)
         target.wordsCount = (target.wordsCount ?? 0) + 1
         target.correctCount = (target.correctCount ?? 0) + 1
@@ -400,8 +451,14 @@ export function actBomb(room, id, action, now = Date.now()) {
         if (target.lives > 0) target.eliminated = false
         room.ranking = bombRanking(room)
       }
-      item.validated = true
     }
+    return
+  }
+
+  if (type === 'bomb-finish' && room.phase === 'bomb-verify') {
+    if (!room.local && id !== room.hostId) throw new Error('Seul l’hôte peut clôturer la validation.')
+    recomputeBombScores(room)
+    room.phase = 'bomb-final'
     return
   }
 
@@ -439,6 +496,11 @@ export function bombView(room, id) {
     feed: session.feed,
     lastEvent: session.lastEvent,
     usedCount: session.usedWords.length,
+    phase: room.phase,
+    canFinish: room.local || room.hostId === id,
+    answers: (session.answers ?? []).map(({ id: answerId, playerId, playerName, word, promptLabel, promptKind, points, rejected, at, turn }) => ({
+      id: answerId, playerId, playerName, word, promptLabel, promptKind, points, rejected: rejected === true, at, turn,
+    })),
     players: [...room.players.values()].map((p) => ({
       id: p.id,
       lives: p.lives ?? session.lives,
