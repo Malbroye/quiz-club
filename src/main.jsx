@@ -71,6 +71,23 @@ const historyKey = QUESTION_HISTORY_KEY
 const speechKey = 'qc-speech'
 const whatsNewKey = 'qc-whats-new'
 const whatsNewVersion = '2026-12-nouveaux-modes-v2'
+const lastGameKey = 'qc-last-game'
+const FINAL_PHASES = ['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'personality-final', 'arcade-final']
+
+function compactSnapshotState(rawState) {
+  if (!rawState) return null
+  const trimPlayer = (player) => (
+    player && typeof player.photo === 'string' && player.photo.length > 32768
+      ? { ...player, photo: player.photoPreview || null }
+      : player
+  )
+  return {
+    ...rawState,
+    perfect: [],
+    players: Array.isArray(rawState.players) ? rawState.players.map(trimPlayer) : [],
+    ranking: Array.isArray(rawState.ranking) ? rawState.ranking.map(trimPlayer) : [],
+  }
+}
 const appUpdatedDate = (() => {
   try {
     const raw = typeof __APP_UPDATED_AT__ !== 'undefined' ? __APP_UPDATED_AT__ : new Date().toISOString()
@@ -684,7 +701,7 @@ function OpenRooms({ game, profile, onClose }) {
   </div>
 }
 
-function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, resumeGame, group, code, setCode, openProfile, seenQuestions }) {
+function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, resumeGame, group, code, setCode, openProfile, seenQuestions, lastGame, onOpenLastGame }) {
   const headline = useHomeRotation(heroLines, 'qc-hero')
   const [stickersPaused, setStickersPaused] = useState(() => stored('qc-stickers-paused-v2', false, 'localStorage'))
   const canChoose = !group || (group.groupHome && group.selfId === group.hostId)
@@ -780,6 +797,11 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
             <button className="button primary home-cta" onClick={resumeGame}><Play size={18} fill="currentColor" /> Reprendre la partie</button>
           ) : canChoose && (
             <button className="button primary home-cta" disabled={game.reconnecting} onClick={() => openPrepare('quiz', undefined, true)}><Play size={18} fill="currentColor" /> Choisir un jeu</button>
+          )}
+          {lastGame?.state && (
+            <button type="button" className="button secondary home-cta last-game-cta" onClick={onOpenLastGame}>
+              <Trophy size={17} /> Dernière partie
+            </button>
           )}
         </div>
       </div>
@@ -1217,7 +1239,7 @@ function RoomPlayers({ state, action, reconnecting, loadAvatarPreview }) {
   </>
 }
 
-function Lobby({ state, game, onChangeGame }) {
+function Lobby({ state, game, onChangeGame, lastGame, onOpenLastGame }) {
   const { action, error } = game
   const host = state.selfId === state.hostId
   return <main className="page-width-wide game-page">
@@ -1236,8 +1258,13 @@ function Lobby({ state, game, onChangeGame }) {
         {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? (state.rents.market?.id === 'items' ? 'Lancer Le Juste Prix' : 'Lancer Devine le Loyer') : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : state.bomb ? 'Lancer La Bombe' : state.fill ? 'Lancer Complète la Phrase' : 'Lancer la partie'}</button>
           : <>
               <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />
-              {host && (state.arcade || state.personality || state.rents || state.geo || state.bac || state.bomb || state.fill) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
+              {host && (state.arcade || state.personality || state.rents || state.geo || state.bac || state.bomb || state.fill || state.lyrics) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
             </>}
+        {lastGame?.state && (
+          <button className="button secondary w-full justify-center mt-3" type="button" onClick={onOpenLastGame}>
+            <Trophy size={15} /> Dernière partie{lastGame.modeTitle ? ` · ${lastGame.modeTitle}` : ''}
+          </button>
+        )}
       </section>
       {!state.local && <LobbyChat key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
       </div>
@@ -1972,9 +1999,43 @@ function Final({ state, action, leave, error }) {
     <section className="panel ranking-panel"><div className="section-head"><h2 className="display">Classement final</h2><Trophy size={23} /></div><Leaderboard ranking={state.ranking} self={state.selfId} /></section>
     <ErrorText>{error}</ErrorText>
     <div className="flex flex-wrap justify-center gap-3 mt-6">{state.selfId === state.hostId && <button className="button primary" onClick={() => action({ type: 'rematch' })}><TimerReset size={20} /> Rejouer</button>}<button className="button secondary" onClick={leave}><ArrowLeft size={19} /> {!state.local && state.selfId === state.hostId ? 'Menu du groupe' : 'Accueil'}</button></div>
-    {!state.local && nextHost && <p className="final-next-host">{state.selfId === state.hostId ? <>C’est ton tour&nbsp;: choisis le thème de la prochaine partie.</> : <>Prochaine partie&nbsp;: <strong><PlayerName player={nextHost} plain /></strong> choisit le thème.</>}</p>}
+    {!state.local && !state.replay && nextHost && <p className="final-next-host">{state.selfId === state.hostId ? <>C’est ton tour&nbsp;: choisis le thème de la prochaine partie.</> : <>Prochaine partie&nbsp;: <strong><PlayerName player={nextHost} plain /></strong> choisit le thème.</>}</p>}
     {state.perfect?.length > 0 && celebration && <PerfectPopup players={state.perfect} onClose={() => setCelebration(false)} />}
   </main>
+}
+
+const noopAction = async () => false
+
+function LastGameRecap({ lastGame, onClose, returnLabel }) {
+  if (!lastGame?.state) return null
+  const replayState = { ...lastGame.state, replay: true, hostId: '__replay__', perfect: [] }
+  const finishedTime = lastGame.at
+    ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(lastGame.at))
+    : ''
+  const phase = replayState.phase
+  return (
+    <div className="last-game-recap">
+      <div className="page-width last-game-banner" role="region" aria-label="Récapitulatif de la dernière partie">
+        <div className="last-game-banner-info">
+          <span className="last-game-pill"><Trophy size={14} /> Dernière partie</span>
+          <strong>{lastGame.modeTitle || 'Partie terminée'}</strong>
+          {finishedTime && <small>Terminée à {finishedTime}</small>}
+        </div>
+        <button type="button" className="button primary small" onClick={onClose}>
+          <ArrowLeft size={15} /> {returnLabel || 'Retour à l’accueil'}
+        </button>
+      </div>
+      {phase === 'final' && <Final state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'personality-final' && <PersonalityResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'arcade-final' && <ArcadeResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'rents-final' && <RentGuessResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'bac-final' && <BacResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'bomb-final' && <BombResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'fill-final' && <FillResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'lyrics-final' && <LyricsResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'geo-final' && <GeoGuessResults state={replayState} action={noopAction} leave={onClose} error="" />}
+    </div>
+  )
 }
 
 function App() {
@@ -2011,16 +2072,92 @@ function App() {
   const [donorLink, setDonorLink] = useState('')
   const [donationBusy, setDonationBusy] = useState(false)
   const [donationError, setDonationError] = useState('')
+  const [donationThanks, setDonationThanks] = useState('')
+  const [paypalStepOpen, setPaypalStepOpen] = useState(false)
+  const [paypalEmailInput, setPaypalEmailInput] = useState('')
+  const [paypalBusy, setPaypalBusy] = useState(false)
+  const [paypalNotice, setPaypalNotice] = useState('')
   const [centimeNotice, setCentimeNotice] = useState('')
+  useEffect(() => {
+    if (account.session?.player?.email && !paypalEmailInput) {
+      setPaypalEmailInput(account.session.player.email)
+    }
+  }, [account.session?.player?.email, paypalEmailInput])
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const donStatus = params.get('don')
+    const sessionId = params.get('session_id')
+    if (!donStatus) return
+    params.delete('don')
+    params.delete('session_id')
+    const nextQuery = params.toString()
+    const cleanUrl = window.location.pathname + (nextQuery ? `?${nextQuery}` : '') + window.location.hash
+    window.history.replaceState({}, '', cleanUrl)
+    if (donStatus === 'merci') {
+      setDonationThanks('💛 Merci infiniment pour ton don ! Ton soutien a bien été enregistré.')
+      setModal('support')
+      if (sessionId) {
+        account.request('/api/stripe/confirm', {
+          method: 'POST',
+          body: JSON.stringify({ sessionId }),
+        }).catch(() => {})
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const donateByCard = async () => {
     setDonationBusy(true)
     setDonationError('')
     try {
-      const data = await account.request('/api/stripe/checkout', { method: 'POST', body: JSON.stringify({ amount: Number(donationAmount), donorLink: Number(donationAmount) >= 10 ? donorLink.trim() : '' }) })
+      const data = await account.request('/api/stripe/checkout', {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: Number(donationAmount),
+          pseudo: profile.name,
+          donorLink: Number(donationAmount) >= 10 ? donorLink.trim() : '',
+        }),
+      })
       window.location.href = data.url
     } catch (error) {
       setDonationError(error?.message || 'Paiement par carte indisponible pour l’instant.')
       setDonationBusy(false)
+    }
+  }
+  const handlePaypalClick = () => {
+    setPaypalStepOpen(true)
+    setPaypalNotice('')
+    const amt = Number(donationAmount) >= 1 ? Number(donationAmount) : 5
+    account.request('/api/paypal/notify', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: amt,
+        pseudo: profile.name,
+        paypalEmail: paypalEmailInput.trim() || account.session?.player?.email || '',
+        donorLink: amt >= 10 ? donorLink.trim() : '',
+        confirmed: false,
+      }),
+    }).catch(() => {})
+  }
+  const confirmPaypalDonation = async () => {
+    setPaypalBusy(true)
+    setDonationError('')
+    try {
+      const amt = Number(donationAmount) >= 1 ? Number(donationAmount) : 5
+      await account.request('/api/paypal/notify', {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: amt,
+          pseudo: profile.name,
+          paypalEmail: paypalEmailInput.trim() || account.session?.player?.email || '',
+          donorLink: amt >= 10 ? donorLink.trim() : '',
+          confirmed: true,
+        }),
+      })
+      setPaypalNotice('✅ Merci ! Notification envoyée à l’admin pour activer ton badge.')
+    } catch (error) {
+      setDonationError(error?.message || 'Impossible d’envoyer la confirmation pour l’instant.')
+    } finally {
+      setPaypalBusy(false)
     }
   }
   // Clin d'œil symbolique de 1 centime : pas de paiement Stripe (frais > montant),
@@ -2345,6 +2482,51 @@ function App() {
     }
   }, [state?.phase, state?.groupHome, state?.rents, state?.geo, state?.bac, state?.bomb, state?.personality, state?.arcade, state?.settings, account.seenQuestions, account.markQuestionSeen])
   const canChooseArcade = !state || (state.groupHome && onlineHost)
+  const [lastGame, setLastGame] = useState(() => stored(lastGameKey, null, 'localStorage'))
+  const [viewingLastGame, setViewingLastGame] = useState(false)
+  const prevPhaseRef = useRef(state?.phase ?? null)
+  const dismissedFinalRef = useRef(false)
+  const openLastGame = () => {
+    if (!lastGame?.state) return
+    setViewingLastGame(true)
+    window.scrollTo(0, 0)
+  }
+  const closeLastGame = () => {
+    dismissedFinalRef.current = true
+    setViewingLastGame(false)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    const prevPhase = prevPhaseRef.current
+    const currentPhase = state?.phase ?? null
+    prevPhaseRef.current = currentPhase
+
+    if (currentPhase && FINAL_PHASES.includes(currentPhase)) {
+      dismissedFinalRef.current = false
+      setViewingLastGame(false)
+      const modeTitle = GAME_MODE_BY_ID[activeMode]?.title ?? (activeMode === 'arcade' ? 'Snake' : 'Partie')
+      const snap = {
+        at: Date.now(),
+        mode: activeMode,
+        modeTitle,
+        state: compactSnapshotState(state),
+      }
+      setLastGame(snap)
+      store(lastGameKey, snap, 'localStorage')
+      return
+    }
+
+    const wasOnFinal = Boolean(prevPhase && FINAL_PHASES.includes(prevPhase))
+    const movedToHomeOrLobby = !state || state.groupHome || currentPhase === 'lobby'
+    if (wasOnFinal && movedToHomeOrLobby && !dismissedFinalRef.current) {
+      setViewingLastGame(true)
+      return
+    }
+
+    if (state && !state.groupHome && currentPhase && currentPhase !== 'lobby') {
+      setViewingLastGame(false)
+    }
+  }, [state, activeMode])
   const adultSelected = Boolean(state && !state.groupHome && (state.settings?.themes?.includes(adultCategory.id) || state.question?.category === adultCategory.id))
   const needsAdultGate = adultSelected && !adultVerified
   useEffect(() => { window.scrollTo(0, 0) }, [state?.phase, state?.index, state?.groupHome])
@@ -2550,6 +2732,8 @@ function App() {
   }
   const openProfile = () => setModal(account.session ? 'profile' : 'account')
   const leave = async () => {
+    dismissedFinalRef.current = true
+    setViewingLastGame(false)
     if (await game.leave()) {
       setCode('')
       setModal('')
@@ -2558,6 +2742,8 @@ function App() {
   }
   const goHome = async () => {
     if (leaderboardOpen) { setLeaderboardOpen(false); window.scrollTo(0, 0); return }
+    if (viewingLastGame) { closeLastGame(); return }
+    dismissedFinalRef.current = true
     if (!state || showingHome) return
     if (state.local) {
       await leave()
@@ -2718,8 +2904,8 @@ function App() {
       </div>)}
     </div>}
     {blindAudio.hostElement}
-    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate, openProfile }} seenQuestions={account.seenQuestions} openRooms={() => setModal('rooms')} /> : <>
-    {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode, undefined, true)} />}
+    {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : (viewingLastGame && lastGame?.state) ? <LastGameRecap lastGame={lastGame} onClose={closeLastGame} returnLabel={online && !showingHome ? 'Retour au salon' : 'Retour à l’accueil'} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate, openProfile }} seenQuestions={account.seenQuestions} openRooms={() => setModal('rooms')} lastGame={lastGame} onOpenLastGame={openLastGame} /> : <>
+    {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode, undefined, true)} lastGame={lastGame} onOpenLastGame={openLastGame} />}
     {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} onReport={setReportTarget} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} blindAudio={blindAudio} />}
     {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} onReport={setReportTarget} blindAudio={blindAudio} />}
     {state?.phase === 'final' && <Final state={state} action={game.action} leave={goHome} error={game.error} />}
@@ -2964,6 +3150,7 @@ function App() {
     {modal === 'support' && <Modal close={close} title="Soutenir La Bande de Quiz">
       <div className="support-modal">
         <p>Le site reste gratuit pour tout le monde, mais je l’héberge à mes frais et j’ai besoin de soutien pour le faire vivre et continuer à ajouter des modes de jeu. Chaque don compte, dès 1 €. Merci ! 💛</p>
+        {donationThanks && <p className="support-thanks-banner" role="status">{donationThanks}</p>}
         <div className="support-pay-options">
           <div className="support-card-box">
             <div className="support-amount-row">
@@ -2995,10 +3182,33 @@ function App() {
                 : '💖 Ton badge donateur sera activé manuellement sous 24 h à 48 h selon mes disponibilités.'}
             </p>}
             {donationError && <ErrorText>{donationError}</ErrorText>}
-            <a href={DONATION_LINKS.paypal} target="_blank" rel="noopener noreferrer" className="button support-pay-link support-pay-paypal">
-              🅿️ Payer par PayPal
+            <a
+              href={Number(donationAmount) >= 1 ? `${DONATION_LINKS.paypal}/${Number(donationAmount)}EUR` : DONATION_LINKS.paypal}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handlePaypalClick}
+              className="button support-pay-link support-pay-paypal"
+            >
+              🅿️ Payer par PayPal {Number(donationAmount) >= 1 ? `(${Number(donationAmount)} €)` : ''}
               <small>Compte ou carte via PayPal</small>
             </a>
+            {paypalStepOpen && (
+              <div className="support-paypal-confirm">
+                <small>Tu viens d’envoyer ton don sur PayPal ? Confirme ton adresse e-mail PayPal pour recevoir ton badge plus vite :</small>
+                <div className="support-paypal-confirm-row">
+                  <input
+                    type="email"
+                    placeholder="Ton email PayPal…"
+                    value={paypalEmailInput}
+                    onChange={(event) => setPaypalEmailInput(event.target.value)}
+                  />
+                  <button type="button" className="button primary small" onClick={confirmPaypalDonation} disabled={paypalBusy}>
+                    {paypalBusy ? 'Envoi…' : '✅ J’ai payé'}
+                  </button>
+                </div>
+                {paypalNotice && <p className="support-paypal-notice" role="status">{paypalNotice}</p>}
+              </div>
+            )}
           </div>
         </div>
         <ul className="support-tiers">

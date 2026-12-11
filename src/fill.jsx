@@ -243,7 +243,7 @@ export function FillReveal({ state, action, reconnecting, error }) {
 }
 
 export function FillResults({ state, action, leave, error }) {
-  const isHost = state.local || state.selfId === state.hostId
+  const isHost = !state.replay && (state.local || state.selfId === state.hostId)
   const winner = state.ranking?.[0]
 
   return (

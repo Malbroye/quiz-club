@@ -2,19 +2,8 @@ import Stripe from 'stripe'
 import { Resend } from 'resend'
 import nodemailer from 'nodemailer'
 
-// Dons par carte bancaire via Stripe Checkout + notification email via Resend.
+// Dons par carte bancaire (Stripe Checkout) + PayPal.Me + notifications email (Resend / Gmail SMTP).
 // Aucune clé n'est stockée dans le code : tout passe par les variables d'environnement.
-//   STRIPE_SECRET_KEY       → clé Stripe (sk_live_... ou clé restreinte rk_live_...) — obligatoire pour les paiements.
-//   STRIPE_WEBHOOK_SECRET   → secret de signature du webhook (whsec_...) — obligatoire pour valider les paiements.
-//   STRIPE_FEE_PERCENT      → % de frais Stripe (défaut 1,5 — cartes EEE / France).
-//   STRIPE_FEE_FIXED_CENTS  → part fixe en centimes (défaut 25).
-// Email de notification : au choix
-//   Gmail SMTP : EMAIL_USER (adresse Gmail) + EMAIL_PASS (mot de passe d'application Google) + EMAIL_TO (destinataire)
-//   ou Resend  : RESEND_API_KEY (re_...) + RESEND_FROM (expéditeur vérifié)
-// Si EMAIL_USER/EMAIL_PASS sont définis, Gmail est utilisé en priorité ; sinon Resend.
-
-// Les clients sont initialisés à la première utilisation (et non à l'import),
-// car le .env n'est chargé qu'après les imports ESM (voir server/index.js).
 
 let stripeClient = null
 let stripeChecked = false
@@ -36,7 +25,6 @@ function getResend() {
   return resendClient
 }
 
-// Envoi via Gmail SMTP (adresse Gmail + mot de passe d'application Google).
 let mailer = null
 let mailerChecked = false
 function getMailer() {
@@ -48,7 +36,6 @@ function getMailer() {
       mailer = nodemailer.createTransport({
         service: 'gmail',
         auth: { user, pass: String(pass).replace(/\s+/g, '') },
-        // Railway (Free/Hobby) bloque le SMTP : on borne les délais pour ne jamais bloquer la requête.
         connectionTimeout: 8000,
         greetingTimeout: 8000,
         socketTimeout: 12000,
@@ -58,7 +45,10 @@ function getMailer() {
   return mailer
 }
 
-// Borne une promesse pour éviter qu'un envoi reste suspendu (ex. SMTP bloqué par l'hébergeur).
+// Garde en mémoire les sessions Stripe déjà notifiées pour éviter tout doublon
+// entre le retour client (/api/stripe/confirm) et le webhook (/api/stripe/webhook).
+const notifiedStripeSessions = new Set()
+
 function withTimeout(promise, ms, label = 'envoi') {
   return Promise.race([
     promise,
@@ -66,12 +56,15 @@ function withTimeout(promise, ms, label = 'envoi') {
   ])
 }
 
-// Envoie l'email de notification. Resend d'abord (HTTPS, seule méthode fiable sur
-// Railway qui bloque le SMTP), puis repli Gmail SMTP pour le développement local.
-// Retourne un statut pour pouvoir diagnostiquer (utile pour le bouton de test admin).
+// Envoie l'email de notification : essaie Resend (HTTPS, fiable sur Railway) puis
+// bascule automatiquement sur Gmail SMTP si Resend échoue ou n'est pas configuré.
 async function sendDonationEmail({ subject, html, recipients, throwOnError = false }) {
-  if (!recipients.length) return { sent: false, reason: 'no-recipients' }
+  if (!recipients.length) {
+    if (throwOnError) throw new Error('Aucun destinataire email configuré (EMAIL_TO ou ADMIN_EMAIL).')
+    return { sent: false, reason: 'no-recipients' }
+  }
 
+  const errors = []
   const resend = getResend()
   if (resend) {
     try {
@@ -88,9 +81,9 @@ async function sendDonationEmail({ subject, html, recipients, throwOnError = fal
       if (error) throw new Error(error.message || 'Erreur Resend')
       return { sent: true, via: 'resend' }
     } catch (error) {
-      console.error('Email de don (Resend) non envoyé :', error?.message || error)
-      if (throwOnError) throw new Error(`Resend a refusé l’envoi : ${error?.message || error}`)
-      return { sent: false, via: 'resend', error: error?.message || String(error) }
+      const msg = error?.message || String(error)
+      console.error('Email de don (Resend) non envoyé, tentative de repli SMTP :', msg)
+      errors.push(`Resend: ${msg}`)
     }
   }
 
@@ -110,13 +103,18 @@ async function sendDonationEmail({ subject, html, recipients, throwOnError = fal
       )
       return { sent: true, via: 'gmail' }
     } catch (error) {
-      console.error('Email de don (Gmail SMTP) non envoyé :', error?.message || error)
-      if (throwOnError) throw new Error(`Gmail a refusé l’envoi : ${error?.message || error}`)
-      return { sent: false, via: 'gmail', error: error?.message || String(error) }
+      const msg = error?.message || String(error)
+      console.error('Email de don (Gmail SMTP) non envoyé :', msg)
+      errors.push(`Gmail: ${msg}`)
     }
   }
 
-  if (throwOnError) throw new Error('Aucun service email configuré : ajoute RESEND_API_KEY (recommandé sur Railway) ou EMAIL_USER + EMAIL_PASS.')
+  if (errors.length) {
+    if (throwOnError) throw new Error(`Échec d’envoi email (${errors.join(' | ')})`)
+    return { sent: false, error: errors.join(' | ') }
+  }
+
+  if (throwOnError) throw new Error('Aucun service email configuré : ajoute RESEND_API_KEY ou EMAIL_USER + EMAIL_PASS.')
   return { sent: false, reason: 'not-configured' }
 }
 
@@ -127,14 +125,8 @@ function feeConfig() {
   }
 }
 
-// Formatage euros « à la française » depuis des centimes.
 const eur = (cents) => (Number(cents || 0) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
 
-// Montant net (en €) → total à débiter (en centimes) pour que le donateur
-// couvre les frais Stripe et que le compte reçoive bien le montant net demandé.
-// Frais Stripe : `total × (percent / 100) + fixedCents`. On remonte donc :
-//   total = (net + fixe) / (1 − taux)
-// Arrondi au centime supérieur pour ne jamais recevoir moins que le net demandé.
 export function grossUp(net) {
   const { percent, fixedCents } = feeConfig()
   const netCents = Math.round(net * 100)
@@ -143,14 +135,17 @@ export function grossUp(net) {
   return { netCents, totalCents, feeCents }
 }
 
-// Crée une session de paiement Stripe (Checkout hébergé) pour un don.
-export async function createCheckoutSession({ amount, player, origin, donorLink }) {
+// Crée une session de paiement Stripe (Checkout hébergé) avec {CHECKOUT_SESSION_ID}
+// dans success_url pour confirmer et envoyer l'email dès le retour sur le site,
+// même sans STRIPE_WEBHOOK_SECRET configuré.
+export async function createCheckoutSession({ amount, player, pseudoFallback, origin, donorLink }) {
   const stripe = getStripe()
   if (!stripe) throw new Error('Paiement par carte indisponible : Stripe n’est pas configuré.')
   const net = Number(amount)
   if (!Number.isFinite(net) || net < 1 || net > 1000) throw new Error('Montant invalide : choisis entre 1 € et 1000 €.')
   const { netCents, totalCents, feeCents } = grossUp(net)
-  const baseUrl = String(origin || '').replace(/\/$/, '') || 'https://bande-de-quiz.fr'
+  const baseUrl = String(origin || '').replace(/\/$/, '') || 'https://www.boulard.site'
+  const cleanPseudo = String(player?.name || pseudoFallback || '').trim().slice(0, 40)
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
     submit_type: 'donate',
@@ -173,44 +168,34 @@ export async function createCheckoutSession({ amount, player, origin, donorLink 
       netCents: String(netCents),
       feeCents: String(feeCents),
       playerId: player?.id ?? '',
-      playerName: player?.name ?? '',
+      playerName: cleanPseudo,
+      accountEmail: player?.email ?? '',
       donorLink: typeof donorLink === 'string' ? donorLink.slice(0, 240) : '',
     },
-    success_url: `${baseUrl}/?don=merci`,
+    success_url: `${baseUrl}/?don=merci&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${baseUrl}/?don=annule`,
   })
   return { url: session.url, netCents, totalCents, feeCents, net: eur(netCents), total: eur(totalCents), fee: eur(feeCents) }
 }
 
-// Traite un événement webhook Stripe (checkout terminé) : envoie un email de
-// notification à l'admin avec l'email du donateur et son pseudo si on le connaît.
-export async function handleStripeWebhook({ rawBody, signature, accounts, adminEmails }) {
-  const stripe = getStripe()
-  if (!stripe) return { received: false, handled: false }
-  if (!process.env.STRIPE_WEBHOOK_SECRET) throw new Error('Webhook Stripe non configuré (STRIPE_WEBHOOK_SECRET manquant).')
+async function processPaidStripeSession(session, { accounts, adminEmails }) {
+  if (!session?.id) return { handled: false, reason: 'invalid-session' }
+  if (session.payment_status !== 'paid') return { handled: false, reason: 'unpaid', status: session.payment_status }
+  if (notifiedStripeSessions.has(session.id)) return { handled: true, duplicate: true }
+  notifiedStripeSessions.add(session.id)
 
-  let event
-  try {
-    event = stripe.webhooks.constructEvent(rawBody, signature, process.env.STRIPE_WEBHOOK_SECRET)
-  } catch (error) {
-    throw new Error(`Signature webhook invalide : ${error.message}`)
-  }
-
-  if (event.type !== 'checkout.session.completed') return { received: true, handled: false, type: event.type }
-
-  const session = event.data.object ?? {}
-  const email = session.customer_details?.email || session.customer_email || null
+  const stripeEmail = session.customer_details?.email || session.customer_email || null
+  const metaEmail = session.metadata?.accountEmail || null
   const totalCents = Number(session.amount_total) || 0
   const netCents = Number(session.metadata?.netCents) || totalCents
-  const feeCents = Number(session.metadata?.feeCents) || 0
+  const feeCents = Number(session.metadata?.feeCents) || Math.max(0, totalCents - netCents)
 
-  // Pseudo : donné par les métadonnées si le donateur était connecté,
-  // sinon retrouvé à partir de son email (compte Google lié).
   let pseudo = session.metadata?.playerName || ''
-  let accountEmail = email
-  if (email && accounts?.playerByEmail) {
+  let accountEmail = metaEmail || stripeEmail
+  const lookupEmail = metaEmail || stripeEmail
+  if (lookupEmail && accounts?.playerByEmail) {
     try {
-      const match = await accounts.playerByEmail(email)
+      const match = await accounts.playerByEmail(lookupEmail)
       if (match) {
         if (!pseudo) pseudo = match.name
         if (match.email) accountEmail = match.email
@@ -219,8 +204,10 @@ export async function handleStripeWebhook({ rawBody, signature, accounts, adminE
   }
 
   const payload = {
+    method: 'stripe',
     id: session.id,
-    email: accountEmail || email || 'inconnu',
+    email: accountEmail || stripeEmail || 'inconnu',
+    payerEmail: stripeEmail && stripeEmail !== accountEmail ? stripeEmail : null,
     pseudo: pseudo || null,
     net: eur(netCents),
     fee: eur(feeCents),
@@ -229,18 +216,111 @@ export async function handleStripeWebhook({ rawBody, signature, accounts, adminE
     date: new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }),
   }
 
-  // Notification par email : Gmail SMTP (EMAIL_TO) en priorité, sinon Resend (admins).
   const recipients = donationRecipients(adminEmails)
-  await sendDonationEmail({
-    subject: `💳 Nouveau don Stripe de ${payload.total}`,
+  const delivery = await sendDonationEmail({
+    subject: `💳 Nouveau don Stripe de ${payload.total}${payload.pseudo ? ` (${payload.pseudo})` : ''}`,
     recipients,
     html: renderDonationEmail(payload),
   })
-
-  return { received: true, handled: true, payload }
+  if (!delivery.sent) {
+    // Autorise une nouvelle tentative si l'envoi a échoué temporairement.
+    notifiedStripeSessions.delete(session.id)
+  }
+  return { handled: true, sent: delivery.sent, via: delivery.via, payload }
 }
 
-// Destinataires de l'email de don : EMAIL_TO si défini (Gmail), sinon les admins (Resend).
+// Vérifie directement auprès de l'API Stripe une session retournée sur /?don=merci&session_id=...
+export async function confirmStripeCheckoutSession({ sessionId, accounts, adminEmails }) {
+  const stripe = getStripe()
+  if (!stripe) throw new Error('Stripe non configuré.')
+  const cleanId = String(sessionId ?? '').trim()
+  if (!/^cs_[a-zA-Z0-9_]{8,200}$/.test(cleanId)) throw new Error('Identifiant de session Stripe invalide.')
+  const session = await stripe.checkout.sessions.retrieve(cleanId)
+  return processPaidStripeSession(session, { accounts, adminEmails })
+}
+
+// Traite un événement webhook Stripe : fonctionne avec STRIPE_WEBHOOK_SECRET (signature)
+// ou, s'il n'est pas défini, en re-vérifiant l'ID de session directement auprès de l'API Stripe.
+export async function handleStripeWebhook({ rawBody, signature, accounts, adminEmails }) {
+  const stripe = getStripe()
+  if (!stripe) return { received: false, handled: false }
+
+  let session = null
+  if (process.env.STRIPE_WEBHOOK_SECRET) {
+    let event
+    try {
+      event = stripe.webhooks.constructEvent(rawBody, signature, process.env.STRIPE_WEBHOOK_SECRET)
+    } catch (error) {
+      throw new Error(`Signature webhook invalide : ${error.message}`)
+    }
+    if (event.type !== 'checkout.session.completed') return { received: true, handled: false, type: event.type }
+    session = event.data?.object ?? null
+  } else {
+    let parsed
+    try {
+      const text = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody ?? '')
+      parsed = JSON.parse(text)
+    } catch {
+      throw new Error('Corps webhook invalide.')
+    }
+    if (parsed?.type !== 'checkout.session.completed') return { received: true, handled: false, type: parsed?.type }
+    const sessionId = String(parsed?.data?.object?.id ?? '').trim()
+    if (!/^cs_[a-zA-Z0-9_]{8,200}$/.test(sessionId)) throw new Error('Session Stripe introuvable.')
+    session = await stripe.checkout.sessions.retrieve(sessionId)
+  }
+
+  const res = await processPaidStripeSession(session, { accounts, adminEmails })
+  return { received: true, ...res }
+}
+
+// Envoie un email de notification lorsqu'un donateur passe par le bouton PayPal du site.
+export async function sendPayPalDonationNotification({ amount, player, pseudoFallback, paypalEmail, donorLink, confirmed = false, accounts, adminEmails }) {
+  const net = Number(amount)
+  const cleanAmount = Number.isFinite(net) && net >= 1 && net <= 10000 ? net : 5
+  const netCents = Math.round(cleanAmount * 100)
+  const cleanPaypalEmail = typeof paypalEmail === 'string' && paypalEmail.includes('@') ? paypalEmail.trim().slice(0, 160) : ''
+
+  let pseudo = String(player?.name || pseudoFallback || '').trim().slice(0, 40)
+  let accountEmail = player?.email || ''
+
+  const lookupEmail = accountEmail || cleanPaypalEmail
+  if (lookupEmail && accounts?.playerByEmail) {
+    try {
+      const match = await accounts.playerByEmail(lookupEmail)
+      if (match) {
+        if (!pseudo) pseudo = match.name
+        if (!accountEmail && match.email) accountEmail = match.email
+      }
+    } catch { /* lookup facultatif */ }
+  }
+
+  const displayEmail = accountEmail || cleanPaypalEmail || 'Non renseigné (donateur non connecté)'
+  const payload = {
+    method: 'paypal',
+    confirmed: Boolean(confirmed),
+    id: 'pp-' + Date.now().toString(36),
+    email: displayEmail,
+    payerEmail: cleanPaypalEmail && cleanPaypalEmail.toLowerCase() !== accountEmail.toLowerCase() ? cleanPaypalEmail : null,
+    pseudo: pseudo || null,
+    net: eur(netCents),
+    fee: 'Selon PayPal',
+    total: eur(netCents),
+    donorLink: typeof donorLink === 'string' && /^https?:\/\/[^\s]+$/i.test(donorLink.trim()) ? donorLink.trim().slice(0, 240) : null,
+    date: new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }),
+  }
+
+  const recipients = donationRecipients(adminEmails)
+  const subject = confirmed
+    ? `🅿️ Don PayPal confirmé de ${payload.total}${payload.pseudo ? ` (${payload.pseudo})` : ''}`
+    : `🅿️ Don PayPal lancé sur le site (${payload.total})${payload.pseudo ? ` · ${payload.pseudo}` : ''}`
+  const delivery = await sendDonationEmail({
+    subject,
+    recipients,
+    html: renderDonationEmail(payload),
+  })
+  return { sent: delivery.sent, via: delivery.via, payload }
+}
+
 function donationRecipients(adminEmails) {
   return (process.env.EMAIL_TO
     ? process.env.EMAIL_TO.split(',')
@@ -249,11 +329,11 @@ function donationRecipients(adminEmails) {
     .filter(Boolean)
 }
 
-// Envoie un email de don « de test » depuis le compte admin connecté (sans paiement réel).
 export async function sendTestDonationNotification({ player, amount = 5, adminEmails }) {
   const net = Number(amount) > 0 ? Number(amount) : 5
   const { netCents, totalCents, feeCents } = grossUp(net)
   const payload = {
+    method: 'stripe',
     id: 'test-' + Date.now().toString(36),
     email: player?.email || 'test@exemple.fr',
     pseudo: player?.name || null,
@@ -273,8 +353,20 @@ export async function sendTestDonationNotification({ player, amount = 5, adminEm
   return { sentTo: recipients, via: delivery.via, payload }
 }
 
-// Gabarit HTML de l'email de don (design « carte » soigné, compatible clients mail).
 function renderDonationEmail(payload) {
+  const isPaypal = payload.method === 'paypal'
+  const headerBg = isPaypal
+    ? 'linear-gradient(135deg,#003087 0%,#0079c1 100%)'
+    : 'linear-gradient(135deg,#ff2d6f 0%,#ff5a36 100%)'
+  const headerTitle = isPaypal
+    ? (payload.confirmed ? '🅿️ Don PayPal confirmé' : '🅿️ Don PayPal lancé depuis le site')
+    : '💳 Nouveau don Stripe reçu'
+  const headerSub = isPaypal
+    ? (payload.confirmed
+      ? 'Le joueur a confirmé avoir envoyé son don sur PayPal.Me — vérifie la réception sur ton compte PayPal.'
+      : 'Le joueur a ouvert paypal.me/Malbroye depuis le site — vérifie la réception effective sur ton compte PayPal.')
+    : `${payload.net} net après frais Stripe (${payload.fee})`
+
   const pseudo = payload.pseudo
     ? `<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#ffe0ea;color:#c81e5b;font-weight:800;font-size:14px">${escapeHtml(payload.pseudo)}</span>`
     : '<span style="color:#9a9ab0">Non identifié</span>'
@@ -289,21 +381,23 @@ function renderDonationEmail(payload) {
   return `
   <div style="margin:0;padding:26px 16px;background:#f3f3f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1b1b2f">
     <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(24,24,60,.10)">
-      <div style="background:linear-gradient(135deg,#ff2d6f 0%,#ff5a36 100%);padding:26px 28px 30px;color:#ffffff">
+      <div style="background:${headerBg};padding:26px 28px 30px;color:#ffffff">
         <div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.9">La Bande de Quiz</div>
-        <div style="font-size:22px;font-weight:800;margin-top:6px">💳 Nouveau don reçu</div>
+        <div style="font-size:22px;font-weight:800;margin-top:6px">${headerTitle}</div>
         <div style="font-size:14px;opacity:.95;margin-top:8px">De la part de <strong>${escapeHtml(payload.pseudo || payload.email)}</strong>${payload.pseudo ? ' · ' + escapeHtml(payload.email) : ''}</div>
         <div style="font-size:42px;font-weight:900;line-height:1.1;margin-top:16px">${payload.total}</div>
-        <div style="font-size:13px;opacity:.92;margin-top:3px">${payload.net} net après frais Stripe (${payload.fee})</div>
+        <div style="font-size:13px;opacity:.92;margin-top:5px">${headerSub}</div>
         ${testBadge}
       </div>
       <div style="padding:8px 28px 22px">
         <table role="presentation" style="width:100%;border-collapse:collapse">
-          ${row('Donateur', escapeHtml(payload.email))}
+          ${row('Moyen', isPaypal ? 'PayPal (paypal.me/Malbroye)' : 'Carte bancaire (Stripe)')}
+          ${row(isPaypal ? 'Compte / Email' : 'Donateur', escapeHtml(payload.email))}
+          ${payload.payerEmail ? row(isPaypal ? 'Email PayPal indiqué' : 'Email carte Stripe', escapeHtml(payload.payerEmail)) : ''}
           ${row('Pseudo', pseudo)}
-          ${row('Don net', payload.net)}
-          ${row('Frais Stripe', payload.fee)}
-          ${row('Total débité', payload.total)}
+          ${isPaypal
+            ? row('Montant sélectionné', payload.total)
+            : `${row('Don net', payload.net)}${row('Frais Stripe', payload.fee)}${row('Total débité', payload.total)}`}
           ${row('Date', payload.date)}
           ${row('Référence', '<span style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:600;color:#6b6b85">' + escapeHtml(payload.id) + '</span>')}
           ${payload.donorLink ? row('Lien à afficher', '<a href="' + escapeHtml(payload.donorLink) + '" style="color:#c81e5b;font-weight:700;text-decoration:none">' + escapeHtml(payload.donorLink) + '</a>') : ''}

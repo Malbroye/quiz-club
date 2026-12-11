@@ -319,7 +319,7 @@ export function LyricsReveal({ state, action, reconnecting, error }) {
 }
 
 export function LyricsResults({ state, action, leave, error }) {
-  const isHost = state.local || state.selfId === state.hostId
+  const isHost = !state.replay && (state.local || state.selfId === state.hostId)
   const winner = state.ranking?.[0]
 
   return (

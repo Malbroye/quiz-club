@@ -12,7 +12,7 @@ import { rentWinBonus } from '../shared/rents.js'
 import { geoWinBonus } from '../shared/geo.js'
 import { addRoomMessage } from '../shared/lobby-chat.js'
 import { openAccounts, openSupabaseAccounts, verifyGoogleIdToken } from './accounts.js'
-import { createCheckoutSession, handleStripeWebhook, sendTestDonationNotification } from './payments.js'
+import { confirmStripeCheckoutSession, createCheckoutSession, handleStripeWebhook, sendPayPalDonationNotification, sendTestDonationNotification } from './payments.js'
 
 try { process.loadEnvFile?.() } catch { /* Pas de fichier .env */ }
 
@@ -68,7 +68,7 @@ function reportQuota(player) {
 }
 // Webhook Stripe : il doit recevoir le corps BRUT (non parsé) pour vérifier la signature,
 // d'où express.raw, monté AVANT le parseur JSON global.
-app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (request, response) => {
+app.post('/api/stripe/webhook', express.raw({ type: '*/*' }), async (request, response) => {
   try {
     const result = await handleStripeWebhook({
       rawBody: request.body,
@@ -409,12 +409,62 @@ app.post('/api/stripe/checkout', async (request, response) => {
     const origin = request.headers.origin || `https://${request.headers.host}`
     const rawLink = typeof request.body?.donorLink === 'string' ? request.body.donorLink.trim() : ''
     const donorLink = /^https?:\/\/[^\s]+$/i.test(rawLink) ? rawLink.slice(0, 240) : ''
-    const session = await createCheckoutSession({ amount: request.body?.amount, player, origin, donorLink })
+    const session = await createCheckoutSession({ amount: request.body?.amount, player, pseudoFallback: request.body?.pseudo, origin, donorLink })
     // Garde une demande de lien (à valider par l'admin avant affichage sur le profil).
     if (donorLink && accounts.addDonorLinkRequest) {
       try { await accounts.addDonorLinkRequest({ player, url: donorLink, amount: request.body?.amount }) } catch { /* non bloquant */ }
     }
     response.json({ ok: true, ...session })
+  } catch (error) {
+    response.status(400).json({ ok: false, error: error.message })
+  }
+})
+
+// Confirme un paiement Stripe au retour sur /?don=merci&session_id=cs_... et déclenche l'email admin
+// (dédupliqué avec le webhook Stripe pour ne jamais envoyer deux fois le même email).
+app.post('/api/stripe/confirm', async (request, response) => {
+  try {
+    const result = await confirmStripeCheckoutSession({
+      sessionId: request.body?.sessionId,
+      accounts,
+      adminEmails: OWNER_EMAILS,
+    })
+    response.json({ ok: true, ...result })
+  } catch (error) {
+    response.status(400).json({ ok: false, error: error.message })
+  }
+})
+
+// Anti-spam léger pour les notifications PayPal.Me (max 6 envois / 15 min par IP).
+const paypalRateByIp = new Map()
+app.post('/api/paypal/notify', async (request, response) => {
+  try {
+    const ip = String(request.headers['x-forwarded-for'] || request.socket?.remoteAddress || 'local').split(',')[0].trim()
+    const now = Date.now()
+    const recent = (paypalRateByIp.get(ip) ?? []).filter((ts) => now - ts < 15 * 60 * 1000)
+    if (recent.length >= 6) {
+      return response.status(429).json({ ok: false, error: 'Trop de notifications récentes, réessaie dans quelques minutes.' })
+    }
+    recent.push(now)
+    paypalRateByIp.set(ip, recent)
+
+    const player = await accounts.playerByToken(bearerToken(request))
+    const rawLink = typeof request.body?.donorLink === 'string' ? request.body.donorLink.trim() : ''
+    const donorLink = /^https?:\/\/[^\s]+$/i.test(rawLink) ? rawLink.slice(0, 240) : ''
+    if (donorLink && Number(request.body?.amount) >= 10 && accounts.addDonorLinkRequest) {
+      try { await accounts.addDonorLinkRequest({ player, url: donorLink, amount: request.body?.amount }) } catch { /* non bloquant */ }
+    }
+    const result = await sendPayPalDonationNotification({
+      amount: request.body?.amount,
+      player,
+      pseudoFallback: request.body?.pseudo,
+      paypalEmail: request.body?.paypalEmail,
+      donorLink,
+      confirmed: request.body?.confirmed === true,
+      accounts,
+      adminEmails: OWNER_EMAILS,
+    })
+    response.json({ ok: true, ...result })
   } catch (error) {
     response.status(400).json({ ok: false, error: error.message })
   }
