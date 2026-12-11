@@ -5,8 +5,13 @@ import rawPrompts from './questions/fill-prompts.json' with { type: 'json' }
 
 export const fillRoundsOptions = [5, 8, 10]
 export const fillDurationOptions = [30, 45, 60]
-export const fillVoteDurationSeconds = 20
+export const fillVoteDurationSeconds = 10
 export const fillDefaults = { rounds: 5, duration: 45 }
+
+function voteRushThreshold(totalActive) {
+  if (totalActive <= 2) return 1
+  return Math.min(totalActive - 1, Math.ceil(totalActive * 0.75))
+}
 
 export const fillPrompts = rawPrompts
   .map((entry, idx) => {
@@ -129,14 +134,28 @@ function startVotePhase(room, now) {
     authorId: s.authorId,
   }))
   session.votes = {}
-  session.openedAt = now
-  session.deadline = now + fillVoteDurationSeconds * 1000
+  session.openedAt = 0
+  session.deadline = 0
   for (const player of room.players.values()) {
     if (!player.bot) continue
     if (!session.botQueue[player.id]) session.botQueue[player.id] = {}
-    session.botQueue[player.id].voteAt = now + 1400 + Math.floor(Math.random() * 3000)
+    session.botQueue[player.id].voteAt = now + 3500 + Math.floor(Math.random() * 5000)
   }
   room.phase = 'fill-vote'
+}
+
+function maybeStartVoteCountdown(room, now) {
+  const session = room.fill
+  if (session.deadline > 0) return false
+  const active = [...room.players.values()].filter((p) => p.connected)
+  const votedActive = active.filter((p) => Boolean(session.votes[p.id])).length
+  const threshold = voteRushThreshold(active.length)
+  if (active.length > 1 && votedActive >= threshold && votedActive < active.length) {
+    session.openedAt = now
+    session.deadline = now + fillVoteDurationSeconds * 1000
+    return true
+  }
+  return false
 }
 
 function finalizeVotes(room) {
@@ -201,7 +220,7 @@ export function actFill(room, id, action, now = Date.now()) {
   }
 
   if (type === 'fill-submit' && room.phase === 'fill') {
-    const text = String(action.text ?? '').trim().slice(0, 90)
+    const text = String(action.text ?? '').trim()
     if (!text) throw new Error('Écris une réponse avant de valider !')
     session.submissions[id] = {
       id: `ans-${session.index}-${id}`,
@@ -221,6 +240,7 @@ export function actFill(room, id, action, now = Date.now()) {
     }
     session.votes[id] = target.id
     if (allConnectedVoted(room)) finalizeVotes(room)
+    else maybeStartVoteCountdown(room, now)
     return
   }
 
@@ -289,9 +309,12 @@ export function tickFill(room, now = Date.now()) {
         }
       }
     }
-    if (allConnectedVoted(room) || now >= session.deadline) {
+    if (allConnectedVoted(room) || (session.deadline > 0 && now >= session.deadline)) {
       finalizeVotes(room)
       return true
+    }
+    if (maybeStartVoteCountdown(room, now)) {
+      changed = true
     }
     return changed
   }
@@ -308,6 +331,8 @@ export function fillView(room, id) {
     if (voteCounts[ansId] !== undefined) voteCounts[ansId] += 1
   }
 
+  const activeCount = [...room.players.values()].filter((p) => p.connected).length
+
   return {
     rounds: session.rounds,
     duration: session.duration,
@@ -317,7 +342,8 @@ export function fillView(room, id) {
     openedAt: session.openedAt,
     deadline: session.deadline,
     submittedCount: Object.keys(session.submissions).length,
-    totalPlayers: [...room.players.values()].filter((p) => p.connected).length,
+    totalPlayers: activeCount,
+    voteThreshold: voteRushThreshold(activeCount),
     mySubmission: session.submissions[id]?.text ?? null,
     myVote: session.votes[id] ?? null,
     votedCount: Object.keys(session.votes).length,

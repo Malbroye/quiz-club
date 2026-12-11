@@ -6,6 +6,7 @@ import {
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { SeenPill } from './account.jsx'
 import { playBoom, playCorrect } from './sfx.js'
+import { RulesCard } from './lobby-rules.jsx'
 import './bomb.css'
 
 const score = new Intl.NumberFormat('fr-FR')
@@ -27,18 +28,15 @@ function useBombClock(deadline, openedAt, clockOffset) {
 
 export function BombIntro({ state }) {
   const bomb = state.bomb
-  return <section className="panel rent-intro">
-    <span className="rent-intro-icon"><Bomb size={26} /></span>
-    <h2 className="display">La Bombe</h2>
-    <p>Une syllabe ou un thème s’affiche : trouve un mot valide avant que la mèche explose pour passer la bombe au joueur suivant !</p>
-    <ul className="rent-intro-list">
+  return <RulesCard icon={Bomb} title="La Bombe" subtitle="Une syllabe ou un thème s’affiche : trouve un mot valide avant que la mèche explose pour passer la bombe au joueur suivant !">
+    <ul className="lobby-rules-list">
       <li><strong>Mode {bomb.mode.label}</strong><span>{bomb.mode.desc}.</span></li>
       <li><strong>{bomb.livesMax} vies</strong><span>Chaque explosion retire 1 cœur. Le dernier survivant gagne !</span></li>
       <li><strong>{bomb.duration} secondes par tour</strong><span>La mèche raccourcit légèrement au fil des tours.</span></li>
       <li><strong>Zéro doublon</strong><span>Impossible de réutiliser un mot déjà joué dans la partie.</span></li>
     </ul>
     <p className="field-note">Chaque mot validé rapporte +100 pts (plus jusqu’à +50 pts de rapidité).</p>
-  </section>
+  </RulesCard>
 }
 
 export function BombSetup({ mode, setMode, lives, setLives, duration, setDuration }) {

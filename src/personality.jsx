@@ -4,6 +4,7 @@ import { getPersonalityQuestion, getPersonalityTest, personalityTests } from '..
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
 import { SeenPill } from './account.jsx'
+import { RulesCard } from './lobby-rules.jsx'
 
 const letters = 'ABCD'
 
@@ -32,12 +33,13 @@ export function PersonalitySetup({ testId, setTestId }) {
 
 export function PersonalityIntro({ testId }) {
   const test = getPersonalityTest(testId)
-  return <section className="panel personality-intro">
-    <HeartHandshake size={26} />
-    <h2 className="display">{test.title}</h2>
-    <p>{test.description}</p>
-    <p className="field-note">{test.questions.length} questions. Après chaque question, le groupe voit la réponse choisie par chacun. Les profils et le récapitulatif arrivent à la fin.</p>
-  </section>
+  return <RulesCard icon={HeartHandshake} title={test.title} subtitle={test.description}>
+    <ul className="lobby-rules-list">
+      <li><strong>{test.questions.length} questions</strong><span>Choisis la réponse qui te ressemble le plus.</span></li>
+      <li><strong>Révélation</strong><span>Après chaque question, le groupe voit la réponse choisie par chacun.</span></li>
+      <li><strong>Résultat</strong><span>Les profils et le récapitulatif arrivent à la fin du questionnaire.</span></li>
+    </ul>
+  </RulesCard>
 }
 
 function PersonalityPoll({ question, step, votes, players, selfId }) {

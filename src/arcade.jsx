@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Gamepad2, TimerReset, Trophy } from 'lucide-react'
 import { arcadeColors, arcadeHeight, arcadeStep, arcadeWidth } from '../shared/arcade.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
+import { RulesCard } from './lobby-rules.jsx'
 import './arcade.css'
 
 const headNames = ['Axel', 'Mathis', 'Flo']
@@ -23,13 +24,15 @@ export function ArcadeAvatar({ player }) {
 }
 
 export function ArcadeIntro() {
-  return <section className="panel arcade-intro">
-    <Gamepad2 size={26} />
-    <h2 className="display">Snake des potes</h2>
+  return <RulesCard icon={Gamepad2} title="Snake des potes" subtitle="Ramasse les pastilles pour grandir. Si tu touches un mur ou un autre serpent, tu perds deux points et tu repars plus petit.">
     <div className="arcade-heads" aria-hidden="true">{headNames.map((name, index) => <img key={name} src={headSource({ name })} alt="" style={{ '--snake-color': arcadeColors[index] }} />)}</div>
-    <p>Ramasse les pastilles pour grandir. Si tu touches un mur ou un autre serpent, tu perds deux points et tu repars plus petit.</p>
-    <p className="field-note">45 secondes pour finir devant tes potes. Souris, flèches, ZQSD ou glisse ton doigt dans l’arène.</p>
-  </section>
+    <ul className="lobby-rules-list">
+      <li><strong>45 secondes</strong><span>Tous les serpents jouent en même temps dans la même arène.</span></li>
+      <li><strong>Commandes</strong><span>Souris, flèches, ZQSD ou glisse ton doigt dans l’arène.</span></li>
+      <li><strong>Collisions</strong><span>Toucher un mur ou un autre serpent coûte 2 points et réduit ton serpent.</span></li>
+    </ul>
+    <p className="field-note">Le joueur avec le meilleur score remporte l’arène.</p>
+  </RulesCard>
 }
 
 function latestFrame(frameRef, initial) {

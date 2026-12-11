@@ -1,7 +1,5 @@
 .arcade-trigger { display: grid; place-items: center; width: 36px; height: 36px; margin-left: auto; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .arcade-trigger:hover, .arcade-trigger:focus-visible { color: var(--gold); border-color: var(--gold); }
-.arcade-intro > svg { color: var(--gold); }
-.arcade-intro h2 { margin: 8px 0; font-size: clamp(24px, 4vw, 35px); }
 .arcade-heads { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0; }
 .arcade-heads img { width: 58px; height: 58px; object-fit: contain; border-radius: 50%; border: 2px solid var(--snake-color); background: #171622; }
 .arcade-page { width: min(940px, calc(100% - 24px)); }

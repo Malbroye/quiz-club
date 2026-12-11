@@ -11,6 +11,7 @@ import {
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
 import { SeenPill } from './account.jsx'
+import { RulesCard } from './lobby-rules.jsx'
 import './rent-guess.css'
 
 const rate = new Intl.NumberFormat('fr-FR')
@@ -442,13 +443,10 @@ export function RentGuessIntro({ state }) {
   const rents = state.rents
   const total = Math.min(rents.total, rents.available)
   const items = rents.market?.id === 'items'
-  return <section className="panel rent-intro">
-    <span className="rent-intro-icon">{rents.battle ? <Swords size={26} /> : <Banknote size={26} />}</span>
-    <h2 className="display">{rents.battle ? 'Battle des loyers' : items ? 'Le Juste Prix' : 'Devine le Loyer'}</h2>
-    <p>{items
-      ? 'Une photo, un objet ou un véhicule : écris ton prix, le jeu te répond « c’est plus » ou « c’est moins », afffine, puis valide.'
-      : 'Des photos, une localisation et une seule question : combien coûte ce logement par mois ?'}</p>
-    <ul className="rent-intro-list">
+  return <RulesCard icon={rents.battle ? Swords : Banknote} title={rents.battle ? 'Battle des loyers' : items ? 'Le Juste Prix' : 'Devine le Loyer'} subtitle={items
+    ? 'Une photo, un objet ou un véhicule : écris ton prix, le jeu te répond « c’est plus » ou « c’est moins », affine, puis valide.'
+    : 'Des photos, une localisation et une seule question : combien coûte ce logement par mois ?'}>
+    <ul className="lobby-rules-list">
       <li><strong>{total} manches</strong><span>{rents.duration} secondes par estimation.</span></li>
       {rents.battle
         ? <li><strong>Battle royale</strong><span>{rents.hpMax} PV. Le plus proche ne perd rien, les autres perdent leur écart en PV ({rents.maxDamage} max par manche).</span></li>
@@ -459,7 +457,7 @@ export function RentGuessIntro({ state }) {
     <p className="field-note">{items
       ? 'Prix indicatifs du marché français (2025-2026). La source de chaque photo est indiquée à la correction.'
       : 'Annonces importées avec Scrapling depuis les données publiques de rentguessr (SeLoger). Les loyers affichés sont ceux des annonces d’origine.'}</p>
-  </section>
+  </RulesCard>
 }
 
 export function RentGuessSetup({ total, setTotal, duration, setDuration, available, markets = [], market, setMarket, battle, setBattle }) {

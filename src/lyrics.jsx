@@ -4,6 +4,7 @@ import { lyricsDurationOptions, lyricsRoundsOptions } from '../shared/lyrics.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { SeenPill } from './account.jsx'
 import { loadYouTubeApi, readStoredMuted, readStoredVolume } from './blind-test.jsx'
+import { RulesCard } from './lobby-rules.jsx'
 import './fill.css'
 
 const score = new Intl.NumberFormat('fr-FR')
@@ -91,20 +92,19 @@ function LyricsAudio({ prompt, listenUntil, clockOffset }) {
 export function LyricsIntro({ state }) {
   const lyrics = state.lyrics
   return (
-    <section className="panel lobby-intro">
-      <div className="lobby-intro-head">
-        <span className="lobby-intro-icon"><Mic2 size={22} /></span>
-        <div>
-          <h2 className="display">N’oubliez pas les paroles</h2>
-          <p className="field-note">Complète la suite de la chanson, puis tout le monde vote pour valider ceux qui ont eu bon !</p>
-        </div>
-      </div>
-      <div className="lobby-intro-facts">
+    <RulesCard icon={Mic2} title="N’oubliez pas les paroles" subtitle="Complète la suite de la chanson, puis tout le monde vote pour valider ceux qui ont eu bon !">
+      <div className="lobby-rules-facts">
         <div><span>Manches</span><strong>{lyrics.rounds} chansons</strong></div>
         <div><span>Écriture</span><strong>{lyrics.duration} s</strong></div>
         <div><span>Validation</span><strong>+1 000 pts</strong></div>
       </div>
-    </section>
+      <ul className="lobby-rules-list">
+        <li><strong>Écoute</strong><span>Le début de la chanson est joué au lancement de la manche.</span></li>
+        <li><strong>Écriture</strong><span>Retrouve la suite exacte des paroles avant la fin du chrono.</span></li>
+        <li><strong>Vote</strong><span>Tout le monde valide ou invalide les réponses : +1 000 pts par réponse validée.</span></li>
+      </ul>
+      <p className="field-note">Comme au jeu télé, la validation se fait par les autres joueurs.</p>
+    </RulesCard>
   )
 }
 

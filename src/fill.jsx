@@ -4,6 +4,7 @@ import { fillDurationOptions, fillRoundsOptions } from '../shared/fill.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
 import { SeenPill } from './account.jsx'
+import { RulesCard } from './lobby-rules.jsx'
 import './fill.css'
 
 const score = new Intl.NumberFormat('fr-FR')
@@ -39,20 +40,18 @@ function PromptSentence({ text, fillText }) {
 export function FillIntro({ state }) {
   const fill = state.fill
   return (
-    <section className="panel lobby-intro">
-      <div className="lobby-intro-head">
-        <span className="lobby-intro-icon"><MessageSquareQuote size={22} /></span>
-        <div>
-          <h2 className="display">Complète la Phrase</h2>
-          <p className="field-note">Une phrase à trous s’affiche, chacun invente la meilleure chute puis tout le monde vote !</p>
-        </div>
-      </div>
-      <div className="lobby-intro-facts">
+    <RulesCard icon={MessageSquareQuote} title="Complète la Phrase" subtitle="Une phrase à trous s’affiche, chacun invente la meilleure chute puis tout le monde vote !">
+      <div className="lobby-rules-facts">
         <div><span>Manches</span><strong>{fill.rounds} phrases</strong></div>
         <div><span>Écriture</span><strong>{fill.duration} s</strong></div>
         <div><span>Vote</span><strong>+150 pts / vote</strong></div>
       </div>
-    </section>
+      <ul className="lobby-rules-list">
+        <li><strong>Écriture</strong><span>Complète la phrase avec la chute la plus drôle pendant le chrono.</span></li>
+        <li><strong>Vote</strong><span>Vote pour la meilleure réponse des autres : chaque vote rapporte +150 pts à son auteur.</span></li>
+      </ul>
+      <p className="field-note">Le chrono de vote démarre quand assez de joueurs ont voté, ou à la fin du temps d’écriture.</p>
+    </RulesCard>
   )
 }
 
@@ -87,8 +86,9 @@ export function FillRound({ state, action, clockOffset, reconnecting, error, see
   const isVote = state.phase === 'fill-vote'
   const [text, setText] = useState('')
   const inputRef = useRef(null)
+  const hasTimer = !isVote || Boolean(fill.deadline > 0)
   const { seconds, ratio } = useFillClock(fill.deadline, fill.openedAt, clockOffset)
-  const urgent = seconds <= 5
+  const urgent = hasTimer && (seconds <= 5 || (isVote && fill.deadline > 0))
 
   useEffect(() => {
     setText('')
@@ -109,13 +109,23 @@ export function FillRound({ state, action, clockOffset, reconnecting, error, see
           <h1 className="display">{isVote ? 'Vote pour la chute la plus drôle !' : 'Complète la phrase…'}</h1>
           <SeenPill id={fill.prompt ? `fill:${fill.prompt.id}` : null} seenQuestions={seenQuestions} markQuestionSeen={markQuestionSeen} />
         </div>
-        <div className="clock" role="timer" aria-label={seconds + ' secondes restantes'}>
-          <svg viewBox="0 0 80 80" aria-hidden="true">
-            <circle cx="40" cy="40" r="34" className="clock-track" />
-            <circle cx="40" cy="40" r="34" className={urgent ? 'clock-fill urgent' : 'clock-fill'} pathLength="100" strokeDasharray={ratio * 100 + ' 100'} />
-          </svg>
-          <span aria-hidden="true">{seconds}<small>sec</small></span>
-        </div>
+        {hasTimer ? (
+          <div className="clock" role="timer" aria-label={seconds + ' secondes restantes'}>
+            <svg viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="34" className="clock-track" />
+              <circle cx="40" cy="40" r="34" className={urgent ? 'clock-fill urgent' : 'clock-fill'} pathLength="100" strokeDasharray={ratio * 100 + ' 100'} />
+            </svg>
+            <span aria-hidden="true">{seconds}<small>sec</small></span>
+          </div>
+        ) : (
+          <div className="fill-vote-wait-badge" role="status">
+            <Clock3 size={16} aria-hidden="true" />
+            <div>
+              <strong>Sans limite</strong>
+              <small>Chrono 10 s dès {fill.voteThreshold ?? Math.max(1, Math.ceil((fill.totalPlayers ?? 1) * 0.75))}/{fill.totalPlayers} votes</small>
+            </div>
+          </div>
+        )}
       </header>
 
       <section className="panel fill-prompt-card">
@@ -136,14 +146,19 @@ export function FillRound({ state, action, clockOffset, reconnecting, error, see
             </div>
           ) : (
             <form className="fill-form" onSubmit={submit}>
-              <input
+              <textarea
                 ref={inputRef}
-                type="text"
-                maxLength={90}
+                rows={2}
                 value={text}
                 disabled={reconnecting}
-                placeholder="Écris ta chute ici…"
+                placeholder="Écris ta chute ici (aucune limite de caractères)…"
                 onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    submit(e)
+                  }
+                }}
               />
               <button type="submit" className="button primary" disabled={reconnecting || !text.trim()}>
                 <Send size={16} /> Valider

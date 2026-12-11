@@ -29,6 +29,7 @@ import { ArcadeIntro, ArcadeResults, ArcadeRound, headSource } from './arcade.js
 import { BlindPlayer, BlindReveal, useBlindAudio } from './blind-test.jsx'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { LobbyChat, RoomChatDock } from './lobby-chat.jsx'
+import { ModeRules } from './lobby-rules.jsx'
 import { ReadyControl } from './ready.jsx'
 import { PersonalityIntro, PersonalityResults, PersonalityRound, PersonalitySetup } from './personality.jsx'
 import { SpeechSettings, useQuestionSpeech } from './speech.jsx'
@@ -1242,6 +1243,7 @@ function RoomPlayers({ state, action, reconnecting, loadAvatarPreview }) {
 function Lobby({ state, game, onChangeGame, lastGame, onOpenLastGame }) {
   const { action, error } = game
   const host = state.selfId === state.hostId
+  const hasDedicatedIntro = Boolean(state.arcade || state.personality || state.rents || state.geo || state.bac || state.bomb || state.fill || state.lyrics)
   return <main className="page-width-wide game-page">
     <div className="game-heading"><h1 className="display">{state.local ? 'Partie solo' : 'Salon d’attente'}</h1></div>
     <div className="lobby-dashboard">
@@ -1268,7 +1270,10 @@ function Lobby({ state, game, onChangeGame, lastGame, onOpenLastGame }) {
       </section>
       {!state.local && <LobbyChat key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
       </div>
-      {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : state.bac ? <BacIntro state={state} /> : state.bomb ? <BombIntro state={state} /> : state.fill ? <FillIntro state={state} /> : state.lyrics ? <LyricsIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
+      <div className="lobby-side">
+        {!hasDedicatedIntro && <ModeRules state={state} />}
+        {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : state.bac ? <BacIntro state={state} /> : state.bomb ? <BombIntro state={state} /> : state.fill ? <FillIntro state={state} /> : state.lyrics ? <LyricsIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
+      </div>
     </div>
   </main>
 }

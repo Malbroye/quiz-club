@@ -6,6 +6,7 @@ import {
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
 import { SeenPill } from './account.jsx'
+import { RulesCard } from './lobby-rules.jsx'
 import './bac.css'
 
 const score = new Intl.NumberFormat('fr-FR')
@@ -24,11 +25,8 @@ function BacClock({ deadline, openedAt, clockOffset }) {
 
 export function BacIntro({ state }) {
   const bac = state.bac
-  return <section className="panel rent-intro">
-    <span className="rent-intro-icon">{bac.blitz ? <Zap size={26} /> : <Pencil size={26} />}</span>
-    <h2 className="display">Petit Bac</h2>
-    <p>Une lettre tirée au sort, 6 catégories à remplir avant la fin du chrono : trouve des mots uniques pour marquer un maximum de points.</p>
-    <ul className="rent-intro-list">
+  return <RulesCard icon={bac.blitz ? Zap : Pencil} title="Petit Bac" subtitle="Une lettre tirée au sort, 6 catégories à remplir avant la fin du chrono : trouve des mots uniques pour marquer un maximum de points.">
+    <ul className="lobby-rules-list">
       <li><strong>1 lettre aléatoire</strong><span>Tirée au sort façon roulette en début de partie · {bac.duration} secondes.</span></li>
       <li><strong>{bac.blitz ? 'Mode Coup de sifflet' : 'Mode Classique'}</strong><span>{bac.blitz
         ? 'Dès qu’un joueur rend sa feuille, les autres ont 3 secondes pour terminer.'
@@ -37,7 +35,7 @@ export function BacIntro({ state }) {
       <li><strong>6 catégories</strong><span>Prénoms, Animaux, Sports, Métiers, Villes, Objets.</span></li>
     </ul>
     <p className="field-note">À la correction, l’hôte peut valider ou invalider manuellement n’importe quelle réponse.</p>
-  </section>
+  </RulesCard>
 }
 
 export function BacSetup({ duration, setDuration, blitz, setBlitz }) {
