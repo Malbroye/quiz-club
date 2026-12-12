@@ -4,6 +4,7 @@ import { DonorLinkBadge, PlayerName, RoleTitle, preparePhoto, photoFormats } fro
 import { avatars, defaultBannerLayout, isCustomNameColor, nameColors } from '../shared/game.js'
 import { themeOptions, blindGenres } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
+import { apiUrl, IS_ONLINE } from './app-env.js'
 import { BannerCanvas, CardPhotoBackdrop, PodiumCollectorCard, playerPhotoUrl, readPhotoListY, readPhotoY } from './banner.jsx'
 
 const sessionKey = 'qc-account'
@@ -178,12 +179,13 @@ export function useAccount() {
   const [seenQuestions, setSeenQuestions] = useState(readLocalSeenQuestions)
 
   useEffect(() => {
-    fetch('/api/config').then((response) => response.json()).then((config) => setGoogleClientId(config.googleClientId || '')).catch(() => {})
-    fetch('/api/style').then((response) => response.json()).then((data) => setStyleState(data.style ?? null)).catch(() => {})
+    if (!IS_ONLINE) return
+    fetch(apiUrl('/api/config')).then((response) => response.json()).then((config) => setGoogleClientId(config.googleClientId || '')).catch(() => {})
+    fetch(apiUrl('/api/style')).then((response) => response.json()).then((data) => setStyleState(data.style ?? null)).catch(() => {})
   }, [])
 
   const request = useCallback((path, options = {}) => {
-    return fetch(path, {
+    return fetch(apiUrl(path), {
       cache: 'no-store',
       ...options,
       headers: {
@@ -2411,7 +2413,7 @@ export function LeaderboardPage({ account, onClose }) {
 
   useEffect(() => {
     let alive = true
-    fetch('/api/config').then((response) => response.json()).then((data) => {
+    fetch(apiUrl('/api/config')).then((response) => response.json()).then((data) => {
       if (!alive) return
       setBackend(data)
     }).catch(() => { if (alive) setBackend({ comptes: 'inconnu' }) })

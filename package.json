@@ -15,6 +15,10 @@
     "rents:scrape": "node scripts/download-rents.js",
     "geo:scrape": "node scripts/download-geo.js",
     "build": "vite build && node scripts/standalone.js",
+    "build:itch": "vite build --config vite.config.itch.js && node scripts/itch-media.js && node scripts/zip-itch.js && node scripts/check-itch.js",
+    "zip:itch": "node scripts/zip-itch.js",
+    "check:itch": "node scripts/check-itch.js",
+    "preview:itch": "vite preview --config vite.config.itch.js --port 4173 --strictPort",
     "start": "node server/index.js",
     "lyrics:scrape": "py scripts/scrape-lyrics.py"
   },

@@ -34,7 +34,24 @@ const priceListings = priceItems.map((item) => {
   }
 })
 
-export const rentListings = [...realEstateListings, ...priceListings]
+export const ITCH_RENT_LISTING_LIMIT = 80
+
+// itch.io limite les jeux HTML5 à 1 000 fichiers. On garde donc un sous-ensemble
+// d'annonces par marché dans le build itch, avec seulement leurs photos.
+export function selectItchRentListings(listings, limit = ITCH_RENT_LISTING_LIMIT) {
+  const counts = new Map()
+  return listings.filter((listing) => {
+    const count = counts.get(listing.market) ?? 0
+    if (count >= limit) return false
+    counts.set(listing.market, count + 1)
+    return true
+  })
+}
+
+export const rentListings = (() => {
+  const itchBuild = typeof __ITCH_BUILD__ !== 'undefined' && __ITCH_BUILD__
+  return [...(itchBuild ? selectItchRentListings(realEstateListings) : realEstateListings), ...priceListings]
+})()
 
 // Réglages des marchés. Ils reprennent ceux de l'import (scripts/scrape-rents.py).
 const marketSettings = {

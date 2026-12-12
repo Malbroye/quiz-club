@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Gamepad2, TimerReset, Trophy } from 'lucide-react'
 import { arcadeColors, arcadeHeight, arcadeStep, arcadeWidth } from '../shared/arcade.js'
 import { PlayerAvatar, PlayerName } from './profile.jsx'
+import { assetUrl } from './app-env.js'
 import { RulesCard } from './lobby-rules.jsx'
 import './arcade.css'
 
@@ -16,7 +17,7 @@ const keyDirections = {
 
 export function headSource(player) {
   const name = player.name.toLowerCase()
-  return player.photo || (headNames.some((head) => head.toLowerCase() === name) ? `/${name}.png` : undefined)
+  return player.photo || (headNames.some((head) => head.toLowerCase() === name) ? assetUrl(`${name}.png`) : undefined)
 }
 
 export function ArcadeAvatar({ player }) {

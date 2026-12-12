@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Award, Banknote, BarChart3, Bomb, Brain, Building2, Check,
-  ChevronDown, ChevronRight, CircleHelp, Clock3, Compass, Copy, Crown, Disc3, Eye, Film, Flag, Flame, Gamepad2, Globe2, LayoutGrid, Music, PawPrint, Pencil, PenLine,
+  ChevronDown, ChevronRight, CircleHelp, Clock3, Compass, Copy, Crown, Disc3, Eye, Film, Flag, Flame, Gamepad2, Globe2, LayoutGrid, Music, PawPrint, Pencil, PenLine, Puzzle,
   HeartHandshake, Image, MapPin, Maximize2, MessageSquareQuote, Mic2, Play, Plus, RotateCcw, Settings as SettingsIcon, Shuffle, Smile, Sparkles, Square, Star, Swords, TimerReset, Trophy, Tv, Twitch, Users, Volume2, X, Youtube, Zap,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
@@ -19,6 +19,8 @@ import { drawPixelFrame, pixelImageCredit, pixelImageSource } from '../shared/qu
 import { BacIntro, BacResults, BacReveal, BacRound, BacSetup } from './bac.jsx'
 import { bombDefaults, bombSyllables, bombThemes } from '../shared/bomb.js'
 import { BombIntro, BombResults, BombRound, BombSetup, BombVerify } from './bomb.jsx'
+import { HangmanIntro, HangmanResults, HangmanReveal, HangmanRound, HangmanSetup } from './hangman.jsx'
+import { hangmanDefaults, hangmanWords } from '../shared/hangman.js'
 import { fillDefaults, fillPrompts } from '../shared/fill.js'
 import { FillIntro, FillResults, FillReveal, FillRound, FillSetup } from './fill.jsx'
 import { lyricsDefaults, lyricsPrompts } from '../shared/lyrics.js'
@@ -40,6 +42,7 @@ import { installUiSfx, playCorrect, playStart, playWin, playWrong, setSfxEnabled
 import { Backdrop } from './backdrop.jsx'
 import { LegalPage, legalSections } from './legal.jsx'
 import { heroLines, pickHomeItem, themeCovers } from './home-content.js'
+import { assetBase, assetUrl, apiUrl, IS_ITCH, IS_ONLINE, socketOrigin } from './app-env.js'
 import './styles.css'
 import './bac.css'
 import './bomb.css'
@@ -54,6 +57,7 @@ const GAME_MODES = [
   { id: 'bomb', title: 'La Bombe', desc: 'Un thème ou une syllabe, réponds avant l’explosion', Icon: Bomb, cover: themeCovers.memes, accent: '#ef4444' },
   { id: 'fill', title: 'Complète la Phrase', desc: 'Écris la chute la plus drôle, puis votez', Icon: MessageSquareQuote, cover: themeCovers.memes, accent: '#8b5cf6' },
   { id: 'lyrics', title: 'N’oubliez pas les paroles', desc: 'Complète la suite de la chanson et votez pour valider', Icon: Mic2, cover: themeCovers.youtube, accent: '#f43f5e' },
+  { id: 'hangman', title: 'Le Pendu', desc: 'Devine le mot caché, une lettre apparaît toutes les X secondes', Icon: Puzzle, cover: themeCovers.memes, accent: '#a78bfa' },
   { id: 'intrus', title: 'L’Intrus', desc: 'Trouve l’élément qui ne va pas avec les autres', Icon: Eye, cover: themeCovers.memes, accent: '#a855f7' },
   { id: 'pixel', title: 'Pixel', desc: 'Une image se dépixélise, devine-la vite', Icon: LayoutGrid, cover: themeCovers.games, accent: '#22d3ee' },
   { id: 'logos', title: 'Logos & Marques', desc: 'Devine la marque à partir de son logo', Icon: Award, cover: themeCovers.culture, accent: '#f97316' },
@@ -63,7 +67,7 @@ const GAME_MODES = [
   { id: 'personality', title: 'Tests entre potes', desc: 'Questionnaires décalés en groupe ou solo', Icon: HeartHandshake, cover: themeCovers.memes, accent: '#ec4899' },
 ]
 const GAME_MODE_BY_ID = Object.fromEntries(GAME_MODES.map((mode) => [mode.id, mode]))
-const NEW_GAME_MODES = new Set(['bac', 'bomb', 'fill', 'lyrics', 'intrus', 'pixel', 'logos', 'price', 'rent', 'geo'])
+const NEW_GAME_MODES = new Set(['bac', 'bomb', 'fill', 'lyrics', 'hangman', 'intrus', 'pixel', 'logos', 'price', 'rent', 'geo'])
 const jokerIcons = { half: Sparkles, poll: BarChart3, double: Swords, time: TimerReset }
 const letters = ['A', 'B', 'C', 'D']
 const score = new Intl.NumberFormat('fr-FR')
@@ -73,7 +77,7 @@ const speechKey = 'qc-speech'
 const whatsNewKey = 'qc-whats-new'
 const whatsNewVersion = '2026-12-nouveaux-modes-v2'
 const lastGameKey = 'qc-last-game'
-const FINAL_PHASES = ['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'personality-final', 'arcade-final']
+const FINAL_PHASES = ['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'hangman-final', 'personality-final', 'arcade-final']
 
 function compactSnapshotState(rawState) {
   if (!rawState) return null
@@ -167,7 +171,7 @@ function loadSocket() {
       else fail()
     }
     script.onerror = fail
-    script.src = '/socket.io/socket.io.js'
+    script.src = apiUrl('/socket.io/socket.io.js')
     document.head.append(script)
   })
   return clientLibrary
@@ -265,7 +269,7 @@ function useGame(authToken) {
     if (socket.current) return socket.current
     const io = await loadSocket()
     if (socket.current) return socket.current
-    const client = io({ autoConnect: false, reconnection: true, timeout: 3500 })
+    const client = io(socketOrigin(), { autoConnect: false, reconnection: true, timeout: 3500 })
     client.on('state', (next) => { if (socket.current === client && !ignoreState.current) receive(next) })
     client.on('chat-message', ({ code, message }) => {
       if (socket.current === client && session.current?.code === code) {
@@ -326,7 +330,7 @@ function useGame(authToken) {
     }
   }, [])
 
-  async function enter(mode, profile, { code, theme, themes, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration, groupHome, speedBonus = defaultSettings.speedBonus, typedAnswer = false, logosHardcore, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = {}) {
+  async function enter(mode, profile, { code, theme, themes, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration, hangmanGuess, hangmanRounds, hangmanRevealEvery, hangmanCategory, groupHome, speedBonus = defaultSettings.speedBonus, typedAnswer = false, logosHardcore, blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade } = {}) {
     setError('')
     setNotice('')
     setChat([])
@@ -337,12 +341,12 @@ function useGame(authToken) {
         store('qc-session', null)
         socket.current?.disconnect()
         setReconnecting(false)
-        local.current = createRoom(profile, { local: true, personalityTest, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration })
+        local.current = createRoom(profile, { local: true, personalityTest, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration, hangmanGuess, hangmanRounds, hangmanRevealEvery, hangmanCategory })
         const { room, player } = local.current
         if (blindGenres?.length) {
           act(room, player.id, { type: 'settings', settings: { blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true } })
           act(room, player.id, { type: 'start', history: readHistory() })
-        } else if (!personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess && !lyricsGuess) {
+        } else if (!personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess && !lyricsGuess && !hangmanGuess) {
           act(room, player.id, {
             type: 'settings',
             settings: {
@@ -363,7 +367,7 @@ function useGame(authToken) {
         store('qc-session', null)
         entering.current = true
         ignoreState.current = false
-        const initialSettings = (!groupHome && !arcade && !personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess && !lyricsGuess)
+        const initialSettings = (!groupHome && !arcade && !personalityTest && !rentGuess && !geoGuess && !bacGuess && !bombGuess && !fillGuess && !lyricsGuess && !hangmanGuess)
           ? (blindGenres?.length
             ? { blindGenres, total, duration, blindClip, blindClipSeconds, blindMidStart, blindDecade, speedBonus: true }
             : {
@@ -376,7 +380,7 @@ function useGame(authToken) {
               })
           : undefined
         const client = (await connect()).connect()
-        const response = await request(client, 'enter', { mode, code, profile, settings: initialSettings, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration, groupHome, auth: authToken })
+        const response = await request(client, 'enter', { mode, code, profile, settings: initialSettings, personalityTest, arcade, rentGuess, rentTotal, rentDuration, rentMarket, rentBattle, geoGuess, geoTotal, geoDuration, geoMap, geoAllowSearch, bacGuess, bacRounds, bacDuration, bacBlitz, bombGuess, bombMode, bombLives, bombDuration, fillGuess, fillRounds, fillDuration, lyricsGuess, lyricsRounds, lyricsDuration, hangmanGuess, hangmanRounds, hangmanRevealEvery, hangmanCategory, groupHome, auth: authToken })
         if (socket.current !== client) return false
         session.current = { code: response.state.code, token: response.token }
         store('qc-session', session.current)
@@ -397,7 +401,7 @@ function useGame(authToken) {
 
   async function action(input) {
     setError('')
-    const preparingQuiz = input.type === 'prepare' && !input.personalityTest && !input.arcade && !input.rentGuess && !input.geoGuess && !input.bacGuess && !input.bombGuess && !input.fillGuess && !input.lyricsGuess
+    const preparingQuiz = input.type === 'prepare' && !input.personalityTest && !input.arcade && !input.rentGuess && !input.geoGuess && !input.bacGuess && !input.bombGuess && !input.fillGuess && !input.lyricsGuess && !input.hangmanGuess
     const startingWithHistory = !state?.personality && !state?.arcade && (
       input.type === 'start' || (input.type === 'ready' && state?.phase === 'lobby')
     )
@@ -558,8 +562,8 @@ function pickEggSpot(previous) {
 
 const HomeStickers = React.memo(function HomeStickers({ paused }) {
   const portrait = imageCatalog['timothee-chalamet']
-  const prefix = location.protocol === 'file:' ? './' : '/'
-  const soundSrc = `${prefix}chalamet.mp3`
+  const prefix = assetBase
+  const soundSrc = assetUrl('chalamet.mp3')
   const [open, setOpen] = useState(false)
   const [portraitSrc, setPortraitSrc] = useState(null)
   const [eggSpot, setEggSpot] = useState(() => pickEggSpot())
@@ -670,7 +674,7 @@ function OpenRooms({ game, profile, onClose }) {
     let cancelled = false
     async function load() {
       try {
-        const data = await fetch('/api/open-rooms').then((response) => response.json())
+        const data = await fetch(apiUrl('/api/open-rooms')).then((response) => response.json())
         if (!cancelled) setRooms(data.rooms ?? [])
       } catch {
         if (!cancelled) setError('Impossible de charger les salons ouverts.')
@@ -719,6 +723,7 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
     bomb: `${bombSyllables.length + bombThemes.length} défis`,
     fill: `${fillPrompts.length} phrases`,
     lyrics: `${lyricsPrompts.length} chansons`,
+    hangman: `${hangmanWords.length} mots`,
     intrus: `${questionCounts.intrus ?? 0} séries`,
     pixel: `${questionCounts.pixel ?? 0} images`,
     logos: `${questionCounts.logos ?? 0} logos`,
@@ -745,7 +750,7 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
         <span className="home-game-watermark"><Icon size={114} strokeWidth={1.35} /></span>
         <img
           className="home-game-bg"
-          src={`/image_mode_de_jeu/${id}.jpg`}
+          src={assetUrl(`image_mode_de_jeu/${id}.jpg`)}
           alt=""
           loading="lazy"
           onError={(event) => { event.currentTarget.style.display = 'none' }}
@@ -793,7 +798,7 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
         <div className="home-actions">
           {!group ? <>
             <button className="button primary home-cta" disabled={game.busy} onClick={() => openPrepare('quiz', undefined, true)}><Play size={18} fill="currentColor" /> Créer une partie</button>
-            <button className="button secondary home-cta" disabled={game.busy} onClick={openRooms}><Users size={17} /> Salons ouverts</button>
+            {IS_ONLINE && <button className="button secondary home-cta" disabled={game.busy} onClick={openRooms}><Users size={17} /> Salons ouverts</button>}
           </> : !group.groupHome ? (
             <button className="button primary home-cta" onClick={resumeGame}><Play size={18} fill="currentColor" /> Reprendre la partie</button>
           ) : canChoose && (
@@ -814,6 +819,10 @@ function Home({ game, profile, setProfile, photoBusy, openPrepare, openRooms, re
           <RoomPlayers state={group} action={game.action} reconnecting={game.reconnecting} loadAvatarPreview={game.loadAvatarPreview} />
           {group.selfId !== group.hostId && group.groupHome && <p className="wait-note"><span /> L’hôte choisit le prochain jeu.</p>}
           <ErrorText>{game.error}</ErrorText>
+        </section> : IS_ITCH && !IS_ONLINE ? <section className="home-join-card" aria-label="Version solo">
+          <div className="home-join-head"><h2 className="display">Version solo</h2><span className="home-join-tag"><Gamepad2 size={13} /> itch.io</span></div>
+          <p className="field-note">Cette version se joue en solo contre les bots. Choisis un mode et lance une partie.</p>
+          <button type="button" className="button primary w-full justify-center" disabled={game.busy} onClick={() => openPrepare('quiz', undefined, true)}><Play size={17} fill="currentColor" /> Choisir un jeu</button>
         </section> : <form className="home-join-card" onSubmit={(event) => { event.preventDefault(); game.enter('join', profile, { code }) }}>
           <div className="home-join-head">
             <h2 className="display">Rejoindre un salon</h2>
@@ -1243,7 +1252,7 @@ function RoomPlayers({ state, action, reconnecting, loadAvatarPreview }) {
 function Lobby({ state, game, onChangeGame, lastGame, onOpenLastGame }) {
   const { action, error } = game
   const host = state.selfId === state.hostId
-  const hasDedicatedIntro = Boolean(state.arcade || state.personality || state.rents || state.geo || state.bac || state.bomb || state.fill || state.lyrics)
+  const hasDedicatedIntro = Boolean(state.arcade || state.personality || state.rents || state.geo || state.bac || state.bomb || state.fill || state.lyrics || state.hangman)
   return <main className="page-width-wide game-page">
     <div className="game-heading"><h1 className="display">{state.local ? 'Partie solo' : 'Salon d’attente'}</h1></div>
     <div className="lobby-dashboard">
@@ -1257,10 +1266,10 @@ function Lobby({ state, game, onChangeGame, lastGame, onOpenLastGame }) {
           <span><strong>Salon ouvert</strong><small>{state.open !== false ? 'Visible dans « Salons ouverts », tout le monde peut rejoindre.' : 'Privé : on ne peut rejoindre qu’avec le code.'}</small></span>
         </label>}
         <ErrorText>{error}</ErrorText>
-        {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? (state.rents.market?.id === 'items' ? 'Lancer Le Juste Prix' : 'Lancer Devine le Loyer') : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : state.bomb ? 'Lancer La Bombe' : state.fill ? 'Lancer Complète la Phrase' : 'Lancer la partie'}</button>
+        {state.local ? <button className="button primary w-full justify-center mt-5" onClick={() => action({ type: 'start' })}><Play size={19} fill="currentColor" /> {state.personality ? 'Lancer le questionnaire' : state.rents ? (state.rents.market?.id === 'items' ? 'Lancer Le Juste Prix' : 'Lancer Devine le Loyer') : state.geo ? 'Lancer Où suis-je ?' : state.bac ? 'Lancer le Petit Bac' : state.bomb ? 'Lancer La Bombe' : state.fill ? 'Lancer Complète la Phrase' : state.hangman ? 'Lancer Le Pendu' : 'Lancer la partie'}</button>
           : <>
               <ReadyControl key={state.ready?.key} ready={state.ready} action={action} reconnecting={game.reconnecting} note={state.players.length < 2 ? 'Il faut au moins 2 joueurs' : 'Départ dès que tout le monde est prêt'} />
-              {host && (state.arcade || state.personality || state.rents || state.geo || state.bac || state.bomb || state.fill || state.lyrics) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
+              {host && (state.arcade || state.personality || state.rents || state.geo || state.bac || state.bomb || state.fill || state.lyrics || state.hangman) && <button className="button secondary w-full justify-center mt-3" type="button" onClick={onChangeGame}><Shuffle size={15} /> Changer de jeu</button>}
             </>}
         {lastGame?.state && (
           <button className="button secondary w-full justify-center mt-3" type="button" onClick={onOpenLastGame}>
@@ -1272,7 +1281,7 @@ function Lobby({ state, game, onChangeGame, lastGame, onOpenLastGame }) {
       </div>
       <div className="lobby-side">
         {!hasDedicatedIntro && <ModeRules state={state} />}
-        {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : state.bac ? <BacIntro state={state} /> : state.bomb ? <BombIntro state={state} /> : state.fill ? <FillIntro state={state} /> : state.lyrics ? <LyricsIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
+        {state.arcade ? <ArcadeIntro /> : state.personality ? <PersonalityIntro testId={state.personality.testId} /> : state.rents ? <RentGuessIntro state={state} /> : state.geo ? <GeoGuessIntro state={state} /> : state.bac ? <BacIntro state={state} /> : state.bomb ? <BombIntro state={state} /> : state.fill ? <FillIntro state={state} /> : state.lyrics ? <LyricsIntro state={state} /> : state.hangman ? <HangmanIntro state={state} /> : <Settings state={state} action={action} host={host} onChangeGame={onChangeGame} />}
       </div>
     </div>
   </main>
@@ -1287,13 +1296,18 @@ function VoteBars({ percentages, choices, correct }) {
 function localMediaPaths(file) {
   if (!file) return []
   const served = file.startsWith('quiz-assets/') ? file : 'media/' + file
-  if (location.protocol === 'file:') return ['./' + served, './public/' + served]
+  if (location.protocol === 'file:') return [assetUrl(served), assetUrl('public/' + served)]
   // Les versions allégées sont prioritaires ; si elles n'existent pas encore,
   // le navigateur bascule sur l'original via onError.
   if (served.startsWith('media/')) {
-    return ['/media-optimized/' + served.slice('media/'.length), '/' + served]
+    return [assetUrl('media-optimized/' + served.slice('media/'.length)), assetUrl(served)]
   }
-  return ['/' + served]
+  if (served.startsWith('quiz-assets/')) {
+    // Les portraits de la catégorie X sont rangés sous public/media : on tente
+    // la version optimisée puis l’original avant l’ancien chemin public/quiz-assets.
+    return [assetUrl('media-optimized/' + served), assetUrl('media/' + served), assetUrl(served)]
+  }
+  return [assetUrl(served)]
 }
 
 function ImageReference({ image, multiple, reveal }) {
@@ -1368,7 +1382,7 @@ const sourceImageCache = new Map()
 function PixelImage({ media, ratio }) {
   const rawSrc = pixelImageSource(media)
   // Une ligne Pixel peut pointer vers une URL ou un fichier local /media-…
-  const src = rawSrc?.startsWith('/media') && location.protocol === 'file:' ? '.' + rawSrc : rawSrc
+  const src = rawSrc ? assetUrl(rawSrc) : rawSrc
   const canvasRef = useRef(null)
   const loadedRef = useRef(null)
   const [ready, setReady] = useState(false)
@@ -1464,7 +1478,7 @@ function useSourceImage(source) {
             return
           }
         }
-        const preview = await fetch('/api/og-image?url=' + encodeURIComponent(source), { signal: AbortSignal.timeout(8000) })
+        const preview = await fetch(apiUrl('/api/og-image?url=' + encodeURIComponent(source)), { signal: AbortSignal.timeout(8000) })
           .then((response) => response.json())
           .catch(() => ({ ok: false }))
         if (preview?.ok && typeof preview.image === 'string' && directImagePattern.test(preview.image)) {
@@ -2038,6 +2052,7 @@ function LastGameRecap({ lastGame, onClose, returnLabel }) {
       {phase === 'bomb-final' && <BombResults state={replayState} action={noopAction} leave={onClose} error="" />}
       {phase === 'fill-final' && <FillResults state={replayState} action={noopAction} leave={onClose} error="" />}
       {phase === 'lyrics-final' && <LyricsResults state={replayState} action={noopAction} leave={onClose} error="" />}
+      {phase === 'hangman-final' && <HangmanResults state={replayState} action={noopAction} leave={onClose} error="" />}
       {phase === 'geo-final' && <GeoGuessResults state={replayState} action={noopAction} leave={onClose} error="" />}
     </div>
   )
@@ -2062,7 +2077,7 @@ function App() {
     else if (phase === 'reveal') {
       if (state.personal?.correct === true) playCorrect()
       else if (state.personal?.correct === false) playWrong()
-    } else if (['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'personality-final', 'arcade-final'].includes(phase)) {
+    } else if (['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'hangman-final', 'personality-final', 'arcade-final'].includes(phase)) {
       playWin()
     }
   }, [state?.phase, state?.personal?.correct])
@@ -2070,6 +2085,7 @@ function App() {
   const [photoBusy, setPhotoBusy] = useState(false)
   const [code, setCode] = useState(codeFromUrl)
   const [modal, setModal] = useState('')
+  const profileReturn = useRef('')
   const [reportTarget, setReportTarget] = useState(null)
   const [leaderboardOpen, setLeaderboardOpen] = useState(false)
   const [groupPreview, setGroupPreview] = useState(false)
@@ -2111,6 +2127,13 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const donateByCard = async () => {
+    // Sur itch.io, le jeu tourne dans une iframe : Stripe refuse d’y être affiché.
+    // On ouvre donc un onglet avant l’appel API pour ne pas perdre le clic utilisateur.
+    const payTab = IS_ITCH ? window.open('about:blank', '_blank') : null
+    if (IS_ITCH && !payTab) {
+      setDonationError('Autorise les pop-ups pour payer par carte, ou utilise PayPal.')
+      return
+    }
     setDonationBusy(true)
     setDonationError('')
     try {
@@ -2122,8 +2145,15 @@ function App() {
           donorLink: Number(donationAmount) >= 10 ? donorLink.trim() : '',
         }),
       })
-      window.location.href = data.url
+      if (payTab) {
+        try { payTab.opener = null } catch { /* cross-origin */ }
+        payTab.location.replace(data.url)
+        setDonationBusy(false)
+      } else {
+        window.location.href = data.url
+      }
     } catch (error) {
+      if (payTab) payTab.close()
       setDonationError(error?.message || 'Paiement par carte indisponible pour l’instant.')
       setDonationBusy(false)
     }
@@ -2190,7 +2220,7 @@ function App() {
   const [quizSpeedBonus, setQuizSpeedBonus] = useState(defaultSettings.speedBonus)
   const [quizTyped, setQuizTyped] = useState(false)
   const [logosHardcore, setLogosHardcore] = useState(defaultSettings.logosHardcore)
-  const [playWith, setPlayWith] = useState('friends')
+  const [playWith, setPlayWith] = useState(IS_ITCH ? 'solo' : 'friends')
   const [personalityTest, setPersonalityTest] = useState('bizarre')
   const [blindSelection, setBlindSelection] = useState(blindGenreIds.slice())
   const [blindTotal, setBlindTotal] = useState(10)
@@ -2213,6 +2243,9 @@ function App() {
   const [fillDuration, setFillDuration] = useState(fillDefaults.duration)
   const [lyricsRounds, setLyricsRounds] = useState(lyricsDefaults.rounds)
   const [lyricsDuration, setLyricsDuration] = useState(lyricsDefaults.duration)
+  const [hangmanRounds, setHangmanRounds] = useState(hangmanDefaults.rounds)
+  const [hangmanRevealEvery, setHangmanRevealEvery] = useState(hangmanDefaults.revealEvery)
+  const [hangmanCategory, setHangmanCategory] = useState(hangmanDefaults.category)
   const [geoTotal, setGeoTotal] = useState(geoDefaults.total)
   const [geoDuration, setGeoDuration] = useState(geoDefaults.duration)
   const [geoMap, setGeoMap] = useState(geoDefaults.map)
@@ -2236,6 +2269,7 @@ function App() {
       bombThemes.length +
       fillPrompts.length +
       lyricsPrompts.length +
+      hangmanWords.length +
       (questionCounts.intrus ?? 0) +
       (questionCounts.pixel ?? 0) +
       (questionCounts.logos ?? 0) +
@@ -2354,6 +2388,7 @@ function App() {
   const isBombSetup = isSetup && prepareMode === 'bomb'
   const isFillSetup = isSetup && prepareMode === 'fill'
   const isLyricsSetup = isSetup && prepareMode === 'lyrics'
+  const isHangmanSetup = isSetup && prepareMode === 'hangman'
   const isPriceSetup = isSetup && prepareMode === 'price'
   const isIntrusSetup = isSetup && prepareMode === 'intrus'
   const isPixelSetup = isSetup && prepareMode === 'pixel'
@@ -2368,6 +2403,7 @@ function App() {
     bomb: bombSyllables.length + bombThemes.length,
     fill: fillPrompts.length,
     lyrics: lyricsPrompts.length,
+    hangman: hangmanWords.length,
     intrus: questionCounts.intrus ?? 0,
     pixel: questionCounts.pixel ?? 0,
     logos: questionCounts.logos ?? 0,
@@ -2383,6 +2419,7 @@ function App() {
     bomb: `${modeCounts.bomb} défis`,
     fill: `${modeCounts.fill} phrases`,
     lyrics: `${modeCounts.lyrics} chansons`,
+    hangman: `${modeCounts.hangman} mots`,
     intrus: `${modeCounts.intrus} séries`,
     pixel: `${modeCounts.pixel} images`,
     logos: `${modeCounts.logos} logos`,
@@ -2462,6 +2499,7 @@ function App() {
     : state?.bomb ? 'bomb'
     : state?.fill ? 'fill'
     : state?.lyrics ? 'lyrics'
+    : state?.hangman ? 'hangman'
     : state?.personality ? 'personality'
     : state?.settings?.blindGenres?.length ? 'blind'
     : (state?.settings?.themes?.length === 1 && state.settings.themes[0] === 'intrus') ? 'intrus'
@@ -2476,6 +2514,7 @@ function App() {
       : state.bomb ? 'bomb'
       : state.fill ? 'fill'
       : state.lyrics ? 'lyrics'
+      : state.hangman ? 'hangman'
       : state.personality ? 'personality'
       : state.arcade ? 'arcade'
       : state.settings?.blindGenres?.length ? 'blind'
@@ -2485,7 +2524,7 @@ function App() {
     if (NEW_GAME_MODES.has(startedMode) && !(Number(account.seenQuestions?.[`mode:${startedMode}`]) > 0)) {
       account.markQuestionSeen(`mode:${startedMode}`)
     }
-  }, [state?.phase, state?.groupHome, state?.rents, state?.geo, state?.bac, state?.bomb, state?.personality, state?.arcade, state?.settings, account.seenQuestions, account.markQuestionSeen])
+  }, [state?.phase, state?.groupHome, state?.rents, state?.geo, state?.bac, state?.bomb, state?.personality, state?.arcade, state?.hangman, state?.settings, account.seenQuestions, account.markQuestionSeen])
   const canChooseArcade = !state || (state.groupHome && onlineHost)
   const [lastGame, setLastGame] = useState(() => stored(lastGameKey, null, 'localStorage'))
   const [viewingLastGame, setViewingLastGame] = useState(false)
@@ -2562,7 +2601,7 @@ function App() {
   }, [modal])
   const submittedSolo = useRef(false)
   useEffect(() => {
-    const finalPhases = ['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'personality-final', 'arcade-final']
+    const finalPhases = ['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'hangman-final', 'personality-final', 'arcade-final']
     if (!finalPhases.includes(state?.phase)) { submittedSolo.current = false; return }
     if (submittedSolo.current || !state.local || !account.session) return
     const mode = state.rents ? (state.rents.market === 'items' ? 'price' : 'rent')
@@ -2571,6 +2610,7 @@ function App() {
       : state.bomb ? 'bomb'
       : state.fill ? 'fill'
       : state.lyrics ? 'lyrics'
+      : state.hangman ? 'hangman'
       : state.personality ? 'personality'
       : state.arcade ? 'arcade'
       : state.settings.blindGenres?.length ? 'blind'
@@ -2578,6 +2618,8 @@ function App() {
       : (state.settings?.themes?.length === 1 && state.settings.themes[0] === 'pixel') ? 'pixel'
       : (state.settings?.themes?.length === 1 && state.settings.themes[0] === 'logos') ? 'logos'
       : 'quiz'
+    // Le Pendu n'a pas encore de colonnes de statistiques dédiées.
+    if (mode === 'hangman') { submittedSolo.current = true; return }
     const self = state.ranking.find((player) => player.id === state.selfId)
     const arcadeRanking = state.arcade?.frame?.snakes
       ? [...state.arcade.frame.snakes].sort((a, b) => Number(b.connected) - Number(a.connected) || b.score - a.score)
@@ -2736,7 +2778,15 @@ function App() {
     if (profile.name.trim() && !photoBusy) game.enter('create', profile, { groupHome: true })
     else setModal('create')
   }
-  const openProfile = () => setModal(account.session ? 'profile' : 'account')
+  const openProfile = () => {
+    if (IS_ITCH) {
+      profileReturn.current = modal
+      setModal('local-profile')
+      return
+    }
+    setModal(account.session ? 'profile' : 'account')
+  }
+  const closeLocalProfile = () => setModal(profileReturn.current || '')
   const leave = async () => {
     dismissedFinalRef.current = true
     setViewingLastGame(false)
@@ -2803,6 +2853,7 @@ function App() {
       : isBombSetup ? { bombGuess: true, bombMode, bombLives, bombDuration }
       : isFillSetup ? { fillGuess: true, fillRounds, fillDuration }
       : isLyricsSetup ? { lyricsGuess: true, lyricsRounds, lyricsDuration }
+      : isHangmanSetup ? { hangmanGuess: true, hangmanRounds, hangmanRevealEvery, hangmanCategory }
       : isPriceSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket: 'items', rentBattle: false }
       : isIntrusSetup ? { themes: ['intrus'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
       : isPixelSetup ? { themes: ['pixel'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
@@ -2817,6 +2868,7 @@ function App() {
         : isBombSetup ? { bombGuess: true, bombMode, bombLives, bombDuration }
         : isFillSetup ? { fillGuess: true, fillRounds, fillDuration }
         : isLyricsSetup ? { lyricsGuess: true, lyricsRounds, lyricsDuration }
+        : isHangmanSetup ? { hangmanGuess: true, hangmanRounds, hangmanRevealEvery, hangmanCategory }
         : isPriceSetup ? { rentGuess: true, rentTotal, rentDuration, rentMarket: 'items', rentBattle: false }
         : isIntrusSetup ? { themes: ['intrus'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
         : isPixelSetup ? { themes: ['pixel'], total: quizTotal, duration: quizDuration, speedBonus: quizSpeedBonus, typedAnswer: quizTyped }
@@ -2866,18 +2918,18 @@ function App() {
       </svg>
       <button className="home-link" aria-label="La Bande de Quiz, accueil" onClick={goHome}><Logo /></button>
       <div className="header-actions">
-        <div className="header-account">
+        {IS_ONLINE && <div className="header-account">
           <AccountButton
             session={account.session}
             status={state?.local ? { label: 'En solo', tone: 'solo' } : { label: 'En ligne', tone: 'online' }}
             onOpen={() => setModal('account')}
           />
-        </div>
+        </div>}
         <nav className="header-nav" aria-label="Navigation principale">
-        <button className="header-help leaderboard-button" data-active={leaderboardOpen || undefined} onClick={() => { setLeaderboardOpen(true); window.scrollTo(0, 0) }} aria-label="Classement" title="Classement"><Trophy size={17} /><span>Classement</span></button>
-        <button type="button" className="header-help support-button" onClick={() => setModal('support')} aria-label="Soutenir le site" title="Soutenir le site"><HeartHandshake size={17} /><span>Soutenir</span></button>
-        {account.session?.player?.role === 'admin' && <button className="header-help roles-button" onClick={() => setModal('roles')} aria-label="Design des rôles" title="Design des rôles"><Sparkles size={17} /><span>Rôles</span></button>}
-        {isOwnerAdmin && (
+        {IS_ONLINE && <button className="header-help leaderboard-button" data-active={leaderboardOpen || undefined} onClick={() => { setLeaderboardOpen(true); window.scrollTo(0, 0) }} aria-label="Classement" title="Classement"><Trophy size={17} /><span>Classement</span></button>}
+        {IS_ONLINE && <button type="button" className="header-help support-button" onClick={() => setModal('support')} aria-label="Soutenir le site" title="Soutenir le site"><HeartHandshake size={17} /><span>Soutenir</span></button>}
+        {!IS_ITCH && account.session?.player?.role === 'admin' && <button className="header-help roles-button" onClick={() => setModal('roles')} aria-label="Design des rôles" title="Design des rôles"><Sparkles size={17} /><span>Rôles</span></button>}
+        {!IS_ITCH && isOwnerAdmin && (
           <a href="/malbroye" className="header-help reports-nav-button" aria-label="Demande de modif" title="Demande de modif">
             <Flag size={16} />
             <span>Demande de modif</span>
@@ -2912,8 +2964,8 @@ function App() {
     {blindAudio.hostElement}
     {leaderboardOpen ? <LeaderboardPage account={account} onClose={() => setLeaderboardOpen(false)} /> : (viewingLastGame && lastGame?.state) ? <LastGameRecap lastGame={lastGame} onClose={closeLastGame} returnLabel={online && !showingHome ? 'Retour au salon' : 'Retour à l’accueil'} /> : showingHome ? <Home game={game} group={online ? state : null} resumeGame={() => { setGroupPreview(false); window.scrollTo(0, 0) }} {...{ profile, setProfile, photoBusy, setPhotoBusy, code, setCode, openPrepare, openCreate, openProfile }} seenQuestions={account.seenQuestions} openRooms={() => setModal('rooms')} lastGame={lastGame} onOpenLastGame={openLastGame} /> : <>
     {state?.phase === 'lobby' && <Lobby state={state} game={game} onChangeGame={() => openPrepare(activeMode, undefined, true)} lastGame={lastGame} onOpenLastGame={openLastGame} />}
-    {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} onReport={setReportTarget} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} blindAudio={blindAudio} />}
-    {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} onReport={setReportTarget} blindAudio={blindAudio} />}
+    {state?.phase === 'question' && <Question state={state} action={game.action} clockOffset={game.clockOffset} error={game.error} reconnecting={game.reconnecting} speech={speech} onReport={IS_ITCH ? undefined : setReportTarget} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} blindAudio={blindAudio} />}
+    {state?.phase === 'reveal' && <Reveal state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} onReport={IS_ITCH ? undefined : setReportTarget} blindAudio={blindAudio} />}
     {state?.phase === 'final' && <Final state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'personality' && <PersonalityRound state={state} action={game.action} reconnecting={game.reconnecting} speech={speech} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'personality-final' && <PersonalityResults state={state} action={game.action} leave={goHome} error={game.error} />}
@@ -2934,18 +2986,21 @@ function App() {
     {(state?.phase === 'lyrics' || state?.phase === 'lyrics-vote') && <LyricsRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'lyrics-reveal' && <LyricsReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'lyrics-final' && <LyricsResults state={state} action={game.action} leave={goHome} error={game.error} />}
+    {state?.phase === 'hangman' && <HangmanRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} />}
+    {state?.phase === 'hangman-reveal' && <HangmanReveal state={state} action={game.action} clockOffset={game.clockOffset} leave={goHome} error={game.error} />}
+    {state?.phase === 'hangman-final' && <HangmanResults state={state} action={game.action} leave={goHome} error={game.error} />}
     {state?.phase === 'geo' && <GeoGuessRound state={state} action={game.action} clockOffset={game.clockOffset} reconnecting={game.reconnecting} error={game.error} seenQuestions={account.seenQuestions} markQuestionSeen={account.markQuestionSeen} />}
     {state?.phase === 'geo-reveal' && <GeoGuessReveal state={state} action={game.action} reconnecting={game.reconnecting} error={game.error} />}
     {state?.phase === 'geo-final' && <GeoGuessResults state={state} action={game.action} leave={goHome} error={game.error} />}
     </>}
     {online && state.phase !== 'lobby' && <RoomChatDock key={state.code} selfId={state.selfId} players={state.players} messages={game.chat} send={game.sendChat} reconnecting={game.reconnecting} />}
     {showingFooter && <footer className="site-footer page-width"><Logo />
-      <button type="button" className="whatsnew-trigger" onClick={() => setReportTarget(state?.question ? { kind: 'question', question: state.question } : { kind: 'feedback' })}><Flag size={14} /> Signaler / suggérer</button>
+      {!IS_ITCH && <button type="button" className="whatsnew-trigger" onClick={() => setReportTarget(state?.question ? { kind: 'question', question: state.question } : { kind: 'feedback' })}><Flag size={14} /> Signaler / suggérer</button>}
       <button type="button" className="whatsnew-trigger" onClick={() => setWhatsNew(true)}><Sparkles size={14} /> Nouveautés</button>
       {canChooseArcade && <button className="arcade-trigger" type="button" aria-label="Ouvrir l’arcade secrète" title="Arcade secrète" disabled={game.busy || game.reconnecting} onClick={() => { game.clearError(); setModal('arcade') }}><Gamepad2 size={18} /></button>}
-      <nav className="footer-legal" aria-label="Informations légales">
+      {!IS_ITCH && <nav className="footer-legal" aria-label="Informations légales">
         {legalSections.map((section) => <a key={section.key} href={section.path}>{section.label}</a>)}
-      </nav>
+      </nav>}
       <p>Créé par <a href="https://www.malbroye.fr" target="_blank" rel="noopener noreferrer">Malbroye Studio</a> · Florian Diart</p>
     </footer>}
     {showingHome && !leaderboardOpen && appUpdatedLabel && (
@@ -2985,7 +3040,7 @@ function App() {
       {!pickMode && <>
 
       <div className="creator-body">
-      {isSetup && !inOnlineLobby && <div className="creator-field">
+      {isSetup && !inOnlineLobby && IS_ONLINE && <div className="creator-field">
         <span className="creator-label">Avec qui ?</span>
         <div className="creator-pair">
           <button type="button" className="creator-choice" aria-pressed={playWith === 'friends'} onClick={() => setPlayWith('friends')}>
@@ -3064,6 +3119,7 @@ function App() {
       {isBombSetup && <BombSetup mode={bombMode} setMode={setBombMode} lives={bombLives} setLives={setBombLives} duration={bombDuration} setDuration={setBombDuration} />}
       {isFillSetup && <FillSetup rounds={fillRounds} setRounds={setFillRounds} duration={fillDuration} setDuration={setFillDuration} />}
       {isLyricsSetup && <LyricsSetup rounds={lyricsRounds} setRounds={setLyricsRounds} duration={lyricsDuration} setDuration={setLyricsDuration} />}
+      {isHangmanSetup && <HangmanSetup rounds={hangmanRounds} setRounds={setHangmanRounds} revealEvery={hangmanRevealEvery} setRevealEvery={setHangmanRevealEvery} category={hangmanCategory} setCategory={setHangmanCategory} />}
       {isPriceSetup && <RentGuessSetup total={rentTotal} setTotal={setRentTotal} duration={rentDuration} setDuration={setRentDuration} available={rentPoolSize('items')} markets={rentAvailableMarkets.filter((market) => market.id === 'items')} market={'items'} setMarket={() => {}} battle={false} setBattle={() => {}} />}
       {isIntrusSetup && <div className="creator-fields">
         <p className="field-note">Quatre éléments s’affichent, un seul n’a rien à faire avec les autres. Repère-le le plus vite possible ! {questionCounts.intrus ?? 0} séries disponibles.</p>
@@ -3143,7 +3199,7 @@ function App() {
 
       <ErrorText>{game.error}</ErrorText>
       <button className="button primary w-full justify-center creator-submit" disabled={game.busy || photoBusy || game.reconnecting || (isBlindTestSetup && !blindSelection.length) || (isRentSetup && rentAvailable === 0) || (isPriceSetup && rentPoolSize('items') === 0)}>
-        {isArcadeSetup ? <Gamepad2 size={18} /> : isPersonalitySetup ? <HeartHandshake size={18} /> : isBlindTestSetup ? <Disc3 size={18} /> : isBacSetup ? <PenLine size={18} /> : isIntrusSetup ? <Eye size={18} /> : isPixelSetup ? <LayoutGrid size={18} /> : isLogosSetup ? <Award size={18} /> : isRentSetup || isPriceSetup ? <Banknote size={18} /> : isGeoSetup ? <Compass size={18} /> : <Play size={18} fill="currentColor" />}
+        {isArcadeSetup ? <Gamepad2 size={18} /> : isPersonalitySetup ? <HeartHandshake size={18} /> : isBlindTestSetup ? <Disc3 size={18} /> : isBacSetup ? <PenLine size={18} /> : isHangmanSetup ? <Puzzle size={18} /> : isIntrusSetup ? <Eye size={18} /> : isPixelSetup ? <LayoutGrid size={18} /> : isLogosSetup ? <Award size={18} /> : isRentSetup || isPriceSetup ? <Banknote size={18} /> : isGeoSetup ? <Compass size={18} /> : <Play size={18} fill="currentColor" />}
         {game.busy ? 'Connexion…'
           : inOnlineLobby ? 'Valider ce jeu'
           : isArcadeSetup ? 'Créer l’arène'
@@ -3231,7 +3287,7 @@ function App() {
           ))}
         </ul>
         <p className="field-note">Dès 5 € : badge donateur 💖. Dès 10 € : badge Top donateur 💎 et place dans le classement des donateurs (les premiers à avoir soutenu en tête). Ces avantages sont activés <strong>manuellement sous 24 h à 48 h</strong> selon mes disponibilités. Pense à indiquer l’adresse e-mail de ton compte Google après ton don.</p>
-        <p className="field-note support-legal-note">En soutenant le site, tu acceptes les <a href="/cgv" target="_blank" rel="noopener noreferrer">conditions de vente</a> (participation à l’activité de Malbroye Studio, <strong>sans reçu fiscal</strong>). Un souci de paiement ? <a href="/contact" target="_blank" rel="noopener noreferrer">Écris-nous</a>.</p>
+        <p className="field-note support-legal-note">En soutenant le site, tu acceptes les <a href={apiUrl('/cgv')} target="_blank" rel="noopener noreferrer">conditions de vente</a> (participation à l’activité de Malbroye Studio, <strong>sans reçu fiscal</strong>). Un souci de paiement ? <a href={apiUrl('/contact')} target="_blank" rel="noopener noreferrer">Écris-nous</a>.</p>
       </div>
     </Modal>}
     {modal === 'settings' && <Modal close={close} title="Options"><SettingsPanel settings={settingsState.settings} update={settingsState.update} reset={settingsState.reset} /></Modal>}
@@ -3239,6 +3295,15 @@ function App() {
       <p className="modal-message">{onlineHost ? 'Tous les joueurs seront renvoyés à l’accueil.' : 'Tu vas retourner à l’accueil.'}</p>
       <ErrorText>{game.error}</ErrorText>
       <div className="flex flex-wrap gap-3"><button className="button secondary" onClick={close} disabled={game.leaving}>Rester</button><button className="button primary" onClick={leave} disabled={game.leaving}>{onlineHost ? 'Fermer le salon' : 'Quitter'}</button></div>
+    </Modal>}
+    {modal === 'local-profile' && <Modal close={closeLocalProfile} title="Mon profil">
+      <div className="local-profile">
+        <p className="field-note">Choisis ton avatar. Ton pseudo se modifie dans la barre de création.</p>
+        <div className="local-avatar-grid">
+          {avatars.map((avatar) => <button key={avatar} type="button" className="local-avatar-choice" aria-pressed={profile.avatar === avatar} onClick={() => setProfile({ ...profile, avatar, photo: undefined })}><span aria-hidden="true">{avatar}</span></button>)}
+        </div>
+        <button type="button" className="button primary w-full justify-center" onClick={closeLocalProfile}>C’est bon</button>
+      </div>
     </Modal>}
     {modal === 'account' && <Modal close={close} title="Mon profil & classement" className="account-modal"><AccountPanel account={account} /></Modal>}
     {modal === 'profile' && account.session && <Backdrop onClose={close} label="Personnaliser mon profil" cardClassName="profile-editor-modal">

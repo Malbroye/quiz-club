@@ -3,8 +3,8 @@ import { AlertTriangle, Check, Flag, MessageCircle, RefreshCw, ShieldCheck, Spar
 import { questions as allQuestions } from '../shared/questions.js'
 import { Backdrop } from './backdrop.jsx'
 import { AdminPanel, DonationAdmin, DonorLinksAdmin, GoogleSignInButton } from './account.jsx'
+import { assetUrl } from './app-env.js'
 import './report.css'
-
 // Motifs proposés selon le type de signalement.
 const QUESTION_REASONS = ['Mauvaise réponse', 'Question mal formulée', 'Image incorrecte', 'Faute d’orthographe', 'Autre']
 const FEEDBACK_REASONS = ['Problème d’affichage', 'Bug', 'Suggestion', 'Autre']
@@ -304,12 +304,12 @@ export function AdminReports({ account }) {
           {details?.images ? (
             <div className="admin-report-media-grid">
               {details.images.map((src, idx) => (
-                <img key={idx} src={src.startsWith('http') ? src : `/${src.replace(/^\/+/, '')}`} alt="" loading="lazy" />
+                <img key={idx} src={assetUrl(src)} alt="" loading="lazy" />
               ))}
             </div>
           ) : details?.image && (
             <div className="admin-report-media">
-              <img src={details.image.startsWith('http') ? details.image : `/${details.image.replace(/^\/+/, '')}`} alt="" loading="lazy" />
+              <img src={assetUrl(details.image)} alt="" loading="lazy" />
             </div>
           )}
           {details?.blind && (

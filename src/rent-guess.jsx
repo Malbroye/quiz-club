@@ -11,6 +11,7 @@ import {
 import { PlayerAvatar, PlayerName } from './profile.jsx'
 import { ReadyControl } from './ready.jsx'
 import { SeenPill } from './account.jsx'
+import { assetUrl } from './app-env.js'
 import { RulesCard } from './lobby-rules.jsx'
 import './rent-guess.css'
 
@@ -20,7 +21,10 @@ function mediaSrc(file) {
   if (!file) return ''
   if (/^https?:\/\//i.test(file)) return file
   const served = file.startsWith('quiz-assets/') ? file : 'media/' + file
-  return location.protocol === 'file:' ? './' + served : '/' + served
+  // Les photos d'annonces ne sont pas dans media-optimized : on garde l'original.
+  if (served.startsWith('media/rents/')) return assetUrl(served)
+  if (served.startsWith('media/')) return assetUrl('media-optimized/' + served.slice('media/'.length))
+  return assetUrl(served)
 }
 
 function mapEmbed({ latitude, longitude }, zoom = 16) {

@@ -1,6 +1,6 @@
 # La Bande de Quiz
 
-Quiz multijoueur en français. Crée un salon pour jouer à 2-24, ou joue contre Pixel, Mochi et Glitch. La banque couvre huit thèmes et propose un quiz illustré, plus sept modes : Quiz, Blind test, **Petit Bac**, **L'Intrus**, **Pixel**, **Le Juste Prix**, Devine le Loyer, Où suis-je ?, les Tests et l'arcade secrète.
+Quiz multijoueur en français. Crée un salon pour jouer à 2-24, ou joue contre Pixel, Mochi et Glitch. La banque couvre huit thèmes et propose un quiz illustré, plus sept modes : Quiz, Blind test, **Petit Bac**, **L'Intrus**, **Pixel**, **Le Pendu**, **Le Juste Prix**, Devine le Loyer, Où suis-je ?, les Tests et l'arcade secrète.
 
 Les règles détaillées des quatre nouveaux modes — **Petit Bac**, **Pixel**, **L'Intrus** et **Le Juste Prix** — avec leur barème et des exemples complets, sont dans [docs/nouveaux-modes.md](docs/nouveaux-modes.md).
 
@@ -38,6 +38,48 @@ Les règles détaillées des quatre nouveaux modes — **Petit Bac**, **Pixel**,
 3. Attends que le service soit prêt, puis ouvre son adresse `onrender.com`. Crée un salon depuis cette adresse et partage le lien d'invitation.
 
 Après une période d'inactivité, le premier chargement peut prendre environ une minute. Les salons en cours sont conservés en mémoire et disparaissent au redémarrage du service.
+
+### Exporter une version jouable sur itch.io
+
+Le build itch produit un ZIP statique, mais il garde les **salons multijoueurs**, le **classement** et le bouton **Soutenir** (dons Stripe/PayPal) en appelant ton serveur Node déployé en HTTPS. Par défaut, ce serveur est `https://www.boulard.site` : les médias et le code restent dans le ZIP (servis par itch.io), seules l’API et Socket.IO passent par Railway. Sur itch, Stripe s’ouvre dans un nouvel onglet et le retour après paiement se fait sur `https://www.boulard.site/?don=merci`.
+
+```sh
+npm run build:itch
+```
+
+La commande compile le site, prépare les médias, crée `release/quiz-club-itch.zip`, puis vérifie l’archive avec `check:itch`. Le fichier `index.html` est à la racine de l’archive.
+
+> **N’envoie pas `Quiz-Club.zip`** (à la racine du projet) : c’est l’archive des sources, pas le jeu. Le bon fichier est `release/quiz-club-itch.zip` (environ 43 Mo).
+
+**Avant de publier**, déploie la dernière version du serveur sur Railway : `server/index.js` autorise désormais les origines itch.io (CORS pour `/api` et Socket.IO). Sans ce déploiement, les appels réseau du ZIP seront bloqués par le navigateur.
+
+Sur itch.io, crée un jeu puis :
+
+1. **Kind of game** : choisis **HTML**.
+2. **Uploads** : envoie `release/quiz-club-itch.zip`, puis coche **« This file will be played in the browser »**. C’est l’étape indispensable : sans cette case, itch.io traite le ZIP comme un simple téléchargement et affiche « Failed to find index.html ».
+3. **Embed options** : choisis **Embed in page** (1280 × 720) ou **Click to launch in fullscreen**, puis **Save & view page**.
+
+**Connexion Google** : dans la console Google Cloud (client OAuth utilisé par le site), ajoute `https://html-classic.itch.zone` et `https://html.itch.zone` aux **Authorized JavaScript origins**. Sans ça, le bouton « Connexion » affiche une erreur dans l’iframe et les joueurs itch ne peuvent pas envoyer leurs scores. Les salons et le classement en lecture fonctionnent sans compte.
+
+Pour produire une version **100 % solo** (sans backend), force une origine vide :
+
+```sh
+# PowerShell
+$env:VITE_ONLINE_ORIGIN=''; npm run build:itch
+# Bash / zsh
+VITE_ONLINE_ORIGIN='' npm run build:itch
+```
+
+Pour tester le rendu localement, lance le serveur puis sers le dossier (ne double-clique pas `index.html`, les modules ES sont bloqués en `file://`) :
+
+```sh
+npm start            # API + Socket.IO sur http://localhost:3001
+npm run preview:itch # ZIP itch sur http://localhost:4173
+```
+
+`npm run check:itch` peut être relancé seul pour vérifier un ZIP existant : index.html à la racine, moins de 1 000 fichiers, chemins de moins de 240 caractères, moins de 500 Mo et chemins relatifs.
+
+Pour respecter la limite d’itch.io de 1 000 fichiers, seules 80 annonces de **Devine le Loyer** et leurs photos sont incluses dans cette version. Tous les autres modes restent disponibles.
 
 ### Enregistrer les salons dans SQLite
 

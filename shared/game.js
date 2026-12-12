@@ -4,6 +4,7 @@ import { actArcade, arcadeFrame, arcadeLimit } from './arcade.js'
 import { actRents, createRentsState, rentsView, tickRents } from './rents.js'
 import { actBac, bacView, createBacState, tickBac } from './bac.js'
 import { actBomb, bombView, createBombState, tickBomb } from './bomb.js'
+import { actHangman, createHangmanState, hangmanView, tickHangman } from './hangman.js'
 import { actFill, createFillState, fillView, tickFill } from './fill.js'
 import { actLyrics, createLyricsState, lyricsView, tickLyrics } from './lyrics.js'
 import { actGeo, createGeoState, geoView, tickGeo } from './geo.js'
@@ -463,10 +464,10 @@ export function addPlayer(room, profile, id = Array.from(crypto.getRandomValues(
   return player
 }
 
-export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), settings, personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, geoGuess = false, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess = false, bacRounds, bacDuration, bacBlitz = false, bombGuess = false, bombMode, bombLives, bombDuration, fillGuess = false, fillRounds, fillDuration, lyricsGuess = false, lyricsRounds, lyricsDuration, groupHome = false } = {}) {
+export function createRoom(profile, { local = false, code = makeCode(), now = Date.now(), settings, personalityTest, arcade = false, rentGuess = false, rentTotal, rentDuration, rentMarket, rentBattle = false, geoGuess = false, geoTotal, geoDuration, geoMap, geoAllowSearch = false, bacGuess = false, bacRounds, bacDuration, bacBlitz = false, bombGuess = false, bombMode, bombLives, bombDuration, fillGuess = false, fillRounds, fillDuration, lyricsGuess = false, lyricsRounds, lyricsDuration, hangmanGuess = false, hangmanRounds, hangmanRevealEvery, hangmanCategory, groupHome = false } = {}) {
   if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
   if (arcade && (local || personalityTest)) throw new Error('L’arène se joue dans son propre salon en ligne.')
-  if ([arcade, personalityTest !== undefined, rentGuess, geoGuess, bacGuess, bombGuess, fillGuess, lyricsGuess].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
+  if ([arcade, personalityTest !== undefined, rentGuess, geoGuess, bacGuess, bombGuess, fillGuess, lyricsGuess, hangmanGuess].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
   const room = {
     code, local, players: new Map(), hostId: null, phase: 'lobby', settings: settings ? settingsFrom(settings) : settingsFrom(defaultSettings),
     deck: [], questionHistory: createEmptySeenHistory(), round: null, index: -1, ranking: [], touched: now, groupHome: !local && groupHome,
@@ -480,6 +481,7 @@ export function createRoom(profile, { local = false, code = makeCode(), now = Da
   if (bombGuess) room.bomb = createBombState({ mode: bombMode, lives: bombLives, duration: bombDuration })
   if (fillGuess) room.fill = createFillState({ rounds: fillRounds, duration: fillDuration })
   if (lyricsGuess) room.lyrics = createLyricsState({ rounds: lyricsRounds, duration: lyricsDuration })
+  if (hangmanGuess) room.hangman = createHangmanState({ rounds: hangmanRounds, revealEvery: hangmanRevealEvery, category: hangmanCategory })
   const player = addPlayer(room, profile)
   if (local && !room.personality) {
     botNames.forEach((name, index) => addPlayer(room, {
@@ -517,7 +519,7 @@ function rotateHost(room) {
 
 // Une partie se termine : l'hôte passe au joueur humain suivant, pour que
 // chacun choisisse le thème du prochain jeu (tous modes confondus).
-const finalPhaseSet = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'personality-final', 'arcade-final'])
+const finalPhaseSet = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'hangman-final', 'personality-final', 'arcade-final'])
 function rotateHostAtFinal(room, phaseBefore) {
   if (room.local) return
   if (finalPhaseSet.has(room.phase) && !finalPhaseSet.has(phaseBefore)) rotateHost(room)
@@ -836,6 +838,7 @@ export function tick(room, now = Date.now()) {
   if (room.bomb) return tickBomb(room, now)
   if (room.fill) return tickFill(room, now)
   if (room.lyrics) return tickLyrics(room, now)
+  if (room.hangman) return tickHangman(room, now)
   if (room.phase === 'personality') return tickPersonality(room)
   if (room.phase !== 'question') return false
   const { entries, question } = room.round
@@ -920,12 +923,13 @@ export function act(room, id, action, now = Date.now()) {
     room.bomb = undefined
     room.fill = undefined
     room.lyrics = undefined
+    room.hangman = undefined
     return
   }
   if (type === 'prepare' && (room.groupHome || (room.phase === 'lobby' && id === room.hostId))) {
-    const { personalityTest, arcade, rentGuess, geoGuess, bacGuess, bombGuess, fillGuess, lyricsGuess, theme, themes, history, rentTotal, rentDuration, rentMarket, rentBattle, geoTotal, geoDuration, geoMap, geoAllowSearch, bacRounds, bacDuration, bacBlitz, bombMode, bombLives, bombDuration, fillRounds, fillDuration, lyricsRounds, lyricsDuration, blindGenres, total, duration, speedBonus, typedAnswer, logosHardcore, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
+    const { personalityTest, arcade, rentGuess, geoGuess, bacGuess, bombGuess, fillGuess, lyricsGuess, hangmanGuess, theme, themes, history, rentTotal, rentDuration, rentMarket, rentBattle, geoTotal, geoDuration, geoMap, geoAllowSearch, bacRounds, bacDuration, bacBlitz, bombMode, bombLives, bombDuration, fillRounds, fillDuration, lyricsRounds, lyricsDuration, hangmanRounds, hangmanRevealEvery, hangmanCategory, blindGenres, total, duration, speedBonus, typedAnswer, logosHardcore, blindClip, blindClipSeconds, blindMidStart, blindDecade } = action
     if (personalityTest !== undefined && !getPersonalityTest(personalityTest)) throw new Error('Ce questionnaire est indisponible.')
-    if ([arcade === true, personalityTest !== undefined, rentGuess === true, geoGuess === true, bacGuess === true, bombGuess === true, fillGuess === true, lyricsGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
+    if ([arcade === true, personalityTest !== undefined, rentGuess === true, geoGuess === true, bacGuess === true, bombGuess === true, fillGuess === true, lyricsGuess === true, hangmanGuess === true].filter(Boolean).length > 1) throw new Error('Choisis un seul jeu.')
     if (arcade === true && room.players.size > arcadeLimit) throw new Error('L’arcade accueille trois joueurs maximum.')
     resetReady(room)
     room.personality = personalityTest ? { testId: personalityTest, answers: {}, run: 0 } : undefined
@@ -936,7 +940,8 @@ export function act(room, id, action, now = Date.now()) {
     room.bomb = bombGuess === true ? createBombState({ mode: bombMode, lives: bombLives, duration: bombDuration }) : undefined
     room.fill = fillGuess === true ? createFillState({ rounds: fillRounds, duration: fillDuration }) : undefined
     room.lyrics = lyricsGuess === true ? createLyricsState({ rounds: lyricsRounds, duration: lyricsDuration }) : undefined
-    if (!room.personality && !room.arcade && !room.rents && !room.geo && !room.bac && !room.bomb && !room.fill && !room.lyrics) {
+    room.hangman = hangmanGuess === true ? createHangmanState({ rounds: hangmanRounds, revealEvery: hangmanRevealEvery, category: hangmanCategory }) : undefined
+    if (!room.personality && !room.arcade && !room.rents && !room.geo && !room.bac && !room.bomb && !room.fill && !room.lyrics && !room.hangman) {
       room.questionHistory = mergeQuestionHistory(history, room.questionHistory)
       if (Array.isArray(blindGenres) && blindGenres.length) {
         room.settings = settingsFrom({
@@ -1013,6 +1018,13 @@ export function act(room, id, action, now = Date.now()) {
   }
   if (room.lyrics) {
     actLyrics(room, id, action, now)
+    if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
+    rotateHostAtFinal(room, phaseBefore)
+    room.touched = now
+    return
+  }
+  if (room.hangman) {
+    actHangman(room, id, action, now)
     if (type === 'start' || type === 'rematch' || type === 'next') resetReady(room)
     rotateHostAtFinal(room, phaseBefore)
     room.touched = now
@@ -1216,6 +1228,7 @@ export function view(room, id, now = Date.now()) {
     bomb: room.bomb ? bombView(room, id, now) : undefined,
     fill: room.fill ? fillView(room, id) : undefined,
     lyrics: room.lyrics ? lyricsView(room, id) : undefined,
+    hangman: room.hangman ? hangmanView(room, id, now) : undefined,
     players: [...room.players.values()].filter((player) => phase !== 'lobby' || player.connected).map(publicPlayer),
     stock: phase === 'lobby' ? room.settings.jokers : self.stock,
     question: round && {

@@ -20,6 +20,37 @@ const isDevelopment = process.argv.includes('--dev')
 const app = express()
 app.disable('x-powered-by')
 const server = createServer(app)
+
+// Le jeu peut tourner dans l’iframe d’itch.io (html-classic.itch.zone) et
+// appeler cette API en HTTPS. On autorise explicitement les origines itch,
+// le site public et le développement local. Les jetons passent par l’en-tête
+// Authorization (pas de cookie), donc pas besoin de credentials CORS.
+const EXPLICIT_ORIGINS = new Set([
+  'https://www.boulard.site',
+  'https://boulard.site',
+])
+const ITCH_ORIGIN = /^https:\/\/(?:[a-z0-9-]+\.)*itch\.(?:zone|io)$/i
+const LOCAL_ORIGIN = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i
+// Page de retour après un paiement Stripe : les iframes itch.io ne peuvent pas
+// afficher Stripe Checkout, on renvoie donc le donateur vers le site public.
+const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://www.boulard.site').replace(/\/+$/, '')
+function isAllowedOrigin(origin) {
+  if (!origin) return false
+  return EXPLICIT_ORIGINS.has(origin) || ITCH_ORIGIN.test(origin) || LOCAL_ORIGIN.test(origin)
+}
+app.use('/api', (request, response, next) => {
+  const origin = request.headers.origin
+  if (origin && isAllowedOrigin(origin)) {
+    response.setHeader('Access-Control-Allow-Origin', origin)
+    response.setHeader('Vary', 'Origin')
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+    response.setHeader('Access-Control-Max-Age', '86400')
+  }
+  if (request.method === 'OPTIONS') return response.sendStatus(204)
+  next()
+})
+
 const socketIO = await import('socket.io').catch((error) => {
   if (!isDevelopment || error.code !== 'ERR_MODULE_NOT_FOUND' || !error.message.startsWith("Cannot find package 'socket.io'")) throw error
   console.warn('Mode solo uniquement. Pour activer les salons, lance npm install puis relance npm run dev.')
@@ -28,7 +59,17 @@ const socketIO = await import('socket.io').catch((error) => {
 // A start action can include the host's ordered history for the whole question bank.
 // The bank holds ~5000 questions, so the history payload can exceed 90 KB once a player
 // has seen most of them. 512 KB leaves comfortable headroom while still capping abuse.
-const io = socketIO && new socketIO.Server(server, { maxHttpBufferSize: 512 * 1024 })
+const io = socketIO && new socketIO.Server(server, {
+  maxHttpBufferSize: 512 * 1024,
+  cors: {
+    origin(origin, callback) {
+      callback(null, !origin || isAllowedOrigin(origin))
+    },
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false,
+  },
+})
 const storage = io && process.env.QUIZ_DB ? (await import('./storage.js')).openStorage(process.env.QUIZ_DB) : null
 const rooms = new Map((storage?.load() ?? []).map((record) => {
   record.lastPhase = record.room.phase
@@ -406,7 +447,8 @@ app.delete('/api/admin/donors/:id', async (request, response) => {
 app.post('/api/stripe/checkout', async (request, response) => {
   try {
     const player = await accounts.playerByToken(bearerToken(request))
-    const origin = request.headers.origin || `https://${request.headers.host}`
+    const requestOrigin = request.headers.origin || `https://${request.headers.host}`
+    const origin = ITCH_ORIGIN.test(requestOrigin) ? PUBLIC_SITE_URL : requestOrigin
     const rawLink = typeof request.body?.donorLink === 'string' ? request.body.donorLink.trim() : ''
     const donorLink = /^https?:\/\/[^\s]+$/i.test(rawLink) ? rawLink.slice(0, 240) : ''
     const session = await createCheckoutSession({ amount: request.body?.amount, player, pseudoFallback: request.body?.pseudo, origin, donorLink })
@@ -576,6 +618,7 @@ function roomMode(room) {
   if (room.bac) return 'bac'
   if (room.bomb) return 'bomb'
   if (room.fill) return 'fill'
+  if (room.hangman) return 'hangman'
   if (room.personality) return 'personality'
   if (room.arcade) return 'arcade'
   if (room.settings.blindGenres.length > 0) return 'blind'
@@ -618,6 +661,8 @@ function gameWinner(room, mode) {
 
 async function recordFinalStats(record) {
   const mode = roomMode(record.room)
+  // Le Pendu n'a pas encore de colonnes dédiées dans les statistiques de compte.
+  if (mode === 'hangman') return
   const quizLike = mode === 'quiz' || mode === 'blind' || mode === 'intrus' || mode === 'pixel' || mode === 'logos'
   const winner = gameWinner(record.room, mode)
   const humanCount = [...record.room.players.values()].filter((player) => !player.bot).length
@@ -661,7 +706,7 @@ async function recordFinalStats(record) {
 function publish(record, now = Date.now()) {
   const previousPhase = record.lastPhase
   record.lastPhase = record.room.phase
-  const finalPhases = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'personality-final', 'arcade-final'])
+  const finalPhases = new Set(['final', 'rents-final', 'geo-final', 'bac-final', 'bomb-final', 'fill-final', 'lyrics-final', 'hangman-final', 'personality-final', 'arcade-final'])
   if (finalPhases.has(record.room.phase) && previousPhase !== record.room.phase) {
     recordFinalStats(record).catch((error) => console.error('Stats non enregistrées :', error?.message || error))
   }
@@ -796,6 +841,10 @@ io?.on('connection', (socket) => {
         lyricsGuess: payload.lyricsGuess === true,
         lyricsRounds: payload.lyricsRounds,
         lyricsDuration: payload.lyricsDuration,
+        hangmanGuess: payload.hangmanGuess === true,
+        hangmanRounds: payload.hangmanRounds,
+        hangmanRevealEvery: payload.hangmanRevealEvery,
+        hangmanCategory: payload.hangmanCategory,
         groupHome: payload.groupHome === true,
       })
       player = created.player
